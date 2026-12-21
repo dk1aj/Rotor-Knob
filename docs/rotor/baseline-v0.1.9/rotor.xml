@@ -1,0 +1,142 @@
+﻿<screen>
+	<view>
+		<lv_image name="background" src="rotor_background" align="center" />
+
+		<lv_button
+			name="btn_go"
+			x="124"
+			y="200"
+			width="111"
+			height="40"
+			style_radius="18"
+			style_bg_color="0x35B35A"
+			style_border_color="0x35B35A"
+			style_border_width="6"
+			style_shadow_width="6"
+		>
+			<lv_label text="GO" align="center" style_text_color="0xffffff" />
+		</lv_button>
+
+		<lv_button
+			name="btn_stop"
+			x="72"
+			y="275"
+			width="60"
+			height="30"
+			style_radius="18"
+			style_bg_color="0x000000"
+			style_border_color="0xF05252"
+			style_border_width="2"
+			style_shadow_width="0"
+		>
+			<lv_label
+				text="STOP"
+				align="center"
+				style_text_color="0xFFFFFF"
+				x="-1"
+				y="0"
+			/>
+		</lv_button>
+
+		<lv_button
+			name="btn_park"
+			x="233"
+			y="274"
+			width="60"
+			height="30"
+			style_radius="18"
+			style_bg_color="0x40331C"
+			style_border_color="0xFFB000"
+			style_border_width="2"
+			style_shadow_width="0"
+		>
+			<lv_label
+				text="PARK"
+				align="center"
+				style_text_color="0xFFD16B"
+				x="2"
+				y="1"
+			/>
+		</lv_button>
+
+		<lv_button
+			name="btn_config"
+			x="122"
+			y="307"
+			width="120"
+			height="30"
+			style_radius="12"
+			style_bg_color="0x142237"
+			style_border_color="0x526680"
+			style_border_width="1"
+			style_shadow_width="0"
+		>
+			<lv_label
+				text="CONFIG"
+				align="center"
+				style_text_color="0xB5C4D8"
+			/>
+		</lv_button>
+
+		<lv_obj
+			name="link_led"
+			x="141"
+			y="92"
+			width="8"
+			height="8"
+			style_radius="4"
+			style_border_width="0"
+			style_bg_color="0x35B35A"
+		/>
+
+		<lv_label
+			name="link_status"
+			x="153"
+			y="77"
+			text="LINK OK"
+			style_text_color="0xB5C4D8"
+			width="60"
+			height="16"
+		/>
+
+		<lv_label
+			name="firmware_version"
+			x="140"
+			y="97"
+			width="80"
+			text="v0.1.8"
+			style_text_align="center"
+			style_text_color="0x8296AC"
+		/>
+
+		<lv_label
+			name="actual"
+			x="73"
+			y="115"
+			width="70"
+			text="072°"
+			style_text_align="center"
+			style_text_color="0xFFFFFF"
+		/>
+
+		<lv_label
+			name="target"
+			x="219"
+			y="117"
+			width="70"
+			text="128°"
+			style_text_align="center"
+			style_text_color="0xFFB000"
+		/>
+
+		<lv_label
+			name="remaining"
+			x="81"
+			y="145"
+			width="200"
+			text="56° REMAINING"
+			style_text_align="center"
+			style_text_color="0xE5EDF6"
+		/>
+	</view>
+</screen>

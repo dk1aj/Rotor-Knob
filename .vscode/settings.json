@@ -1,0 +1,26 @@
+{
+    "idf.currentSetup": "D:\\Tools\\Espressif\\v5.5.5\\esp-idf",
+    "idf.buildPath": "${workspaceFolder}/build_rotorknob",
+    "idf.sdkconfigFilePath": "${workspaceFolder}/build_rotorknob/sdkconfig",
+    "idf.sdkconfigDefaults": ["${workspaceFolder}/sdkconfig.rotorknob"],
+    "idf.cmakeCompilerArgs": [
+        "-G", "Ninja", "-DPYTHON_DEPS_CHECKED=1", "-DESP_PLATFORM=1",
+        "-DIDF_TARGET=esp32s3", "-DVFO_RADIO=rotorknob", "-DCCACHE_ENABLE=0"
+    ],
+    "idf.enableCCache": false,
+    "idf.enableIdfComponentManager": true,
+    "idf.customExtraVars": {
+        "IDF_TARGET": "esp32s3",
+        "IDF_CCACHE_ENABLE": "0",
+        "IDF_COMPONENT_CACHE_PATH": "D:/DOKU/GURU/Rotor-Knob/build_rotorknob/component_cache",
+        "IDF_COMPONENT_LOCAL_STORAGE_URL": "file://C:\\Espressif\\tools"
+    },
+    "C_Cpp.default.compileCommands": "${workspaceFolder}/build_rotorknob/compile_commands.json",
+    "git.enabled": false,
+    "clangd.path": "C:\\Espressif\\tools\\esp-clang\\esp-19.1.2_20250312\\esp-clang\\bin\\clangd.exe",
+    "clangd.arguments": [
+      "--background-index",
+      "--query-driver=**",
+      "--compile-commands-dir=d:\\DOKU\\GURU\\Rotor-Knob/build_rotorknob"
+    ]
+}

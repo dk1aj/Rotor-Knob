@@ -1,0 +1,92 @@
+# Project working rules
+
+## Rotor-Knob skills
+
+- For Rotor-Knob firmware, read `.agents/skills/dk1aj-rotor-knob/SKILL.md` and `.agents/skills/esp32-embedded/SKILL.md` before source changes or verification.
+- Use the project skill for protocol, hardware constraints, approved ACTUAL semantics, and simulator procedures. Use `esp32-embedded` for the pinned ESP-IDF environment, LVGL host checks, and embedded diagnostics/testing practices.
+- If a skill conflicts with the approved SPEC.md or current order, follow the approved project requirements and update the skill when authorized.
+
+## Scope
+
+These rules apply to the entire repository `D:\DOKU\GURU\Rotor-Knob`. More specific AGENTS.md files may add compatible rules.
+
+## STEP-BY-STEP
+
+Inspect the existing state, describe files, commands, risks and verification, execute the authorized scope, verify the result and maintain STATUS.md and DECISIONS.md. When an order grants end-to-end approval, proceed through its authorized phases without additional intermediate approval. Otherwise obtain explicit approval before mutations and hardware operations. Record exactly one next step upon completion.
+
+### ORDER #015 — current baseline preservation authorization
+
+ORDER #015 authorized repository inventory, exclusion of local/private artifacts, preparation of the versioned source and documentation, and verification through an isolated rebuild of the accepted v0.1.9 source. The operator separately approved staging the reviewed 130 paths, the named local commit and the annotated local `v0.1.9` tag. Preserve existing source functionality, accepted release images, device backups, signing key and both ESP-IDF versions. Firmware changes, flashing, deletion of backups and pushing are outside this approval. Any subsequent Git write requires separate authorization.
+
+### ORDER #014 — accepted project baseline (closed)
+
+The operator confirms successful hardware acceptance of Rotor-Knob v0.1.9. The accepted release is `dist/Rotor-Knob-v0.1.9/`. All completed earlier orders are closed. Antenna Bearing, including the proposed DX locator interface and bearing/distance calculation, is CANCELLED / NOT PLANNED. ORDER #014 authorizes documentation consolidation and read-only review of existing evidence. Firmware changes, builds, hardware operations, flash, Git writes and further maintenance require a separate approved order. Preserve existing source, signed images, recovery backups, external signing key, controller, non-erase procedure and hardware drivers.
+
+### ORDER #011.4 — historical authorization (closed)
+
+ORDER #011.4 authorizes the scoped v0.1.7 compact dashboard layout, browser viewport and interaction tests, existing offline regressions, ESP-IDF 5.5.5 compilation, persistent-key signing and installation-package preparation. Operator confirms v0.1.6 firmware and web interface are operational. Preserve authentication, CSRF, existing HTTP routes, rotor state, NVS favorites, DEMO/LIVE, UDP behavior, 360x360 physical LVGL interface, drivers, GPIOs, controller and non-erase partition plan. No automatic flashing, real rotor movement, hardware/controller/companion changes, SD writes/format, partition/eFuse changes, full erase, unrelated features or Git writes/releases. Physical installation remains separately authorized.
+### Historical authorization — SD-card repair (2026-12-06)
+
+The COM assignments and exception in the historical record below applied to that earlier repair only. Dynamic identification governs current Rotor-Knob work.
+
+Für den am 2026-12-06 ausdrücklich erteilten Auftrag zur Beseitigung des
+`SD CARD FAULT` gilt abweichend vom phasenweisen Freigabevorbehalt eine
+durchgehende Freigabe bis zum nachgewiesenen Abschluss. Sie umfasst die dafür
+erforderlichen Entwicklungswerkzeuge, Quell- und Dokumentationsänderungen,
+Builds und Offline-Prüfungen, COM12-/USB-Zugriffe, ein flüchtig geladenes
+RAM-Reparaturprogramm, Zugriffe auf die eingebaute SD-Karte, Sicherung oder
+Umbenennung von `VFO-CFG`, Neustarts, die vorhandene Web-API,
+KV-Neuinitialisierung, notwendige Wiederholungen und die abschließende
+Funktions- und Persistenzprüfung. Innerhalb dieses eng begrenzten Auftrags sind
+keine erneuten Zwischenfreigaben erforderlich. Das verklebte Gehäuse bleibt
+geschlossen, COM13 und der Companion-ESP32 bleiben unberührt, die offizielle
+RF.Guru-Flash-Firmware bleibt erhalten und eine vollständige SD-Formatierung
+wird nur verwendet, wenn der nicht formatierende Reparaturweg nachweislich
+nicht funktioniert.
+
+## Evidence
+
+Label findings `CONFIRMED`, `INFERRED`, `UNKNOWN` or `CONFLICT` and support them with a path, symbol, line or tool output. Build success alone does not establish hardware compatibility. A missing search result does not rule out server-side rules.
+
+## RTK
+
+Use RTK for appropriate non-destructive commands, especially `rtk git`, `rtk read`, `rtk rg`, `rtk find` and `rtk diff`. Check original output when filtered output is incomplete or unusable. Retain errors, hashes and safety-relevant information. Installation and global configuration changes require approval.
+
+## CodeGraph
+
+If `.codegraph` exists, use CodeGraph before text search or extensive file reads for code and dependency questions. Prefer `codegraph_explore`, alternatively `codegraph explore`. Index initialization, installation and upgrades require approval. Verify findings in original source.
+
+## Changes
+
+Before changes, state purpose, files, approach, risks and verification. Additional approval is required only when the current order does not cover the change. Preserve preexisting files and independent user changes. Review diffs, run authorized tests and update documentation.
+
+## Git
+
+Git writes, including add, commit, push, pull, merge, rebase, branch switch, tags, reset, discard and pull requests, require approval. Read-only status, diff, log, show and remote -v are allowed. No destructive Git commands.
+
+## Build and installation
+
+ESP-IDF builds, installations, dependency updates and tool configuration changes require authorization in the current order. Before building, document IDF version, environment, target, variant, configuration, expected artifacts and writes.
+
+## Hardware and flash
+
+COM numbers are dynamic. Select the primary ESP32-S3 using USB VID/PID (native USB Serial/JTAG `303A:1001`), interface description, chip type and MAC `44:BD:8D:6E:43:E0`. Verify the live chip, MAC, flash size, security state and partition layout before an authorized installation. The secondary ESP32 companion was reported on COM11 (informational); leave it untouched regardless of assignment. A CH340 or other UART bridge is not the primary interface.
+
+Read-only diagnostics approved in the current order may use the identified primary device and verified endpoint. Flash, restore, OTA installation, reset or other hardware writes require separate authorization. Before writing confirm target identity, addresses, hashes, flash command, backup and recovery path. Preserve existing backups. Do not send real rotor movement commands under ORDER #011.
+
+## MAC addresses and protections
+
+- ESP32-S3: `44:BD:8D:6E:43:E0`
+- ESP32-U4WDH: `48:3F:DA:D2:AA:30`
+
+Require verifiable evidence of any MAC restriction. Do not change, clone or emulate MAC addresses. Preserve whitelists, license checks, signatures, secure boot, certificate pinning and OTA checks. Investigate local identification, server authorization and hardware compatibility using regular registration and configuration.
+
+## Project documentation
+
+- `PLAN.md`: phases, goals, tasks, prerequisites, risks and acceptance criteria.
+- `STATUS.md`: use only `PLANNED`, `IN_PROGRESS`, `DONE`, `BLOCKED`, `FAILED` for status; mark DONE with evidence and maintain exactly one next step.
+- `DECISIONS.md`: number, context, alternatives, rationale, risks and approval status.
+
+## Current safety boundary
+
+The active order governs approved scope. No implicit approval is granted for CodeGraph initialization, tool/dependency upgrades, global configuration changes, firmware installation, other hardware writes or Git writes. The historical SD-card exception applied only to the repair order described above.

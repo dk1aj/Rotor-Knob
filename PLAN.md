@@ -1,0 +1,220 @@
+# Rotor-Knob Development Plan
+
+## Goal
+
+Maintain the independent, operator-accepted Rotor-Knob v0.1.9 firmware for the existing ESP32-S3 round-display hardware and preserve the operator-accepted Yaesu-G1000DXC-Remote production controller. All six development phases are DONE as of ORDER #014. Antenna Bearing, including the proposed DX locator, Short Path, Long Path and Distance functions, is CANCELLED / NOT PLANNED. Existing station metadata remains supported.
+
+## Principles
+
+- Preserve the existing working hardware drivers and all applicable license notices.
+- Keep the production rotor controller unchanged.
+- Prefer the existing UI, settings, network provisioning, web configuration, diagnostics, and PC host harness.
+- Keep control and rendering independently testable.
+- Never move automatically on boot, Wi-Fi connection, reconnection, or receipt of an external target.
+- Do not claim mechanical position from geographic telemetry.
+- Keep scope to the accepted rotor face, known UDP interoperability, a simulator, and essential configuration. Preserve existing validated station metadata and its storage schema.
+
+## ORDER #008 — v0.1.0 first installation
+
+| Phase | Status | Acceptance criteria |
+|---|---|---|
+| 1 — Independent release identity and update isolation | DONE | Build and boot metadata report `v0.1.0`; Rotor OTA and companion update paths are excluded; RSA-3072 signature verifies; license notices retained. Final ELF has no `bt_link_init` symbol. |
+| 2 — Device preflight and recovery | DONE | Dynamic USB Serial/JTAG enumeration and esptool identify MAC `44:BD:8D:6E:43:E0`, ESP32-S3 rev 0.2, 16 MiB flash, 8 MiB PSRAM and security state. Installed partition table matches package; fresh full backup is 16 MiB and readback-verified. |
+| 3 — Least-destructive installation | DONE | Wrote only bootloader 0x0, OTA data 0xf000 and app 0x20000; preserved partition table, NVS, storage, coredump and OTA1. Readback verification passed before restart; no full erase. |
+| 4 — Hardware acceptance | DONE | Historical v0.1.0 boot/display evidence and subsequent operator confirmations. ORDER #014 closes the system acceptance on the v0.1.9 baseline. |
+
+Earlier in the order COM12 was unavailable. On resume, USB Serial/JTAG was enumerated by VID/PID and MAC rather than assumed by port number, then esptool verified the chip identity. A preliminary image briefly initialized the UART1 companion link; no update payload or companion write was issued. The final image excludes the link initializer and was boot-checked without a companion-link startup message. Startup also reported an existing SD/settings fault; no SD repair, format, or explicit card write was performed.
+
+## Architecture findings
+
+EpiBeam provides the closest interaction pattern: a compact compass face, ring selection by touch, encoder selection, and a small application state model. Its beam geometry and step/angle conversion live in vfo_core, while LVGL rendering and event handling remain in ui.c. The host LVGL harness exercises face states and touch/encoder behavior.
+
+Clock demonstrates a stronger separation for complex drawing: clockface logic is separate from the LVGL wrapper, periodic updates are timer-driven, and its behavior has extensive host-side simulation. Rotor-Knob should follow the EpiBeam lightweight face pattern and extract only angle/target logic that benefits from pure host tests; a raster canvas like Clock is unnecessary for the initial rotor face.
+
+The existing project also has reusable panel, touch, encoder, net_prov, webcfg, kvstore, netlog, and lvhost components. Preserve their behavior; gate Rotor-Knob-specific application code by its firmware variant rather than changing the released radio faces.
+
+Protocol evidence: accepted controller README.md, include/azimuth_control.h, src/azimuth_control.cpp, src/pstrotator.cpp, src/rotctld.cpp, and src/ws_protocol.cpp. Reusable UI evidence: components/vfo_core/src/beam.c, components/ui/ui.c, components/ui/clockface.c, and tools/lvhost/slab.c.
+
+## Phases and acceptance criteria
+
+### Phase 1 — Architecture and documentation
+
+Status: DONE.
+
+- Record requirements, protocol, reusable components, constraints, architecture, development phases, and decision history.
+- Create the project-specific skill and operator runbook.
+- Acceptance: SPEC.md, PLAN.md, RUNBOOK.md, STATUS.md, DECISIONS.md, CHANGELOG.md, and .agents/skills/dk1aj-rotor-knob/SKILL.md exist in English; prior migration documents remain preserved in docs/archive/vfo-knob-migration/.
+
+### Phase 2 — SVG face design and operator approval
+
+Status: DONE.
+
+- Produce an editable, original 360 x 360 face and a Clock-style housing presentation. Preserve the Shack Clock palette and license notices.
+- Keep face layers independently addressable; expose full clockwise compass scale, demonstration bearings, geographic-only difference ring, labeled readouts, and GO/STOP/PARK/configuration controls.
+- Acceptance: SVG files parse as XML; IDs are unique; 72 five-degree ticks include major marks at 30-degree intervals; geographic demo geometry agrees with 072/128/56; ring is behind the scale and has 40% opacity (60% transparency); needles are foreground and share the pivot; STOP is visible; no content calls the arc mechanical travel. Native and housing previews are rendered and visually checked at the target sizes. Operator approves `docs/rotor/01-face.svg` before any additional screen states are designed.
+
+### Phase 3 — Host protocol model and simulator
+
+Status: DONE for the protocol simulator and current test set.
+
+- Define deterministic simulator states and fixtures for the accepted controller's UDP interface.
+- Implement and test GO, STOP, PARK, AZ? request/reply, packet loss, invalid payloads, and target priority scenarios without a physical controller.
+- Model command delivery as unconfirmed because the existing UDP contract has no acknowledgement.
+- Verified: `python -m unittest discover -s tools/rotorhost -v` now passes all 6 simulator tests (5 in the ORDER #007 baseline), including exact query framing, malformed/missing position and source authorization. The controller's 35-second WSJT-X priority is preserved by sending only explicit GO/PARK; no verified target feed exists for a Rotor-Knob-side WS-priority simulation.
+
+### Phase 4 — Rotor core and LVGL host face
+
+Status: DONE. Native host rendering became available under ORDER #007. The accepted v0.1.9 build passed 655/655 LVGL checks under ORDER #012.1.
+
+- Implement a small pure rotor presentation/state layer and the 360 x 360 face using the existing LVGL host harness.
+- The accepted physical encoder alone selects 0 through 450 degrees. Ring, needles and background are display-only, superseding the earlier ring-touch selection. The authenticated web controls retain TARGET and favorites selection.
+- Keep STOP visible throughout motion states. Show fresh UDP geographic feedback as ACTUAL; use `---` and hide its needle on missing, invalid, or stale data. Do not imply mechanical turn count or motor/controller state.
+- Historical: the initial firmware build preceded the native host compiler installation. Subsequent ORDER #007 native rendering, ORDER #011 host regression and v0.1.2 operator hardware acceptance supersede that limitation.
+
+### Phase 5 — Firmware integration and configuration
+
+Status: DONE. ESP-IDF 5.5.5 integration, signed builds, shared persistent configuration and native host/UDP regressions are verified. Physical acceptance of the current v0.1.9 baseline is complete.
+
+- Add the Rotor-Knob firmware variant and integrate the new face and UDP client with the existing persistent controller endpoint, web configuration, and diagnostics patterns.
+- Keep GO/STOP/PARK explicit and preserve controller-side WS target priority.
+- Use fresh AZ? geographic feedback as ACTUAL; do not claim mechanical turn count or controller/motor state from that value.
+- The ST77916/SH8601 documentation conflict remains a historical hardware-identification issue. Resolve it if a future board or driver change requires exact panel identification. The existing display path is operator accepted.
+- Verified: `VFO_RADIO=rotorknob`, target `esp32s3`, build directory `build_rotorknob`; fresh feedback updates white ACTUAL and its needle, while unavailable/stale feedback clears and hides them. This is source/build evidence, not hardware evidence.
+- v0.1.3 verified persistence, diagnostics, reconnection and stale handling offline. Subsequent versions culminated in the operator-accepted v0.1.9 baseline. The production controller and hardware drivers were preserved.
+
+### Phase 6 — System verification and operator acceptance
+
+Status: DONE under ORDER #014. The operator confirms successful v0.1.9 hardware acceptance. ORDER #012.1 and #012.2 verify the signed image, 655 native LVGL checks, six UDP simulator tests and 31 Flasher unit tests plus the frozen executable simulation. Earlier version-specific verification records below are historical.
+
+- Verified: ESP-IDF 5.5.5 build succeeds; 5 UDP simulator tests pass; firmware artifacts and byte sizes are recorded in STATUS.md/tooling.md.
+- Native host requirements: POSIX shell, make, findutils, coreutils, GCC/G++, and the checked-out LVGL 9.3 sources. These are installed project-host tools in MSYS2 UCRT64. Capture output is 360 x 360 PPM, converted to PNG for review.
+- ORDER #007 host run: 51/51 checks pass, covering the 072°/128° needles, translucent gray/blue/green 36-segment indicator, 0..450 encoder bounds, explicit controls, unavailable/stale states, exact 3-second freshness expiry, angle wrap, reconnect query-only behavior and STOP accessibility. Native captures are 360 x 360 PPM/PNG. `approved-svg-360.png` provides a rendered 360 x 360 comparison reference.
+- Persistent RSA-3072 OTA signing key is stored outside Git under user LocalAppData; only the operator and isolated build account have ACL access. The final image has one valid v2 signature block.
+- Final build succeeds. Metadata identifies image v1, entry point `0x403761f4`, seven segments and valid checksum/hash. `flasher_args.json` and decoded binary partition table agree on bootloader 0x0, partition 0x8000, otadata 0xf000, app 0x20000.
+- Package `dist/rotorknob-order007/` contains required binaries, manifest, and preview-only PowerShell flash and full-image recovery scripts. Both scripts verified hashes and printed commands without executing them.
+- Test with the production controller in a non-moving or otherwise operator-approved setup before any live movement.
+- Acceptance is complete for v0.1.9. Historical version-specific installations and acceptance tests are superseded by this baseline. Individual measurements and live-device readback logs not present in the record remain unverified details rather than release blockers.
+
+## Dependencies and risks
+
+- Mechanical turn count and controller state are not available in the verified UDP response, but ORDER #006 defines ACTUAL as its geographic azimuth. Controller-side WS locator/target data is also not verified as available to Rotor-Knob.
+- The accepted controller reports its mechanical value over USB serial diagnostics, but a network bridge is not currently part of either project's verified interface.
+- The existing board pin map comment conflicts with the SH8601 panel implementation.
+- Encoder selection of the mechanical overlap must remain explicit and understandable; geographic 0 degrees and mechanical 360 degrees are not interchangeable values.
+- UDP send success does not prove command receipt or acceptance.
+- A PC simulator cannot prove real electrical compatibility or movement safety.
+
+## Current approval boundary
+
+ORDER #015 authorizes inventory, source-baseline preparation, documentation and an isolated build verification. Earlier installation orders are closed. Firmware changes, hardware operations, flash, Git staging/commit/tag/push and changes to the production controller require separate authorization.
+
+## ORDER #009 — Standalone Windows flasher
+
+Status: DONE. Delivered and tested offline; the accepted v0.1.9 package and matching device backup are recorded under ORDER #014.
+
+- Goal: portable Windows x64 `tools/Rotor-Knob-Flasher/Rotor-Knob-Flasher.exe`, Python/Tkinter, pyserial, esptool, source, README, repeatable build and offline tests.
+- Prerequisites: Windows x64 Python 3.10/Tkinter, project-local virtual environment, pinned esptool 4.11.0, pyserial 3.5 and PyInstaller 6.19.0; use the verified ORDER #008 manifest, target MAC and recovery hashes. Build writes only the tool directory and temporary files. No ESP-IDF firmware build is required.
+- Tasks: implement dynamic port selection and live identity/security preflight, safe directory/ZIP validation, full backup and restore, manifest-scoped writes and readback, explicit reset, asynchronous progress/logging and persistent directory; package one-file EXE; run simulated success and failure tests plus frozen GUI smoke test.
+- Risks and acceptance: reject the companion USB interface, wrong MAC/chip/flash size, protected raw flash, unexpected offsets and invalid hashes; preserve existing backups and independently verify a new full backup before destructive writes. Verify all GUI operations offline and the final PE x64 artifact. Full-erase manifests are blocked; the verified v0.1.0 installation preserves the matching partition table. Any real-device test requires separate approval.
+- Approval: ORDER #009 approves implementation, tool installation, application compilation and offline testing. No development hardware access, automatic flashing, Git commit or push.
+
+## ORDER #009.1 — Dedicated v0.1.0 installation package
+
+Status: DONE. Historical package delivery and verification are recorded in STATUS.md.
+
+- Create `dist/Rotor-Knob-v0.1.0/` from the exact final ORDER #008 binaries. Recompute file sizes and SHA-256 digests and retain the successful non-erase three-write installation plan. Verify with the unchanged Windows flasher offline. Preserve the earlier packages and existing safety checks. No hardware installation or firmware build is authorized.
+
+## ORDER #010 revision 2 — Persistent configuration and v0.1.1
+
+Status: DONE. The implemented configuration and subsequent CONFIG correction are recorded in STATUS.md and CHANGELOG.md.
+
+- Operator confirmed v0.1.0 display, touch and rotary-ring operation. Implement five CONFIG categories and the authenticated matching web settings with validated shared state and persistent backup/restore. Reuse existing brightness, rotation, screensaver, Wi-Fi, NVS and haptic components.
+- Preserve the approved face, read-only AZ? queries, explicit GO/STOP/PARK, default ports and local ring tolerance. Document the controller's actual published tolerance. Isolate Demo at the socket send guard and invalidate pending commands when settings change.
+- Build environment: pinned ESP-IDF 5.5.5, ESP32-S3, `VFO_RADIO=rotorknob`, existing isolated `build_rotorknob/sdkconfig`, persistent ORDER #007 RSA-3072 signing key. Build with `tools/activate-idf-5.5.5.ps1` and `ninja -C build_rotorknob -j8`; output signed application, bootloader, partition table, OTA data and build logs. Generate `dist/Rotor-Knob-v0.1.1/` with the verified ORDER #008 three-write plan and four image digests.
+- Acceptance: simulate NVS persistence, invalid values, backup/restore and commit failure; exercise actual UDP task with simulated socket responses and no real communication; run UDP regressions and LVGL menu/face/saver checks with native captures. Verify image metadata, signature, partition layout, package and frozen Windows flasher offline.
+- Approval: implementation, build, offline testing and package preparation only. Hardware flash, production controller modification, commit and push remain outside this order.
+
+## CONFIG follow-up — v0.1.2
+
+Status: DONE. Operator acceptance of the corrected CONFIG baseline was recorded in ORDER #011.
+
+- Read installed version/MAC and collect serial diagnostics during requested CONFIG interaction. Investigate actual hitbox, LVGL event routing, rotation and needle layering. Reproduce failures offline before correction. Add the actual compiled version label below connection status without redesigning the main face, update SVG, verify at 360×360.
+- Build the pinned ESP-IDF 5.5.5 ESP32-S3 `rotorknob` variant in the existing isolated `build_rotorknob/sdkconfig` using the persistent signing key and new patch release v0.1.2. Produce an independently hashed and signature-verified package with the existing non-erase layout and pass the Windows flasher offline validator.
+- Approval: read-only native USB serial diagnostics, source correction, build, offline testing and package preparation. Physical installation remains separately authorized; no real rotor commands.
+
+## ORDER #011 revision 3 — v0.1.3
+
+- DONE: Record v0.1.2 operator acceptance; identify current device by native USB VID/PID, MAC and firmware; verify current web address, user-authenticated configuration and read-only controller connectivity; reconcile active project rules.
+- DONE: Compare exact controller implementation and reproduce the old query mismatch in the linked actual UDP host test. Correct query framing and invalid-response handling. Retain all explicit control and Demo guards.
+- DONE: Correct CONFIG session STOP visibility, direct Dial navigation, dedicated locator editor, and authenticated web password change. Reuse shared validated NVS generation.
+- DONE: Native 360 × 360 host checks and screenshots, UDP simulator, linked NVS/UDP tests and embedded web mock. Inspect captures for readable labels and control accessibility.
+- DONE: Compile signed v0.1.3 using ESP-IDF 5.5.5, ESP32-S3, VFO_RADIO=rotorknob, existing build_rotorknob/sdkconfig and established external key. Expected and delivered outputs: signed application, bootloader, partition table, OTA data, build/test logs, manifest and verified non-erase package.
+- DONE: The historical v0.1.3 acceptance plan is closed by the operator-accepted v0.1.9 baseline.
+- Feature disposition under ORDER #014: Antenna Bearing is CANCELLED / NOT PLANNED.
+
+## ORDER #011.1 revision 2 — v0.1.4
+
+- DONE: Inspect actual LVGL geometry against the approved SVG and confirm the missing-arrowhead defect. Keep the approved dial, touch controls and the existing 1°/5° encoder behavior.
+- DONE: Remove Dial and keep fixed-position Back throughout CONFIG; preserve Save/Cancel and session-latched STOP. Increase configuration viewport by six pixels.
+- DONE: Add filled white/amber arrowheads with bounded drawing areas, shared pivot, label/control clearance and readable coincident bearings. Capture the eight specified compass headings, difficult lower-control angles, 072°/128°, coincident/nearby headings, missing ACTUAL and the inverted display configuration at 360 × 360.
+- DONE: Native LVGL host 358/358, UDP simulator 6/6, linked configuration/NVS/UDP and web regressions pass. ESP-IDF 5.5.5, ESP32-S3, rotorknob, existing build_rotorknob/sdkconfig and established external RSA-3072 key build and signature verified. Deliver signed image, metadata, checksums, 44 native screenshots and `dist/Rotor-Knob-v0.1.4/` with the verified non-erase plan.
+- DONE: Historical v0.1.4 installation and acceptance planning is closed by acceptance of v0.1.9.
+- Approval: all scoped source, rendering, build/signing, document and offline test activities. Installation and physical acceptance are separately authorized.
+
+## ORDER #011.2 — v0.1.5
+
+- DONE: Inspect v0.1.4 source, CONFIG hit testing, accepted protocol and upstream Apache-2.0 revision. Center and enlarge Back using the proven CONFIG event pattern. Remove conditional CONFIG STOP and preserve the main dial, Save/Cancel and hierarchical navigation.
+- DONE: Add the compressed local dashboard and authenticated, CSRF-protected API with one TARGET, shared validated configuration, ten persistent favorites, explicit motion actions and stale/reconnect protection. Add the physical Rotor > Favorites selector.
+- DONE: LVGL 364/364, UDP 6/6, NVS, production HTTP handler and dual-session Edge tests passed. Reviewed 14 CONFIG captures, 45 native captures in total, seven browser captures. Measured compressed payload, image and linker resource usage. ESP-IDF 5.5.5 signed build, signature and checksums, unchanged layout and Windows flasher offline package validator and GUI simulation passed. The original historical flasher fixture directories are absent; all 31 unchanged unit tests passed using isolated synthetic plan fixtures derived from the verified v0.1.5 images.
+- DONE: Historical v0.1.5 acceptance is closed by the accepted v0.1.9 baseline. Long-duration resource/latency measurements remain a separate optional maintenance task.
+- Feature disposition under ORDER #014: Antenna Bearing, DX locator functionality, Short Path, Long Path and Distance are CANCELLED / NOT PLANNED. Existing station settings remain supported.
+
+## ORDER #011.3 — v0.1.6 routing hotfix
+
+- DONE: Verify installed Rotor-Knob v0.1.5 identity with read-only native USB Serial/JTAG and authentication challenge at its reported IP. Inspect the actual v0.1.5 compile flags, production routing, clock-client readiness, ELF resource symbols and root-handler disassembly.
+- DONE: Reproduce the old root response in the host harness using the actual production page handlers, route registration and web resource bytes. Fix variant selection, remove legacy page resources and bump version to v0.1.6. Preserve password initialization and captive portal.
+- DONE: Corrected production route/auth/resource regression, linked ELF and signed image verification, LVGL 364/364, UDP simulator 6/6, NVS/UDP, HTTP/API/configuration and browser regressions pass. Windows Flasher validator and frozen GUI simulator pass, with 31/31 unit tests using reconstructed isolated plan fixtures. Signed ESP-IDF 5.5.5 target esp32s3, rotorknob, existing sdkconfig and persistent RSA-3072 key. Signed image, unchanged layout files, manifest and checksums delivered in `dist/Rotor-Knob-v0.1.6/`.
+- DONE: Operator subsequently confirmed v0.1.6 firmware and web interface operation in ORDER #011.4. Current acceptance is v0.1.9.
+
+## ORDER #011.4 — v0.1.7 compact 800 × 480 dashboard
+
+- DONE: Record operator confirmation of installed and operational v0.1.6. Reproduce old layout overflow at 800 × 480 (document height 1,410px), inspect current dashboard and preserve its existing JS/state/API pathways.
+- DONE: Responsive header and controls, 288px compass at 800 × 480, three compact readouts, two columns × five favorites with flexible rows, localized compact edit control and inline editor. Verify four language/theme combinations with editor open/closed at 800 × 480, 1024 × 600, 1920 × 1080 and 390 × 844 portrait. Capture screenshots and inspect.
+- DONE: Offline Rotor-Knob regressions and production HTTP/ELF resource checks, signed build with ESP-IDF 5.5.5/ESP32-S3/rotorknob and established key, non-erase package and Flasher compatibility. Evidence is retained in `dist/Rotor-Knob-v0.1.7/manifest.json` and its checksums.
+- DONE: The historical v0.1.7 target-browser/device acceptance plan is closed under the operator-accepted v0.1.9 baseline. The compact dashboard remains in the accepted firmware.
+
+## ORDER #011.5 — Build environment recovery (v0.1.7)
+
+- DONE: Inspect the existing ESP-IDF installations, build configuration and published release metadata; verify the established signing key against v0.1.7.
+- DONE: Recovered a reproducible ESP-IDF 5.5.5 / ESP32-S3 / rotorknob environment, full persistent `sdkconfig.rotorknob`, PowerShell activation and build script, and matching VS Code settings. Regenerated CMake and SDK configuration in `build_rotorknob`. Recreating SDK configuration using the IDE-equivalent command yielded identical bytes.
+- DONE: Clean compilation and second signed build of v0.1.7 passed. Executable segments and application payload match the published image except build metadata, partition/OTA images match byte for byte, and all 71 existing package files retain their original SHA-256. Evidence in `STATUS.md` and `build_rotorknob/order0115-verification.log`. Both installed toolchains and existing releases remain available.
+
+## ORDER #012 — Physical dial correction (v0.1.8)
+
+- DONE: Inspect release v0.1.7 and the existing LVGL dial, command dispatch, CONFIG favorites and host harness. Operator clarified STOP visibility on the main dial and the encoder-only local TARGET policy, with CONFIG navigation retained.
+- DONE: Center GO and place symmetric STOP/PARK below it. Use the actual disjoint LVGL command click rectangles and cancel swiped, wandering or lost presses. Remove local compass and favorite touch selection. Update SVG and native rendering. Preserve shared web state, routes, controller protocol and hardware drivers.
+- DONE: Run 559/559 native LVGL checks, six UDP simulator regressions, linked production firmware NVS/UDP and web handler mock checks, inspect captures in both display orientations, and verify exact web resource equality. Build v0.1.8 with the recovered ESP-IDF 5.5.5 / ESP32-S3 / rotorknob configuration and established signing key. Signed image and new non-erase package verified, including existing Flasher validator and simulator.
+- DONE: Historical v0.1.8 dial acceptance planning is superseded by the operator-accepted v0.1.9 final layout.
+
+## ORDER #012.1 — LVGL Pro layout integration (v0.1.9)
+
+- DONE: Compare the operator-confirmed final XML against the existing native LVGL widgets. Transfer static layout properties while preserving the dynamic rendering and callbacks. Validate effective touch-area disjointness with overlapping margins near CONFIG.
+- DONE: Run 655 native LVGL checks and six UDP simulator tests, generate the 360 × 360 approval preview, build and verify signed v0.1.9 with retained LVGL 9.3.0 and ESP-IDF 5.5.5. Verify the SDK, partition table, OTA data and existing release files are preserved. Record the workflow in RUNBOOK.md.
+- DONE: The operator confirms v0.1.9 hardware acceptance in ORDER #014; no separate preview approval remains outstanding.
+
+## ORDER #012.2 — Release package v0.1.9
+
+- DONE: Package the existing signed v0.1.9 application and verified v0.1.8 layout images with the established manifest, SHA-256 checksums and licensing files. Verify signature, version, layout, all existing release file hashes and non-erase Flasher compatibility using 31 unit tests and the existing EXE simulation. No source changes or rebuild.
+- DONE: The operator confirms successful physical v0.1.9 acceptance under ORDER #014. The matching device backup is independently hash-verified.
+
+## ORDER #014 — Project consolidation
+
+- DONE: Establish v0.1.9 as the accepted baseline, close the completed implementation, packaging and acceptance orders, and cancel Antenna Bearing / DX bearing functionality.
+- DONE: Reconcile the current requirements, release history, runbook, decision history and TODO review. All four package images and the 16 MiB device backup match their recorded SHA-256 values.
+- Current maintenance priorities and their evidence are in `TODO.md`. No firmware feature or defect is blocking the accepted baseline. Further work requires a separately approved order.
+
+## ORDER #015 — Baseline preservation
+
+- DONE: Inventory tracked, untracked and ignored paths. Preserve required Rotor-Knob sources and build scripts, project configuration and documentation, plus the accepted metadata/XML reference. Exclude credentials, device backups, release binaries and disposable artifacts through repository ignore rules.
+- DONE: Independent source-only rebuild with ESP-IDF 5.5.5, locked components and existing RSA-3072 key passed. Generated SDK, layout images and executable payload reproduce the accepted release. Differences are confined to build metadata and resulting checksum/hash/signature. Production web image verification passed.
+- DONE: Operator explicitly approved the reviewed 130-path local source commit and annotated tag `v0.1.9`. No push is included in this order.

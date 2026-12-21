@@ -47,7 +47,7 @@ FONT_OBJS := obj/fonts/lv_font_montserrat_20.o obj/fonts/lv_font_montserrat_28.o
 WFLAGS := -O2 -g -DLV_CONF_INCLUDE_SIMPLE -I. -isystem $(LVGL) -I$(UI)/include $(FONTS) -Wall -Wextra
 OUT ?= .
 SLABS := slab_flex slab_icom slab_icombt slab_svx slab_phone slab_uber slab_aether slab_setup slab_kiwi slab_owrx \
-         slab_websdr slab_epibeam slab_adsb slab_ais slab_clock slab_weather slab_wifitest slab_tc slab_tctag
+         slab_websdr slab_epibeam slab_adsb slab_ais slab_clock slab_weather slab_wifitest slab_tc slab_tctag slab_rotorknob
 all: vu_compare chooser kiwi_face readout clockfaces $(SLABS)
 obj/%.o: $(LVGL)/%.c lv_conf.h
 	@mkdir -p $(dir $@)
@@ -103,7 +103,7 @@ UI_SRCS := $(UI)/ui.c $(UI)/fit_text.c $(UI)/vu_band.c $(UI)/font_mic_14.c $(UI)
            $(UI)/saver.c $(UI)/clockface.c $(UI)/font_matrix_18.c $(UI)/font_hack_96.c
 SLAB_FLAGS := -O1 -g -DLV_CONF_INCLUDE_SIMPLE -Istub -I. -isystem $(LVGL) -I$(UI) -I$(UI)/include \
               -I$(ROOT)/components/net_prov/include -I$(ROOT)/components/vfo_core/include \
-              -I$(ROOT)/components/wallclock/include $(FONTS) -Wall -Wextra \
+              -I$(ROOT)/components/wallclock/include -include host_compat.h $(FONTS) -Wall -Wextra \
               -Wno-unused-parameter
 slab_flex: slab.c $(UI_SRCS) $(wildcard stub/*.h) $(FONT_OBJS) $(OBJS)
 	$(CC) $(SLAB_FLAGS) -DVFO_RADIO_MULTIFLEX=1 -DVFO_HAS_SDR=1 slab.c $(UI_SRCS) $(FONT_OBJS) $(OBJS) -lm -o $@
@@ -173,9 +173,18 @@ slab_tctag: slab.c $(UI_SRCS) $(ROOT)/components/vfo_core/src/tag.c $(ROOT)/comp
             $(wildcard stub/*.h) $(FONT_OBJS) $(OBJS)
 	$(CC) $(SLAB_FLAGS) -DVFO_RADIO_TCTAG=1 slab.c $(UI_SRCS) $(ROOT)/components/vfo_core/src/tag.c \
 	    $(ROOT)/components/vfo_core/src/tag_hist.c $(FONT_OBJS) $(OBJS) -lm -o $@
+ROTOR_SRCS := $(ROOT)/components/vfo_core/src/rotor.c $(ROOT)/components/vfo_core/src/rotor_config.c $(UI)/rotor_menu.c
+# Use the firmware's version for the host design capture, too.
+ROTOR_VERSION := $(shell sed -n 's/^[[:space:]]*set(PROJECT_VER "\(v[0-9.]*\)").*/\1/p' $(ROOT)/CMakeLists.txt)
+slab_rotorknob: slab.c $(UI_SRCS) $(ROTOR_SRCS) $(ROOT)/CMakeLists.txt $(wildcard stub/*.h) $(FONT_OBJS) $(OBJS)
+	$(CC) $(SLAB_FLAGS) -DVFO_RADIO_ROTORKNOB=1 -DROTOR_HOST_VERSION='"$(ROTOR_VERSION)"' slab.c $(UI_SRCS) $(ROTOR_SRCS) \
+	    $(FONT_OBJS) $(OBJS) -lm -o $@
+rotorknob-check: slab_rotorknob
+	mkdir -p $(OUT)
+	./slab_rotorknob $(OUT)
 slab-check: $(SLABS)
 	mkdir -p $(OUT)
 	for s in $(SLABS); do ./$$s $(OUT) || exit 1; done
 clean:
 	rm -rf obj vu_compare chooser kiwi_face readout $(SLABS) *.ppm *.png fit.tsv
-.PHONY: all clean chooser-check kiwi-check readout-check slab-check
+.PHONY: all clean chooser-check kiwi-check readout-check rotorknob-check slab-check

@@ -21,6 +21,29 @@
 
 esp_err_t ui_init(void);
 
+/* Rotor-Knob face inputs: position is geographic only. `valid=false` hides
+ * ACTUAL and greys the convergence ring. Actions are consumed once by the
+ * application task; building the face never queues an action. */
+typedef enum { UI_ROTOR_NONE, UI_ROTOR_GO, UI_ROTOR_STOP, UI_ROTOR_PARK, UI_ROTOR_CONFIG } ui_rotor_action_t;
+void ui_rotor_set_status(bool link_ok, bool position_valid, uint16_t geographic_tenths, bool stale);
+void ui_rotor_turn(int32_t detents);
+bool ui_rotor_take_action(ui_rotor_action_t *action, uint16_t *mechanical_target_deg);
+#if VFO_RADIO_ROTORKNOB
+#include "rotor_config.h"
+/* Set from esp_app_get_description()->version before ui_init(). */
+void ui_rotor_set_firmware_version(const char *version);
+/* Both operator interfaces use the same selected mechanical request. */
+uint16_t ui_rotor_target(void);
+bool ui_rotor_select_target(uint16_t target);
+void ui_rotor_note_command(ui_rotor_action_t action);
+void ui_rotor_favorites_sync(const rotor_favorites_t *favorites, uint32_t revision);
+typedef enum { RM_NONE, RM_SAVE, RM_TEST, RM_BACKUP, RM_RESTORE, RM_REBOOT } rotor_menu_action_t;
+typedef struct { rotor_menu_action_t action; rotor_config_t config; uint32_t generation; } rotor_menu_request_t;
+void ui_rotor_config_sync(const rotor_config_t *cfg, uint32_t generation, const char *ip, const char *diagnostics);
+bool ui_rotor_config_take(rotor_menu_request_t *out);
+void ui_rotor_config_result(const char *text);
+#endif
+
 #define UI_SDR_MAX 4
 #define UI_RADIOS_MAX 8
 #define UI_GAIN_NAMES 6

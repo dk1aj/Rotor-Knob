@@ -78,14 +78,21 @@ void radio_choose(uint8_t i) { (void)i; }
 
 /* ---- the alarms' page, and their beeps ---------------------------------- */
 
+#ifndef ROTOR_KNOB_NO_CLOCK_WEB
 extern const httpd_uri_t clock_web_uris[];
 extern const size_t      clock_web_uris_n;
+#endif
 
 size_t radio_web_endpoints(const httpd_uri_t **out);
 size_t radio_web_endpoints(const httpd_uri_t **out)
 {
+#ifdef ROTOR_KNOB_NO_CLOCK_WEB
+    *out = NULL;
+    return 0;
+#else
     *out = clock_web_uris;
     return clock_web_uris_n;
+#endif
 }
 
 static atomic_bool s_saved;

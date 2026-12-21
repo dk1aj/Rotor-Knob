@@ -1,0 +1,313 @@
+# Rotor-Knob Firmware Specification
+
+## Accepted product baseline — ORDER #014
+
+The operator confirms successful hardware acceptance of Rotor-Knob v0.1.9. This is the current supported baseline, with the verified package in `dist/Rotor-Knob-v0.1.9/`, ESP-IDF 5.5.5, ESP32-S3, `VFO_RADIO=rotorknob`, LVGL 9.3.0 and the established RSA-3072 signing key. The operator's final LVGL Pro XML and the native v0.1.9 preview define the accepted physical layout. Earlier order-specific sections preserve the release history; subsequent orders supersede their changed requirements.
+
+**Antenna Bearing — CANCELLED / NOT PLANNED.** The proposed DX locator feed, geographic bearing calculation, Short Path, Long Path and Distance functionality are removed from the development roadmap by ORDER #014. Existing station callsign, optional Maidenhead locator and stored path preference remain part of the accepted configuration schema. The controller's existing independent WSJT-X behavior remains in force.
+
+
+
+## Purpose and scope
+
+
+
+Develop an independent Rotor-Knob firmware for the existing Waveshare ESP32-S3 Knob Touch LCD 1.8-inch hardware. Preserve working hardware drivers and reuse the existing LVGL, touch, encoder, Wi-Fi provisioning, web configuration, persistent settings, diagnostics, and host UI facilities where they fit.
+
+
+
+The Yaesu-G1000DXC-Remote at https://github.com/dk1aj/Yaesu-G1000DXC-Remote is the operator-accepted production controller. This project may communicate with it using its existing network protocol. It must not modify that controller.
+
+
+
+## Product behavior
+
+
+
+- Present an original round rotor interface on the 360 x 360 display.
+
+- Show ACTUAL, TARGET, GO, STOP, and PARK.
+
+- Keep the configured station callsign and optional validated Maidenhead locator available in CONFIG. Antenna Bearing and the proposed DX locator display/calculation are cancelled under ORDER #014.
+
+- Keep STOP permanently visible on the main dial and graphical web dashboard. In CONFIG use Back to return to the dial (ORDER #011.2).
+
+- Under ORDER #012 the physical rotary encoder is the sole local TARGET input, with the controller's mechanical request range of 0 through 450 degrees. The compass ring, both needles and the background are display-only. The physical CONFIG favorites list is read-only; the existing web selection and editing remain available. ACTUAL is exclusively the fresh geographic UDP position. Keep the approved face free of additional labels.
+
+- Make GO and PARK explicit operator actions. Boot, Wi-Fi association, reconnection, receipt of WSJT-X data, and stale-data recovery must never initiate movement.
+
+- Show unavailable and stale position data as such. Never infer mechanical position from a geographic heading or from command success.
+
+- Preserve the production controller's fresh WSJT-X target priority. The controller remains authoritative for choosing a fresh WS target over the manual Knob target.
+
+- Preserve the validated station locator and existing stored path preference in configuration. Rotor-Knob continues to use the verified geographic AZ? feedback and the explicit operator TARGET.
+
+- The initial concept is documented in `docs/rotor/01-face.svg` and `docs/rotor/01-face-housing.svg`. The accepted layout is the native v0.1.9 preview at `docs/rotor/previews/v0.1.9/rotor-layout-preview.png`, derived from the operator's final XML. These are design artifacts, not live telemetry.
+
+- The instrument face uses clockwise geographic azimuth, a 5-degree minor / 30-degree major compass scale and a display-only 360-degree compass ring. ACTUAL is the verified UDP geographic position; the common-pivot ACTUAL needle/value are white and the selected TARGET needle/value are amber. The mechanical 0–450 request range does not turn geographic feedback into mechanical-position telemetry.
+
+- A blue segmented arc may show the shortest geographic angular difference only. It must not be described as mechanical travel or controller progress. Green is allowed only after fresh verified geographic tolerance data; gray represents unavailable feedback. Each state must be driven by validated data, never by a command send.
+
+- Native-face demonstration values are ACTUAL 072 degrees, TARGET 128 degrees, and remaining geographic difference 56 degrees. Demonstration/preview status must be clear and must never be confused with live rotor state.
+
+- Persist configuration through existing project settings facilities. Keep credentials out of logs and diagnostics.
+
+
+
+## Existing controller network contract
+
+
+
+Evidence reviewed from the accepted controller source and README:
+
+
+
+### Knob command channel
+
+
+
+- The PstRotator UDP listener is on controller port 12000. The controller sends AZ? replies to UDP port 12001.
+
+- GO and PARK require datagrams from the configured authorized Knob IPv4 address and UDP source port 12001.
+
+- STOP is accepted before the controller's source authorization check; do not assume STOP is source-restricted.
+
+- GO: XML payload with a decimal target, formatted as <PST><AZIMUTH>ddd</AZIMUTH></PST>. The controller accepts a mechanical target from 0 to 450 degrees. Fresh WSJT-X target data can supersede this requested value.
+
+- STOP: <PST><STOP>1</STOP></PST>.
+
+- PARK: <PST><PARK>1</PARK></PST>.
+
+- All three command payloads are sent to UDP destination port 12000. GO and PARK are authorized by source IP and source port; STOP has no such source check in the inspected implementation.
+
+- The commands are datagrams; there is no documented command acknowledgement in this interface. The UI must report command sent/unconfirmed unless another verified status channel supplies acknowledgement.
+
+
+
+### Position query
+
+
+
+- Send the exact ASCII datagram `<PST>AZ?</PST>` (14 bytes, no terminator) to UDP port 12000.
+
+- A valid reply is AZ:x.y followed by carriage return, sent to UDP port 12001.
+
+- This reply is geographic azimuth only, normalized modulo 360 degrees. Under ORDER #006 it is the UI's ACTUAL geographic azimuth. It must not be used to claim a specific mechanical position or overlap turn.
+
+- Missing replies are not a zero-degree position.
+
+
+
+### WSJT-X target input
+
+
+
+- The controller listens on UDP port 2236 for the documented binary WS protocol.
+
+- Status messages can contain DE and DX Maidenhead locators; the controller calculates the short-path target.
+
+- A valid WS target is preferred for 35 seconds. If it expires, the controller uses the manual Knob target on the next explicit GO. WS reception alone does not move the rotor.
+
+- Rotor-Knob preserves this controller-side priority. The controller's WS target metadata remains outside the accepted UI and feature roadmap.
+
+
+
+### Other protocol
+
+
+
+The controller's TCP rotctld endpoint listens on port 4533. The inspected P command currently returns not-available for position. Do not treat it as a position source.
+
+
+
+Protocol source files reviewed in the accepted controller repository: README.md, include/azimuth_control.h, src/azimuth_control.cpp, src/pstrotator.cpp, src/rotctld.cpp, and src/ws_protocol.cpp.
+
+
+
+## Position telemetry limitation
+
+
+
+The controller internally measures calibrated mechanical position from its ADS1115 and prints mechanical position, geographic position, validity, direction, movement, target, and fault details on its USB serial diagnostics. The PstRotator UDP query exposes only geographic position. The inspected rotctld position query is unavailable. No verified LAN endpoint for the controller's mechanical position or movement state was found.
+
+
+
+Under ORDER #006, the first Rotor-Knob implementation must:
+
+- Use fresh, valid UDP AZ? geographic feedback as ACTUAL, with a white numeric readout and dynamic white needle.
+
+- Show ACTUAL as `---` and hide its needle only when feedback is missing, invalid, or stale.
+
+- Calculate remaining geographic angular difference from ACTUAL and selected TARGET.
+
+- Show the requested target as a request, not as confirmed controller state.
+
+- Show GO, STOP, and PARK as sent/unconfirmed unless a verified acknowledgement path is later approved.
+
+- Never edit the production controller to add telemetry.
+
+
+
+A read-only PC gateway consuming the controller USB serial diagnostics is a possible future design, subject to separate approval and a documented serial format, ownership, and network interface. An independent sensor/bridge is another option. Neither is included in the approved implementation baseline.
+
+
+
+## Reusable project architecture
+
+
+
+- Hardware abstraction: preserve components/board, components/panel, components/hal_touch, and components/hal_encoder.
+
+- UI: add a rotor face that follows the existing LVGL lifecycle and host rendering conventions. Keep drawing and touch handling separate from network control.
+
+- Rotor core: use a small state model for requested geographic target, optional explicit mechanical target, feedback freshness, command result, and external target-source indication.
+
+- Station configuration: persist the validated optional locator and existing path preference. The proposed Antenna Bearing feature and related DX data interface are CANCELLED / NOT PLANNED.
+
+- Network: implement a narrow UDP client/adapter for the verified command and geographic query formats. Avoid changing the existing web configuration server's responsibilities.
+
+- Settings: add rotor-specific settings through the existing KV/NVS and web configuration patterns, with range validation and safe defaults.
+
+- Diagnostics: expose Wi-Fi state, controller endpoint, last command and timestamp, query age, geographic feedback age, mechanical feedback availability, and parse/error counts. Never log passwords.
+
+- PC validation: provide a deterministic controller simulator and protocol tests, plus LVGL host screenshots and interaction checks. Simulator output must not be confused with real measured position.
+
+
+
+## Hardware and compatibility constraints
+
+
+
+The board pin map and panel documentation are inconsistent: board_pins.h comments identify ST77916, while the panel header, driver, and initialization sequence identify SH8601. The resolution is consistently 360 x 360. The existing display path is operator accepted with v0.1.9. Resolve exact controller identity against the board revision before any future board or display-driver change. Preserve all driver source and vendor copyright/license notices.
+
+
+
+No motor driver, ADC position sensor, or rotor feedback wiring is identified on the Rotor-Knob board pin map. Do not assume the Rotor-Knob can independently read the controller's analog position.
+
+
+
+## Validation requirements
+
+
+
+- Unit tests for command formatting, target bounds, coordinate conversion labels, stale thresholds, malformed packets, and explicit-action/no-auto-start invariants.
+
+- Host simulator tests for controller command reception, authorized-source behavior where modeled, geographic AZ? replies, packet loss, stale feedback, and reconnects.
+
+- LVGL host tests for inert ring/needle/background touches, command button geometry, swipe cancellation and explicit taps in both orientations, 0/450-degree encoder selection, ACTUAL unavailable/stale states, visible dial STOP and UI behavior when command delivery is unconfirmed.
+
+- WS priority cases: fresh WS target takes precedence on explicit GO; expired/missing WS target allows the selected Knob target; receiving WS data never starts motion.
+
+- Before any future hardware test, separately confirm display revision, network addresses, command effects, controller stop behavior, actual telemetry source, and recovery procedure.
+
+
+
+## Acceptance boundary
+
+
+
+A UI prototype and simulator can validate interaction and the known UDP contract. They cannot establish mechanical turn count, electrical compatibility, real controller acknowledgement, motor safety, or hardware compatibility. These require separate evidence and approval.
+
+
+
+## ORDER #006 implementation note
+
+
+
+ORDER #006 defines ACTUAL as the validated, fresh geographic position received over AZ?. Display it directly in white and move the white needle with it. When data is missing, invalid, or older than the freshness limit, show `---` and hide that needle. This gives geographic heading, not a mechanical-turn count; no separate mechanical telemetry is required. The amber target is the operator's selected request. GO, STOP, and PARK sends remain unconfirmed. Startup and reconnect perform only position queries.
+
+
+
+The verified controller interface exposes geographic AZ? feedback. Controller movement/fault state, mechanical turn count and WSJT-X target metadata remain outside the current UI. The round face shows the accepted ACTUAL, TARGET, remaining-angle and connection readouts. Antenna Bearing and any related DX-feed work are cancelled under ORDER #014.
+
+
+
+## ORDER #010 revision 2 — Configuration
+
+
+
+- Rotor: editable controller IPv4, UDP command and local ports (12000 and 12001 by default), encoder increments of 1° or 5° (default 5°). A connection test sends only AZ?. The accepted controller's documented GO tolerance is ±2.5° and PARK target tolerance is 0° (`include/virtual_rotor.h`, blob `1714a11c2b96af992140fe5e426f73465d0ee9b1`, lines 11 and 149–150). Display those as read-only documented constants; AZ? has no tolerance field. The independent geographic ring tolerance remains 2°.
+
+- Display: brightness 10–100%, normal/inverted 0°/180°, Off/Analog/Digital screensaver and idle time in minutes, progress ring enable and opacity 0–100%. Preserve the approved face and wake-only first input on the screensaver. Keep STOP permanently accessible on the dial and throughout a CONFIG session opened with an outstanding explicit local GO/PARK request.
+
+- Station: DK1AJ default callsign, optional validated 4/6/8-character Maidenhead locator and short/long-path preference. These are existing persistent station metadata fields. ORDER #014 cancels future antenna-bearing calculations, and the accepted configuration schema retains both fields.
+
+- Network: edit preferred Wi-Fi credentials through the existing NVS Wi-Fi profile store. DHCP is default; static IPv4, mask, gateway and optional DNS are validated and take effect on reboot. Report current IP and connection status.
+
+- System: Live/Demo mode, hardware-available haptics, version, diagnostic counters and unconfirmed send status, explicit reboot, local configuration backup/restore and authenticated file export/import. Demo simulates geographic feedback locally, clearly marked DEMO, and opens no real rotor connection.
+
+- Both CONFIG and the authenticated Rotor-Knob web page use the same validated, versioned NVS configuration and generation. Existing Wi-Fi profiles remain in their NVS store. The dedicated active configuration and local recovery snapshot are independent of SD card availability. The previous firmware's KV endpoint and display settings are migrated on first boot when available.
+
+- The configured UDP ports may be changed for compatible controllers. The accepted production controller's existing documented command/source constraints remain 12000/12001; changing the Knob does not reconfigure the controller. No queued command survives configuration change or reconnect. Only explicit GO/STOP/PARK can act in Live, and all sends remain unconfirmed. Guard each send against the current configuration generation and mode.
+
+
+
+## CONFIG follow-up — Firmware version and input
+
+
+
+- Display the compiled ESP-IDF app descriptor version centered immediately below the connection status, in small muted blue-gray type. The foreground version label must remain legible for all needle headings. `docs/rotor/01-face.svg` contains a design example; the actual firmware supplies the version at runtime.
+
+- CONFIG is an independent LVGL button. Preserve its visible geometry, extend the invisible hit area to the curved bottom edge while keeping STOP separate, and retain button identity throughout a touch. A CONFIG tap never changes TARGET. The dial redraws only when its display state changes, and waits while the configuration screen is active.
+
+
+
+## ORDER #011 revision 3 — LIVE interoperability and configuration
+
+
+
+- Controller source `src/pstrotator.cpp` (blob `9f996b7a6beeff05750dfa73ea4d59824be27892`, lines 143–153 and 267–280) requires `<PST>AZ?</PST>` and replies to the requester's IP on UDP 12001 from UDP 12000. Bare AZ? was an implementation defect through v0.1.2. The response is a geographic angle in [0,360), rounded and normalized, with CR. An invalid reply from the configured controller invalidates ACTUAL immediately; wrong-source data is ignored and feedback expires after 3000 ms. Only queries are automatic, including after Wi-Fi reconnection.
+
+- GO/PARK are authorized by configured source IPv4 (KNOB_IPV4) and UDP 12001; see `include/azimuth_control.h` and `src/azimuth_control.cpp`. Preserve controller-side WSJT-X priority and mechanical 0–450 requests, GO ±2.5°, PARK 0°. No motor state or acknowledgement is inferred from feedback.
+
+- Keep the approved dial and all three main controls. Hide STOP in ordinary CONFIG. When explicit GO/PARK is outstanding at CONFIG entry, latch STOP for that session across every page, even after reaching the requested geographic angle, losing/staling feedback or explicitly requesting STOP. Dial is an immediate return and Back retains hierarchical navigation. No menu navigation sends a movement command. Demo never sends rotor UDP.
+
+- Station editor provides direct uppercase letters A–X, digits 0–9, clear/backspace, explicit Save and Cancel. Optional unset locator remains supported; a nonempty value must have 4, 6 or 8 valid characters under shared validation. Preserve DK1AJ. Web and touch use the same NVS record and generation; web login initialization/change use the existing authenticated route. No bearing calculation is in this order.
+
+## ORDER #011.1 revision 2 — CONFIG navigation and needles (v0.1.4)
+
+- Supersede the separate Dial button from ORDER #011. Back has one fixed size, style and position throughout CONFIG. Back from an editor returns to the category, Back from a category returns to CONFIG, and Back from CONFIG returns to the dial. Keep explicit Save/Cancel where provided and the session-latched STOP when an explicit movement request was outstanding. Navigation must never emit a movement command.
+- The white ACTUAL and amber TARGET needles have filled triangular arrowheads and the common center (180,180). Preserve the approved instrument face, colors, compass scale, progress ring, control geometry and ACTUAL freshness rules. Nominal tip radii match the SVG at 160 and 153 pixels. Choose clear arrowhead geometry along the exact bearing when a label or rounded control occupies that space, with tip radius beyond the 119-pixel inner circle and within the outer 172-pixel ring. Leave a visible margin to the circular glass. The narrow strip below the command row may use a compact triangle with a horizontal base and radial tip.
+- Draw shafts and heads above the inner circle; keep compass glyphs legible and controls touch-accessible. The needle draw objects encompass all vertices and stroke margins and are non-clickable. Coincident headings use a white outer needle and amber inner triangle so both colors remain visible.
+- Verify actual LVGL framebuffer arrowheads and native 360 × 360 views at 0°, 45°, 90°, 135°, 180°, 225°, 270°, 315°, closely spaced and coincident headings, 072°/128°, missing/stale ACTUAL and both rotations. Run the existing UDP, configuration, NVS and web regressions before generating the signed v0.1.4 non-erase package.
+
+
+
+## ORDER #011.2 — CONFIG correction and local graphical dashboard (v0.1.5)
+
+- Use a single centered 120 × 36 Back button with an 8-pixel invisible click extension, LVGL press lock and independent click event on every CONFIG page. Keep hierarchical Back, explicit Save/Cancel and the approved 360 × 360 dial. Remove all CONFIG STOP controls and conditional menu command paths. Direct physical STOP access in CONFIG now requires Back through the hierarchy to the main dial. Web STOP remains visible throughout the dashboard.
+- The authenticated HTTP root serves a single locally embedded gzip page. /config retains all five validated configuration categories and password initialization/change. Use local browser preferences for English/German and light/dark theme.
+- One shared atomic mechanical TARGET (0–450 degrees) feeds both interfaces. Compass selection maps to geographic 0–359 degrees. Selecting a bearing, rotary encoder adjustment or favorite modifies TARGET only. Explicit GO/PARK act through the existing guarded UDP service. STOP takes priority over pending commands. Use generation, observed TARGET, boot session and command revision for browser GO/PARK. Requests are never automatically retried or replayed. A requested UDP send is unconfirmed.
+- Geographic ACTUAL remains white and TARGET amber with arrowheads. Show numeric values and the shortest geographic remaining angle. Hide ACTUAL upon invalid, missing, stale or disconnected feedback. Include sample age in browser freshness calculation. Display connection, live/Demo mode and compiled firmware version.
+- Ten named favorite slots with 0–450-degree targets persist in a separate versioned NVS record in the existing namespace. Use revision-checked writes with one server-authoritative list. Edit favorites on the web dashboard, select them from either the web dashboard or the Rotor > Favorites submenu. On-device CONFIG backup retains its original layout. Favorites persist independently. Existing configuration and credentials remain intact on upgrade.
+- Reuse Basic authentication and forced password setup. Require X-Rotor-Request: 1 on all authenticated POST endpoints. Cross-origin browser requests cannot set it without a successful CORS preflight. The server grants no CORS access. Frame protection applies to authenticated pages. File exports omit Wi-Fi and web passwords. Existing on-device backup retains Wi-Fi profiles. Validate JSON, integers, bounds, favorite names, generations and command revisions on firmware.
+- Build ESP-IDF 5.5.5 / esp32s3 / rotorknob using the established RSA-3072 signing key and unchanged non-erase plan. Verify simulated UI, HTTP and UDP behavior, resource budgets and browser captures. Physical runtime heap, Wi-Fi latency, touch responsiveness and current addresses require separately authorized v0.1.5 acceptance.
+
+The historic conditional STOP and credential-export decisions above are superseded by this order.
+
+## ORDER #011.3 — Web dashboard routing hotfix (v0.1.6)
+
+- With the configured device on its normal network, the authenticated GET `/` must serve the embedded gzip Rotor-Knob dashboard. Authenticated GET `/config` must serve the existing rotor configuration HTML. Preserve the existing password-initialization flow and Wi-Fi provisioning portal when the hotspot is active.
+- The `rotorknob` variant excludes the shared legacy radio page, its `/radio`, `/api/radio` and `/api/radio/set` routes, and both legacy radio/index HTML resources from its build. The independent Rotor-Knob route is selected before any generic radio readiness test. The dashboard content, dial, NVS settings, CSRF/authentication rules and rotor service remain as in v0.1.5.
+- Verify the actual production HTTP page handlers, the variant predicate, route registration, authentication, response headers, exact embedded binary resources and resulting ELF/signed image. The regression must fail on v0.1.5's legacy radio fallback with an always-ready clock client and pass on v0.1.6.
+- Build ESP-IDF 5.5.5, ESP32-S3, `VFO_RADIO=rotorknob`, established RSA-3072 signing key and non-erase installation plan. Installation and physical acceptance remain separately authorized.
+
+## ORDER #011.4 — Compact dashboard (v0.1.7)
+
+- The operator confirms v0.1.6 firmware and web interface are operational. At an 800 × 480 CSS-pixel viewport, render the whole dashboard without horizontal or vertical page scroll, including ten favorites and while the favorite editor is open. Use a compact header with connection and firmware version, an approximately 300-pixel square compass on the left, three geographic/target readouts, a two-column five-row favorite list on the right, and an always-visible manual target and GO/STOP/PARK control row.
+- Use a responsive CSS grid and flexible favorite rows. The compact landscape breakpoint covers 720px and wider viewports with heights 440–700px. Preserve responsive stacked phone layouts and the larger desktop layout. Use a localized accessible edit control in compact mode, preserve Save/Delete/Cancel and maintain the existing full-name edit field. No CSS zoom or whole-page scaling.
+- Preserve English/German and both themes, all existing dashboard actions and command feedback, authentication/CSRF, installed firmware routes, the shared rotor service and state, NVS favorites, DEMO/LIVE, UDP semantics and physical 360 × 360 LVGL dial.
+- Test 800 × 480 and 1024 × 600 in both languages and both themes with exact viewport/scroll, control-size, hit-test and clipping assertions. Test the 800 × 480 editor open and closed, stale/reconnect and explicit motion behavior in simulation. Capture all four language/theme combinations at 800 × 480, 1024 × 600, 1920 × 1080 and 390 × 844 phone portrait. Build signed v0.1.7 with the existing ESP-IDF 5.5.5/ESP32-S3/rotorknob configuration and unchanged non-erase installation plan.
+
+## ORDER #012 — Physical dial correction (v0.1.8)
+
+- GO is centered at (180,180). STOP and PARK are symmetric at (126,228) and (234,228), respectively. Each visible control is 78 × 36 pixels, with an 86 × 44 pixel LVGL touch rectangle. Keep the touch rectangles disjoint and inside the compass ring. The needle pivot remains at the display center beneath GO; preserve existing colors, typography, compass scale, needle and readout semantics.
+- Only a deliberate touch originating on a command button may issue its explicit action. Cancel the press if it leaves the hitbox, wanders more than 12 pixels on either axis, becomes a gesture, or loses the input device. A cancelled press stays cancelled until a new press. Touching or swiping the compass, needles or background never changes TARGET or initiates a command. Verify normal and inverted display orientation.
+- The operator clarified that permanently visible STOP applies to the dial. CONFIG retains the original Back navigation and settings. The local encoder is the sole local TARGET input (0–450 degrees, selectable 1° or 5° steps). Physical favorites remain visible as a read-only list and may be edited or selected in the unchanged web dashboard. This supersedes the earlier physical ring and CONFIG favorite selection behavior.
+- Build v0.1.8 using the recovered ESP-IDF 5.5.5 environment and persistent RSA-3072 key. Verify native SVG/LVGL geometry, gesture and encoder regressions, UDP behavior, embedded web resources and the non-erase package. Keep drivers, GPIOs, controller and existing HTTP routes, authentication and CSRF intact. Physical installation remains separately authorized.
+
+## ORDER #012.1 — Operator LVGL Pro layout (v0.1.9)
+
+- The operator's `D:/DOKU/GURU/Rotor-Knob-Layout/screens/rotor.xml` supersedes the earlier visible control positions and dimensions. GO is at (124,200) with size 111 × 40, STOP at (72,275) with size 60 × 30, PARK at (233,274) with size 60 × 30 and CONFIG at (122,307) with size 120 × 30. Coordinates refer to the top-left corner. Use the XML label positions, colors and other visual attributes. When no font is specified, retain native Montserrat fonts.
+- Preserve live compass, dynamic needles, ACTUAL/TARGET/remaining values, link status, compiled firmware version, command callbacks, CONFIG navigation and encoder-only local TARGET. Keep all visible controls accessible with disjoint effective hit areas inside the compass ring and existing gesture cancellation. Confirm both display rotations in native LVGL 9.3.0 and complete UDP regressions.
+- Use ESP-IDF 5.5.5 with the persistent SDK configuration and signing key. Generate a native 360 × 360 approval preview. The current layout integration inherits the already selected v0.1.9 version. Installation remains separately authorized.

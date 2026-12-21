@@ -31,7 +31,7 @@ endif()
 # vfo-knob-<radio>. That name is how a knob tells its own updates from another
 # radio's firmware, and which update channel it follows (components/ota).
 set(VFO_RADIO "aethersdr" CACHE STRING "The radio this firmware is built for")
-set(_vfo_radios aethersdr icom icombt openx6x00 openx6bt jupitersdr svxconnect multiflex k4 ubersdr kiwi owrx websdr setup phone epibeam adsb ais clock weather wifitest tailchaser tctag)
+set(_vfo_radios aethersdr icom icombt openx6x00 openx6bt jupitersdr svxconnect multiflex k4 ubersdr kiwi owrx websdr setup phone epibeam adsb ais clock weather wifitest tailchaser tctag rotorknob)
 if(NOT VFO_RADIO IN_LIST _vfo_radios)
     message(FATAL_ERROR "VFO_RADIO=${VFO_RADIO}: there is firmware for ${_vfo_radios}")
 endif()
@@ -112,6 +112,10 @@ elseif(VFO_RADIO STREQUAL "tailchaser")
     set(_vfo_client tailchaser_client)
 elseif(VFO_RADIO STREQUAL "tctag")
     set(_vfo_client tctag_client)
+elseif(VFO_RADIO STREQUAL "rotorknob")
+    # clock_client supplies the shared no-radio radio.h surface; rotor_client
+    # is the independent UDP controller connection used by the Rotor face.
+    set(_vfo_client clock_client)
 else()
     set(_vfo_client icom_client)
 endif()
@@ -173,7 +177,7 @@ endif()
 # The OpenWebRX one has no web SDR beside it (no VFO_HAS_SDR): a second
 # receiver's session would double what WiFi carries, the waterfall in it;
 # nor has the WebSDR one, for now.
-if(VFO_RADIO MATCHES "^(ubersdr|kiwi|owrx|websdr)$")
+if(VFO_RADIO MATCHES "^(ubersdr|kiwi|owrx|websdr|rotorknob)$")
     idf_build_set_property(COMPILE_DEFINITIONS "VFO_RX_ONLY=1" APPEND)
 endif()
 # For trying the face's touch without a transmitter: -D VFO_PTT_DRY_RUN=1
@@ -190,5 +194,9 @@ endif()
 if(VFO_KV_TEST)
     idf_build_set_property(COMPILE_DEFINITIONS "VFO_KV_TEST=1" APPEND)
     message(WARNING "VFO_KV_TEST: this build has the settings' test endpoints")
+endif()
+if(VFO_RADIO STREQUAL "rotorknob")
+    # Keep the independent product version out of the inherited repository tag.
+    set(PROJECT_VER "v0.1.9")
 endif()
 project(vfo-knob-${VFO_RADIO})

@@ -13,6 +13,10 @@
 #include "esp_netif.h"
 #include "esp_system.h"
 #include "esp_wifi.h"
+#if VFO_RADIO_ROTORKNOB
+#include "rotor_settings.h"
+#include "lwip/inet.h"
+#endif
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
 #include "freertos/semphr.h"
@@ -169,6 +173,17 @@
 #define KEY_PASS     "ckpass"
 #define DEFAULT_HOST ""
 #define DEFAULT_PORT 80
+#define DEFAULT_USER ""
+#define DEFAULT_PASS ""
+#elif VFO_RADIO_ROTORKNOB
+#define KEY_HOST     "rthost"
+#define KEY_RLIST    "rtlist"
+#define KEY_RSEL     "rtsel"
+#define KEY_PORT     "rtport"
+#define KEY_USER     "rtuser"
+#define KEY_PASS     "rtpass"
+#define DEFAULT_HOST ""
+#define DEFAULT_PORT 12000
 #define DEFAULT_USER ""
 #define DEFAULT_PASS ""
 #elif VFO_RADIO_MULTIFLEX
@@ -700,11 +715,14 @@ static esp_err_t wifis_write(void)
     nvs_handle_t h;
     esp_err_t err = nvs_open(NVS_NS, NVS_READWRITE, &h);
     if (err == ESP_OK) {
-        if (n) nvs_set_blob(h, "wifis", copy, (size_t)n * sizeof copy[0]);
-        else   nvs_erase_key(h, "wifis");
-        nvs_set_str(h, "ssid", n ? copy[0].ssid : "");
-        nvs_set_str(h, "pass", n ? copy[0].pass : "");
-        err = nvs_commit(h);
+        if (n) err = nvs_set_blob(h, "wifis", copy, (size_t)n * sizeof copy[0]);
+        else {
+            err = nvs_erase_key(h, "wifis");
+            if (err == ESP_ERR_NVS_NOT_FOUND) err = ESP_OK;
+        }
+        if (err == ESP_OK) err = nvs_set_str(h, "ssid", n ? copy[0].ssid : "");
+        if (err == ESP_OK) err = nvs_set_str(h, "pass", n ? copy[0].pass : "");
+        if (err == ESP_OK) err = nvs_commit(h);
         nvs_close(h);
     }
     strlcpy(s_cfg.ssid, n ? copy[0].ssid : "", sizeof s_cfg.ssid);
@@ -1783,7 +1801,29 @@ esp_err_t net_prov_wifi_start(void)
 {
     s_events = xEventGroupCreate();
     /* esp_netif and the default event loop are set up in net_prov_init(). */
-    esp_netif_create_default_wifi_sta();
+    esp_netif_t *sta = esp_netif_create_default_wifi_sta();
+#if VFO_RADIO_ROTORKNOB
+    rotor_config_t rc;
+    rotor_settings_get(&rc);
+    if (!rc.dhcp && sta) {
+        esp_netif_ip_info_t ip = {0};
+        uint32_t address, mask, gateway, dns;
+        if (rotor_config_ipv4(rc.ip, &address) && rotor_config_ipv4(rc.mask, &mask) &&
+            rotor_config_ipv4(rc.gateway, &gateway)) {
+            ip.ip.addr = htonl(address); ip.netmask.addr = htonl(mask); ip.gw.addr = htonl(gateway);
+            esp_err_t dhcp_err = esp_netif_dhcpc_stop(sta);
+            if (dhcp_err != ESP_ERR_ESP_NETIF_DHCP_ALREADY_STOPPED)
+                ESP_RETURN_ON_ERROR(dhcp_err, TAG, "static DHCP stop");
+            ESP_RETURN_ON_ERROR(esp_netif_set_ip_info(sta, &ip), TAG, "static IP");
+            if (rotor_config_ipv4(rc.dns, &dns)) {
+                esp_netif_dns_info_t info = { .ip = { .type = ESP_IPADDR_TYPE_V4, .u_addr.ip4.addr = htonl(dns) } };
+                ESP_RETURN_ON_ERROR(esp_netif_set_dns_info(sta, ESP_NETIF_DNS_MAIN, &info), TAG, "static DNS");
+            }
+        }
+    }
+#else
+    (void)sta;
+#endif
 
     wifi_init_config_t ic = WIFI_INIT_CONFIG_DEFAULT();
     ESP_RETURN_ON_ERROR(esp_wifi_init(&ic), TAG, "wifi init");

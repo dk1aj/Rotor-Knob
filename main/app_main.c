@@ -25,6 +25,12 @@
 #if VFO_RADIO_PHONE
 #include "phone_client.h"
 #endif
+#if VFO_RADIO_ROTORKNOB
+#include "rotor_client.h"
+#include "rotor.h"
+#include "rotor_settings.h"
+static atomic_bool s_rotor_haptic = true;
+#endif
 #if VFO_RADIO_EPIBEAM
 #include "epi_client.h"
 #endif
@@ -507,6 +513,10 @@ static void encoder_task(void *arg)
         ui_beam_turn(detents);
         continue;
 #endif
+#if VFO_RADIO_ROTORKNOB
+        ui_rotor_turn(detents);
+        continue;
+#endif
 #if VFO_RADIO_ADSB
         /* The dial is the radar's range, a range a detent (ui.c's radar). */
         ui_adsb_turn(detents);
@@ -588,6 +598,9 @@ static void encoder_task(void *arg)
  * and a click or a buzz went out over the air with the operator's voice. */
 static void haptic(uint8_t effect)
 {
+#if VFO_RADIO_ROTORKNOB
+    if (!atomic_load(&s_rotor_haptic) || !s_drv.dev || s_drv.faulted) return;
+#endif
     if (!effect || radio_on_air()) return;
     drv2605_fire(&s_drv, effect);
 }
@@ -1157,6 +1170,10 @@ static esp_err_t settings_up(void)
     const kv_boot_t b = { .wipe = s_wipe, .safe = net_prov_boot_count() >= 3 };
     const esp_err_t e = kv_init(&(kv_hooks_t){ .busy = audio_busy, .sound = sound_on }, &b);
     net_prov_load_settings();
+#if VFO_RADIO_ROTORKNOB
+    esp_err_t rotor_err = rotor_settings_load();
+    if (rotor_err != ESP_OK) ESP_LOGW(TAG, "Rotor NVS configuration: %s", esp_err_to_name(rotor_err));
+#endif
     wallclock_set_zone(net_prov_tz_rule());
 #if VFO_KV_TEST
     kv_test_start();                    /* the settings' bench tests: a test build's only */
@@ -1358,8 +1375,56 @@ static void ui_task(void *arg)
 {
     (void)arg;
     TickType_t next = xTaskGetTickCount();
+#if VFO_RADIO_ROTORKNOB
+    bool rotor_started=false;
+#endif
     for (;;) {
         vTaskDelayUntil(&next, pdMS_TO_TICKS(50));   /* 20 Hz is plenty */
+#if VFO_RADIO_ROTORKNOB
+        if (!rotor_started) rotor_started = rotor_client_start() == ESP_OK;
+        rotor_menu_request_t request;
+        if (ui_rotor_config_take(&request)) {
+            esp_err_t err = ESP_OK;
+            switch (request.action) {
+            case RM_SAVE: err = rotor_settings_save(&request.config, request.generation); break;
+            case RM_TEST: rotor_client_test(); break;
+            case RM_BACKUP: err = rotor_settings_backup(); break;
+            case RM_RESTORE: err = rotor_settings_restore(request.generation); break;
+            case RM_REBOOT: kv_flush(3000); esp_restart(); break;
+            default: break;
+            }
+            if (request.action != RM_TEST) ui_rotor_config_result(err == ESP_OK ?
+                (request.action == RM_SAVE || request.action == RM_RESTORE ? "Saved; IP/Wi-Fi reboot" :
+                  request.action == RM_BACKUP ? "Configuration backed up" : "Requested") :
+                err == ESP_ERR_INVALID_STATE ? "Settings changed; try again" : esp_err_to_name(err));
+        }
+        rotor_config_t rcfg;
+        uint32_t generation = rotor_settings_get(&rcfg);
+        atomic_store(&s_rotor_haptic, rcfg.haptic != 0);
+        rotor_settings_set_haptic_available(s_drv.dev && !s_drv.faulted);
+        rotor_status_t rs={0}; rotor_client_status(&rs);
+        char ip[20], diagnostics[192], position[24];
+        rotor_settings_ip(ip, sizeof ip);
+        if (rs.position_valid) snprintf(position, sizeof position, "%u.%u°", rs.geographic_tenths / 10, rs.geographic_tenths % 10);
+        else snprintf(position, sizeof position, "unavailable");
+        snprintf(diagnostics, sizeof diagnostics, "%s | %s\nWi-Fi %s; NVS\nAZ? %u / replies %u / invalid %u\nPosition %s\nHaptic %s\nLast command %s",
+                 esp_app_get_description()->version, rcfg.demo ? "DEMO" : "LIVE", ip[0] ? ip : "offline",
+                 (unsigned)rs.queries, (unsigned)rs.replies, (unsigned)rs.invalid_replies,
+                 position, s_drv.dev && !s_drv.faulted ? "available" : "unavailable",
+                 !rs.last_command ? "none" : rs.simulated ? "simulated" : rs.last_send_ok ? "sent/unconfirmed" : "not sent");
+        ui_rotor_config_sync(&rcfg, generation, ip, diagnostics);
+        rotor_favorites_t favorites;
+        uint32_t revision = rotor_favorites_get(&favorites);
+        ui_rotor_favorites_sync(&favorites, revision);
+        ui_rotor_set_status(rs.link_ok,rs.position_valid,rs.geographic_tenths,rs.age_ms>=ROTOR_FEEDBACK_STALE_MS);
+        ui_rotor_action_t ra; uint16_t rt;
+        if(ui_rotor_take_action(&ra,&rt)){
+            if(ra==UI_ROTOR_GO) rotor_client_command(ROTOR_CMD_GO,rt,generation);
+            else if(ra==UI_ROTOR_STOP) rotor_client_command(ROTOR_CMD_STOP,rt,generation);
+            else if(ra==UI_ROTOR_PARK) rotor_client_command(ROTOR_CMD_PARK,rt,generation);
+            if(ra!=UI_ROTOR_CONFIG) haptic(1);
+        }
+#endif
 
         {
             char line[128];
@@ -3748,6 +3813,7 @@ static void comp_say(const bt_link_status_t *st, const bt_link_upd_t *u, const o
  * PSRAM, handed over by second_chip() and sent at a quiet moment. `wifi`:
  * the radio's link is WiFi, whose check just now did or did not reach the
  * update server; on the cable, the card's copy only. */
+#if !VFO_RADIO_ROTORKNOB
 RADIO_ONLY_FN static void second_chip_boot(bool wifi)
 {
     EXT_RAM_BSS_ATTR static bt_link_status_t st;
@@ -3794,6 +3860,7 @@ RADIO_ONLY_FN static void second_chip_boot(bool wifi)
         for (int i = 0; i < 50 && ota_companion_busy(); i++) vTaskDelay(pdMS_TO_TICKS(200));
     }
 }
+#endif
 
 /* Every pass of the supervisor: whether this is a quiet moment to send the
  * second chip its firmware -- this image confirmed and up a minute, the
@@ -3807,6 +3874,7 @@ RADIO_ONLY_FN static void second_chip_boot(bool wifi)
  * hour and three times a boot, with internal RAM to spare, and stopped by
  * an over or a call. `idle`: the radio idle, no question on the dial; one
  * with no client yet is. `session`: the radio's client runs. */
+#if !VFO_RADIO_ROTORKNOB
 static void second_chip(bool idle, bool session)
 {
     EXT_RAM_BSS_ATTR static bt_link_status_t st;
@@ -3895,6 +3963,7 @@ static void second_chip(bool idle, bool session)
         ESP_LOGI(TAG, "second chip: fetching %s for it%s", o.version, session ? ", beside the radio's session" : "");
     }
 }
+#endif
 
 /* ota.c's, just before this chip's flash is written -- an install, a switch,
  * an upload: the second chip's update steps aside. This chip's comes first. */
@@ -3989,6 +4058,7 @@ RADIO_ONLY_FN static void net_task(void *arg)
                 update_checked = true;
                 boot_update_check();
             }
+#if !VFO_RADIO_ROTORKNOB
             /* The second chip's firmware, the same once a boot -- on the
              * cable too, from the SD card -- before the client starts. */
             static bool chip_checked;
@@ -3996,6 +4066,7 @@ RADIO_ONLY_FN static void net_task(void *arg)
                 chip_checked = true;
                 second_chip_boot(!via_usb);
             }
+#endif
             if (host && via_usb) {
                 /* Hand the radio's internal RAM back before asking for the
                  * client's transmit stack. Both transports up leaves too
@@ -4275,7 +4346,9 @@ RADIO_ONLY_FN static void net_task(void *arg)
                          (unsigned)a.format, (unsigned)a.channels,
                          (unsigned)ui_volume());
         }
+#if !VFO_RADIO_ROTORKNOB
         second_chip(quiet_radio, started);
+#endif
         vTaskDelay(pdMS_TO_TICKS(2000));
     }
 }
@@ -4657,7 +4730,15 @@ void app_main(void)
     ui_set_levels(net_prov_volume(), net_prov_mic_gain());
     /* Before ui_init, which takes it: the face's first frame is the right
      * way up already. */
+#if VFO_RADIO_ROTORKNOB
+    rotor_config_t startup_rotor;
+    uint32_t startup_generation = rotor_settings_get(&startup_rotor);
+    atomic_store(&s_rotor_haptic, startup_rotor.haptic != 0);
+    ui_set_turned(startup_rotor.rotation == 180);
+    ui_rotor_set_firmware_version(esp_app_get_description()->version);
+#else
     ui_set_turned(net_prov_turned());
+#endif
 #if VFO_RADIO_EPIBEAM
     ui_beam_set(net_prov_beam_dirs(), net_prov_beam_dir());
 #endif
@@ -4707,10 +4788,16 @@ void app_main(void)
      * called it up beside ota_init() crashed on boot -- caught by the OTA
      * rollback, which put the previous image back. */
     if (have_ui) {
+#if VFO_RADIO_ROTORKNOB
+        char startup_diag[60];
+        snprintf(startup_diag, sizeof startup_diag, "%s | NVS", esp_app_get_description()->version);
+        ui_rotor_config_sync(&startup_rotor, startup_generation, "", startup_diag);
+#else
         ui_set_brightness(net_prov_brightness());
         net_screen_t scr;
         net_prov_screen(&scr);
         ui_screen_set(&scr);
+#endif
     }
 
     bring_up("knob", hal_encoder_init);
@@ -4735,7 +4822,7 @@ void app_main(void)
         sdr_rx_quiet_cb(kiwi_audible);
 #endif
 #endif
-#if !VFO_RADIO_SETUP
+#if !VFO_RADIO_SETUP && !VFO_RADIO_ROTORKNOB
         /* The second chip, for a Bluetooth headset. An update of its own
          * firmware steps aside for an over, or a call, and for this chip's
          * own update; what the knob remembers of the last is read back. */
@@ -4867,7 +4954,11 @@ void app_main(void)
     else
         xTaskCreatePinnedToCore(console_task, "console", 4096, NULL, 2, NULL, 0);
     if (have_ui)
+#if VFO_RADIO_ROTORKNOB
+        xTaskCreatePinnedToCore(ui_task, "ui", 7168, NULL, 4, NULL, 1);
+#else
         xTaskCreatePinnedToCore(ui_task, "ui", 5120, NULL, 4, NULL, 1);
+#endif
     /* Core 1 is the "feel" core: knob, haptics, touch and LVGL. Core 0 is
      * reserved for WiFi and lwIP, whose burst timing we cannot control. */
     xTaskCreatePinnedToCore(encoder_task, "enc_input", 4096, NULL, 15, NULL, 1);

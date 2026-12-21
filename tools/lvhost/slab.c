@@ -55,6 +55,9 @@
 #include "panel.h"
 #include "ui.h"
 #include "vfo_tune.h"
+#if VFO_RADIO_ROTORKNOB
+#include "rotor.h"
+#endif
 #if VFO_RADIO_CLOCK
 #include "clockface.h"
 #endif
@@ -310,9 +313,11 @@ static void picture(const char *dir, const char *name)
         fwrite(px, 1, 3, f);
     }
     fclose(f);
+#if !defined(_WIN32)
     char cmd[1200];
     snprintf(cmd, sizeof cmd, "command -v magick >/dev/null && magick %s/%s.ppm %s/%s.png", dir, name, dir, name);
     if (system(cmd)) {}
+#endif
 }
 
 /* The frame as the glass shows it now: no refresh first, as a screensaver
@@ -6226,6 +6231,776 @@ static void runs(const char *dir)
     }
     quiet();
 }
+#elif VFO_RADIO_ROTORKNOB
+static bool rotor_pixel_near(int x, int y, uint16_t want)
+{
+    const int wr = (want >> 11) & 31, wg = (want >> 5) & 63, wb = want & 31;
+    for (int dy = -2; dy <= 2; ++dy) for (int dx = -2; dx <= 2; ++dx) {
+        const uint16_t c = fb[(y + dy) * W + x + dx];
+        if (abs(((c >> 11) & 31) - wr) <= 2 && abs(((c >> 5) & 63) - wg) <= 4 &&
+            abs((c & 31) - wb) <= 2) return true;
+    }
+    return false;
+}
+
+static void rotor_expect_action(ui_rotor_action_t expected, uint16_t target)
+{
+    ui_rotor_action_t actual = UI_ROTOR_NONE;
+    uint16_t selected = 0;
+    const bool taken = ui_rotor_take_action(&actual, &selected);
+    CHECK(taken && actual == expected);
+    CHECK(selected == target);
+}
+
+static lv_obj_t *rotor_link_indicator(void)
+{
+    lv_obj_t *version = label_from(lv_screen_active(), ROTOR_HOST_VERSION);
+    if (!version) return NULL;
+    lv_obj_t *root = lv_obj_get_parent(version);
+    for (uint32_t i = 0; i < lv_obj_get_child_count(root); ++i) {
+        lv_obj_t *o = lv_obj_get_child(root, i);
+        lv_area_t a;
+        lv_obj_get_coords(o, &a);
+        if (a.x1 == 141 && a.y1 == 92 && lv_area_get_width(&a) == 8 && lv_area_get_height(&a) == 8) return o;
+    }
+    return NULL;
+}
+
+static void rotor_layout_readouts(void)
+{
+    where = "live labels use the XML positions, widths, alignment and confirmed Montserrat fonts";
+    const struct {
+        const char *text;
+        int x,y,width,height;
+        const lv_font_t *font;
+        uint32_t color;
+        lv_text_align_t align;
+    } labels[] = {
+        {"072°",73,115,70,0,&lv_font_montserrat_28,0xFFFFFF,LV_TEXT_ALIGN_CENTER},
+        {"128°",219,117,70,0,&lv_font_montserrat_28,0xFFB000,LV_TEXT_ALIGN_CENTER},
+        {"LINK OK",153,77,60,16,&lv_font_montserrat_14,0xB5C4D8,LV_TEXT_ALIGN_LEFT},
+        {ROTOR_HOST_VERSION,140,97,80,0,&lv_font_montserrat_14,0x8296AC,LV_TEXT_ALIGN_CENTER},
+        {"56° REMAINING",81,145,200,0,&lv_font_montserrat_14,0xE5EDF6,LV_TEXT_ALIGN_CENTER},
+    };
+    for (unsigned i = 0; i < sizeof labels / sizeof labels[0]; ++i) {
+        lv_obj_t *o = label_from(lv_screen_active(),labels[i].text);
+        CHECK(o != NULL);
+        if (!o) continue;
+        lv_area_t box; lv_obj_get_coords(o,&box);
+        CHECK(box.x1 == labels[i].x && box.y1 == labels[i].y && lv_area_get_width(&box) == labels[i].width);
+        if (labels[i].height) CHECK(lv_area_get_height(&box) == labels[i].height);
+        CHECK(lv_obj_get_style_text_font(o,0) == labels[i].font);
+        CHECK(lv_color_eq(lv_obj_get_style_text_color(o,0),lv_color_hex(labels[i].color)));
+        CHECK(lv_obj_get_style_text_align(o,0) == labels[i].align);
+        CHECK(!lv_obj_has_flag(o,LV_OBJ_FLAG_CLICKABLE));
+    }
+    lv_obj_t *led = rotor_link_indicator();
+    CHECK(led && !lv_obj_has_flag(led,LV_OBJ_FLAG_CLICKABLE));
+    if (led) {
+        CHECK(lv_obj_get_style_radius(led,0) == 4);
+        CHECK(lv_color_eq(lv_obj_get_style_bg_color(led,0),lv_color_hex(0x35B35A)));
+    }
+    lv_obj_t *actual = label_from(lv_screen_active(),"072°");
+    lv_obj_t *target = label_from(lv_screen_active(),"128°");
+    int widest = 0;
+    for (int angle = 0; angle <= 450; ++angle) {
+        char text[8]; snprintf(text,sizeof text,"%03d°",angle);
+        int width=lv_text_get_width(text,strlen(text),&lv_font_montserrat_28,0);
+        widest=LV_MAX(widest,width);
+    }
+    printf("Widest Montserrat 28 heading: %d px\n",widest);
+    if (actual && target) {
+        CHECK(lv_obj_get_height(actual) == lv_obj_get_height(target));
+        CHECK(lv_obj_get_height(actual) == lv_font_montserrat_28.line_height);
+    }
+}
+
+/* Test logical dial coordinates through the actual LVGL touch transform. */
+static void rotor_down_logical(int x, int y)
+{
+    if (lv_display_get_rotation(disp) == LV_DISPLAY_ROTATION_180) down(359 - x, 359 - y);
+    else down(x, y);
+}
+
+static void rotor_tap_logical(int x, int y)
+{
+    rotor_down_logical(x, y); run(80); up(); run(SEEN);
+}
+
+static void rotor_swipe(int x0, int y0, int x1, int y1, bool return_to_start)
+{
+    rotor_down_logical(x0, y0); run(40);
+    for (int step = 1; step <= 8; ++step) {
+        rotor_down_logical(x0 + (x1 - x0) * step / 8, y0 + (y1 - y0) * step / 8);
+        run(20);
+    }
+    if (return_to_start) {
+        for (int step = 7; step >= 0; --step) {
+            rotor_down_logical(x0 + (x1 - x0) * step / 8, y0 + (y1 - y0) * step / 8);
+            run(20);
+        }
+    }
+    up(); run(SEEN);
+}
+
+static bool rotor_rect_contains(const lv_area_t *area, int x, int y)
+{
+    return x >= area->x1 && x <= area->x2 && y >= area->y1 && y <= area->y2;
+}
+
+static void rotor_command_geometry_and_gestures(const char *dir)
+{
+    const char *names[] = {"GO", "STOP", "PARK", "CONFIG"};
+    const ui_rotor_action_t actions[] = {UI_ROTOR_GO, UI_ROTOR_STOP, UI_ROTOR_PARK};
+    const int xs[] = {179,102,263,182}, ys[] = {220,290,289,322};
+    const int widths[] = {111,60,60,120}, heights[] = {40,30,30,30}, margins[] = {4,4,4,7};
+    const int radii[] = {18,18,18,12}, borders[] = {6,2,2,1}, shadows[] = {6,0,0,0};
+    const uint32_t backgrounds[] = {0x35B35A,0x000000,0x40331C,0x142237};
+    const uint32_t border_colors[] = {0x35B35A,0xF05252,0xFFB000,0x526680};
+    const uint32_t text_colors[] = {0xFFFFFF,0xFFFFFF,0xFFD16B,0xB5C4D8};
+    const int label_x[] = {0,-1,2,0}, label_y[] = {0,0,1,0};
+    const int inert_taps[][2] = {{177,25}, {335,180}, {180,280}, {305,139}, {302,274}, {90,150}, {44,180}, {180,180}};
+    for (int inverted = 0; inverted <= 1; ++inverted) {
+        ui_set_turned(!inverted); run(100);
+        CHECK(lv_display_get_rotation(disp) == (inverted ? LV_DISPLAY_ROTATION_180 : LV_DISPLAY_ROTATION_0));
+        where = "XML button geometry, styles and disjoint round-safe actual LVGL touch areas";
+        lv_area_t hit[4] = {0};
+        lv_obj_t *buttons[4] = {0};
+        const lv_area_t config_face = {122,307,241,336};
+        for (unsigned i = 0; i < 4; ++i) {
+            lv_obj_t *label = label_from(lv_screen_active(), names[i]);
+            CHECK(label && shown(names[i]));
+            if (!label) return;
+            lv_obj_t *button = lv_obj_get_parent(label);
+            buttons[i] = button;
+            lv_area_t box;
+            lv_obj_get_coords(button, &box);
+            lv_obj_get_click_area(button, &hit[i]);
+            CHECK(lv_area_get_width(&box) == widths[i] && lv_area_get_height(&box) == heights[i]);
+            CHECK(box.x1 + lv_area_get_width(&box) / 2 == xs[i] && box.y1 + lv_area_get_height(&box) / 2 == ys[i]);
+            CHECK(lv_area_get_width(&hit[i]) == widths[i] + 2 * margins[i] &&
+                  lv_area_get_height(&hit[i]) == heights[i] + 2 * margins[i]);
+            CHECK(lv_obj_get_style_radius(button,0) == radii[i]);
+            CHECK(lv_obj_get_style_border_width(button,0) == borders[i]);
+            CHECK(lv_obj_get_style_shadow_width(button,0) == shadows[i]);
+            CHECK(lv_color_eq(lv_obj_get_style_bg_color(button,0),lv_color_hex(backgrounds[i])));
+            CHECK(lv_color_eq(lv_obj_get_style_border_color(button,0),lv_color_hex(border_colors[i])));
+            CHECK(lv_color_eq(lv_obj_get_style_text_color(label,0),lv_color_hex(text_colors[i])));
+            CHECK(lv_obj_get_x_aligned(label) == label_x[i] && lv_obj_get_y_aligned(label) == label_y[i]);
+            CHECK(lv_obj_get_style_text_font(label,0) == &lv_font_montserrat_14);
+            CHECK(lv_obj_has_flag(button, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_PRESS_LOCK));
+            bool hit_ok = true, disjoint = true;
+            unsigned accepted = 0;
+            for (int y = hit[i].y1; y <= hit[i].y2; ++y) {
+                for (int x = hit[i].x1; x <= hit[i].x2; ++x) {
+                    lv_point_t point = {x,y};
+                    bool expected = (x - 180) * (x - 180) + (y - 180) * (y - 180) <= 168*168;
+                    const bool on_config = rotor_rect_contains(&config_face, x, y);
+                    if (i != 3 && on_config) expected = false;
+                    if (i == 3 && !on_config) {
+                        for (unsigned j = 0; j < 3; ++j)
+                            if (rotor_rect_contains(&hit[j], x, y)) expected = false;
+                    }
+                    const bool actual = lv_obj_hit_test(button,&point);
+                    hit_ok &= actual == expected;
+                    if (actual) {
+                        ++accepted;
+                        for (unsigned j = 0; j < i; ++j) disjoint &= !lv_obj_hit_test(buttons[j], &point);
+                    }
+                    if (rotor_rect_contains(&box, x, y)) hit_ok &= actual;
+                }
+            }
+            CHECK(hit_ok && accepted > 2000);
+            CHECK(disjoint);
+            printf("%s hitbox accepted %u pixels (%s rotation)\n",names[i],accepted,inverted?"inverted":"normal");
+        }
+        /* These touches are within the expanded rectangles but beyond the ring. */
+        rotor_tap_logical(68,308); CHECK(!ui_rotor_take_action(NULL,NULL));
+        rotor_tap_logical(294,305); CHECK(!ui_rotor_take_action(NULL,NULL));
+        where = "background, compass and needle taps cannot change TARGET or issue commands in either orientation";
+        for (unsigned i = 0; i < sizeof inert_taps / sizeof inert_taps[0]; ++i) {
+            rotor_tap_logical(inert_taps[i][0], inert_taps[i][1]);
+            CHECK(ui_rotor_target() == 128 && !ui_rotor_take_action(NULL, NULL));
+        }
+        where = "swipes into, out of or away and back to each command hitbox cannot issue commands";
+        for (unsigned i = 0; i < 3; ++i) {
+            rotor_swipe(180, 30, xs[i], ys[i], false);
+            CHECK(ui_rotor_target() == 128 && !ui_rotor_take_action(NULL, NULL));
+            rotor_swipe(xs[i], ys[i], 180, 30, false);
+            CHECK(ui_rotor_target() == 128 && !ui_rotor_take_action(NULL, NULL));
+            rotor_swipe(xs[i], ys[i], xs[i] + 30, ys[i], true);
+            CHECK(ui_rotor_target() == 128 && !ui_rotor_take_action(NULL, NULL));
+            rotor_swipe(xs[i], ys[i], xs[(i + 1) % 3], ys[(i + 1) % 3], false);
+            CHECK(ui_rotor_target() == 128 && !ui_rotor_take_action(NULL, NULL));
+        }
+        rotor_swipe(44, 180, 316, 180, false);
+        CHECK(ui_rotor_target() == 128 && !ui_rotor_take_action(NULL, NULL));
+        where = "explicit command taps and touch margins work in both orientations";
+        for (unsigned i = 0; i < 3; ++i) {
+            rotor_tap_logical(xs[i], ys[i]); rotor_expect_action(actions[i], 128);
+            CHECK(!ui_rotor_take_action(NULL, NULL));
+            rotor_tap_logical(xs[i], hit[i].y1 + 1); rotor_expect_action(actions[i], 128);
+            CHECK(!ui_rotor_take_action(NULL, NULL));
+        }
+        rotor_down_logical(xs[0], ys[0]); run(40);
+        rotor_down_logical(xs[0] + 5, ys[0] + 5); run(40); up(); run(SEEN);
+        rotor_expect_action(UI_ROTOR_GO, 128);
+        rotor_tap_logical(xs[1], ys[1]); rotor_expect_action(UI_ROTOR_STOP, 128);
+        /* CONFIG's extended edge overlaps the two lower command rectangles.
+         * Both command faces and the neighboring CONFIG face must work. */
+        rotor_tap_logical(130, 304); rotor_expect_action(UI_ROTOR_STOP, 128);
+        rotor_tap_logical(235, 303); rotor_expect_action(UI_ROTOR_PARK, 128);
+        rotor_tap_logical(130, 307); rotor_expect_action(UI_ROTOR_CONFIG, 128);
+        CHECK(shown("Rotor") && shown("Back"));
+        rotor_tap_logical(137, 313); run(80);
+        CHECK(!ui_rotor_take_action(NULL, NULL));
+        where = "encoder reaches and clamps both mechanical endpoints in both orientations";
+        ui_rotor_turn(450); run(80); CHECK(ui_rotor_target() == 450);
+        ui_rotor_turn(1); run(80); CHECK(ui_rotor_target() == 450);
+        ui_rotor_turn(-450); run(80); CHECK(ui_rotor_target() == 0);
+        ui_rotor_turn(-1); run(80); CHECK(ui_rotor_target() == 0);
+        ui_rotor_turn(128); run(80); CHECK(ui_rotor_target() == 128);
+        CHECK(!ui_rotor_take_action(NULL, NULL));
+        picture(dir, inverted ? "rotor-controls-inverted" : "rotor-layout-preview");
+    }
+    ui_set_turned(true); run(100);
+}
+
+/* Menu checks use the overlay, since the dial remains behind it. */
+static lv_obj_t *rotor_menu_overlay(void)
+{
+    return lv_obj_get_child(lv_screen_active(), -1);
+}
+
+static bool menu_shown(const char *text)
+{
+    return find(rotor_menu_overlay(), text);
+}
+
+static lv_obj_t *menu_label(lv_obj_t *o, const char *text)
+{
+    if (lv_obj_check_type(o, &lv_label_class) && visible(o) && !strcmp(lv_label_get_text(o), text))
+        return o;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(o); ++i) {
+        lv_obj_t *label = menu_label(lv_obj_get_child(o, i), text);
+        if (label) return label;
+    }
+    return NULL;
+}
+
+static void menu_tap(const char *text)
+{
+    lv_obj_t *label = menu_label(rotor_menu_overlay(), text);
+    if (!label && text[strlen(text) - 1] == '\n') label = label_from(rotor_menu_overlay(), text);
+    CHECK(label != NULL);
+    if (!label) return;
+    lv_area_t a;
+    lv_obj_get_coords(label, &a);
+    tap_at((a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2, 80);
+    run(80);
+}
+
+static lv_obj_t *menu_matrix(lv_obj_t *o)
+{
+    if (lv_obj_check_type(o, &lv_buttonmatrix_class)) return o;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(o); ++i) {
+        lv_obj_t *m = menu_matrix(lv_obj_get_child(o, i));
+        if (m) return m;
+    }
+    return NULL;
+}
+
+static void locator_type(const char *text)
+{
+    lv_obj_t *keys = menu_matrix(rotor_menu_overlay());
+    CHECK(keys != NULL);
+    if (!keys) return;
+    lv_area_t a;
+    lv_obj_get_coords(keys, &a);
+    const char *map = "ABCDEFGHIJKLMNOPQRSTUVWX0123456789";
+    for (; *text; ++text) {
+        const char *at = strchr(map, *text);
+        unsigned i = *text == '!' ? 34 : *text == '<' ? 35 : at ? (unsigned)(at - map) : 36;
+        CHECK(i < 36);
+        if (i >= 36) continue;
+        int x = a.x1 + (2 * (i % 6) + 1) * lv_area_get_width(&a) / 12;
+        int y = a.y1 + (2 * (i / 6) + 1) * lv_area_get_height(&a) / 12;
+        tap_at(x, y, 80);
+    }
+}
+
+static uint16_t needle_reference[W * H];
+
+static bool needle_color(uint16_t pixel, uint16_t want)
+{
+    return abs(((pixel >> 11) & 31) - ((want >> 11) & 31)) <= 1 &&
+           abs(((pixel >> 5) & 63) - ((want >> 5) & 63)) <= 2 &&
+           abs((pixel & 31) - (want & 31)) <= 1;
+}
+
+/* Layout-dependent clearances can move arrowheads along their bearing.
+ * Require both colors in the same cross-section of the arrowhead, whose
+ * shoulders can sit inside the inner ring when the tip clears a control. */
+static void rotor_assert_shared_head(int heading)
+{
+    const float a = heading * 0.01745329252f;
+    bool shared = false;
+    for (int radius = 105; radius <= 170; ++radius) {
+        int white = 0, amber = 0;
+        for (int sideways = -8; sideways <= 8; ++sideways) {
+            int x = 180 + lroundf(radius * sinf(a) + sideways * cosf(a));
+            int y = 180 - lroundf(radius * cosf(a) - sideways * sinf(a));
+            uint16_t pixel = fb[y * W + x];
+            white += needle_color(pixel, 0xFFFF);
+            amber += needle_color(pixel, 0xF5C9);
+        }
+        if (white >= 2 && amber >= 1 && white + amber >= 5) shared = true;
+    }
+    CHECK(shared);
+}
+
+static void rotor_assert_arrowhead(int heading, uint16_t color)
+{
+    const float a = heading * 0.01745329252f;
+    int widest = 0, furthest = 0;
+    for (int radius = 105; radius <= 177; ++radius) {
+        int width = 0;
+        for (int sideways = -10; sideways <= 10; ++sideways) {
+            int x = 180 + lroundf(radius * sinf(a) + sideways * cosf(a));
+            int y = 180 - lroundf(radius * cosf(a) - sideways * sinf(a));
+            if (x < 0 || x >= W || y < 0 || y >= H) continue;
+            int i = y * W + x;
+            if (needle_color(fb[i], color) && !needle_color(needle_reference[i], color)) ++width;
+        }
+        if (width > widest) widest = width;
+        if (width) furthest = radius;
+    }
+    CHECK(widest >= 5); /* a 3px shaft has no triangular shoulders */
+    CHECK(furthest >= 120 && furthest <= 171);
+    if (widest < 5 || furthest < 120 || furthest > 171)
+        printf("arrow heading=%d color=%04x width=%d outer=%d\n", heading, color, widest, furthest);
+}
+
+static void rotor_needle_views(const char *dir)
+{
+    where = "filled ACTUAL and TARGET arrowheads at every 45-degree bearing";
+    const int bearings[][2] = {
+        {0, 90}, {45, 135}, {90, 180}, {135, 225}, {180, 270}, {225, 315}, {270, 0}, {315, 45},
+        {145, 215}, {148, 212}, {150, 210}, {170, 190}, {176, 184}
+    };
+    for (unsigned i = 0; i < sizeof bearings / sizeof bearings[0]; ++i) {
+        int heading = bearings[i][0], target = bearings[i][1];
+        ui_rotor_set_status(false, false, 0, false);
+        ui_rotor_turn(-450); run(70);
+        ui_rotor_turn((target + 180) % 360); run(80);
+        memcpy(needle_reference, fb, sizeof fb);
+        ui_rotor_turn(-450); run(70); ui_rotor_turn(target);
+        ui_rotor_set_status(true, true, heading * 10, false); run(100);
+        rotor_assert_arrowhead(heading, 0xFFFF);
+        rotor_assert_arrowhead(target, 0xF5C9);
+        CHECK(!ui_rotor_take_action(NULL, NULL));
+        char name[48]; snprintf(name, sizeof name, "rotor-needles-%03d-%03d", heading, target);
+        picture(dir, name);
+    }
+    where = "coincident needles show the white outline and amber center at the shared heading";
+    ui_rotor_turn(-450); run(70); ui_rotor_turn(72);
+    ui_rotor_set_status(false, false, 0, false); run(100);
+    memcpy(needle_reference, fb, sizeof fb);
+    ui_rotor_set_status(true, true, 720, false); run(100);
+    rotor_assert_arrowhead(72, 0xFFFF);
+    CHECK(rotor_pixel_near(275, 149, 0xF5C9));
+    picture(dir, "rotor-needles-coincident-072");
+    ui_rotor_turn(-450); run(70); ui_rotor_turn(180);
+    ui_rotor_set_status(true, true, 1800, false); run(100);
+    rotor_assert_shared_head(180);
+    picture(dir, "rotor-needles-coincident-180");
+    tap_at(102, 290, 80);
+    rotor_expect_action(UI_ROTOR_STOP, 180);
+    where = "closely spaced headings retain separate colors and target selection";
+    ui_rotor_turn(-450); run(70); ui_rotor_turn(75);
+    ui_rotor_set_status(true, true, 720, false); run(100);
+    CHECK(shown("072°") && shown("075°"));
+    CHECK(rotor_pixel_near(275, 149, 0xFFFF));
+    CHECK(rotor_pixel_near(277, 154, 0xF5C9));
+    picture(dir, "rotor-needles-close-072-075");
+    where = "needle rendering in inverted rotation; no automatic movement";
+    ui_rotor_turn(-450); run(70); ui_rotor_turn(128);
+    ui_rotor_set_status(true, true, 720, false); run(100);
+    ui_set_turned(false); run(100);
+    CHECK(lv_display_get_rotation(disp) == LV_DISPLAY_ROTATION_180);
+    CHECK(rotor_pixel_near(275, 149, 0xFFFF) && rotor_pixel_near(283, 260, 0xF5C9));
+    picture(dir, "rotor-needles-inverted-072-128");
+    ui_set_turned(true); run(100);
+    CHECK(lv_display_get_rotation(disp) == LV_DISPLAY_ROTATION_0);
+    CHECK(!ui_rotor_take_action(NULL, NULL));
+}
+
+static void runs(const char *dir)
+{
+    base();
+    rotor_config_t config;
+    rotor_config_defaults(&config);
+    where = "versioned rotor settings defaults and validation";
+    CHECK(rotor_config_valid(&config));
+    CHECK(config.encoder_step == 5 && config.command_port == 12000 && config.local_port == 12001);
+    CHECK(!strcmp(config.callsign, "DK1AJ") && !config.demo);
+    CHECK(rotor_config_set(&config, RC_HOST, "192.168.1.10"));
+    CHECK(!rotor_config_set(&config, RC_HOST, "224.0.0.1"));
+    CHECK(!rotor_config_set(&config, RC_HOST, "192.168.1.999"));
+    CHECK(!rotor_config_set(&config, RC_COMMAND_PORT, "0"));
+    CHECK(!rotor_config_set(&config, RC_LOCAL_PORT, "65536"));
+    CHECK(!rotor_config_set(&config, RC_ENCODER_STEP, "2"));
+    CHECK(!rotor_config_set(&config, RC_ROTATION, "90"));
+    CHECK(!rotor_config_set(&config, RC_BRIGHTNESS, "101"));
+    CHECK(!rotor_config_set(&config, RC_OPACITY, "-1"));
+    CHECK(rotor_config_set(&config, RC_LOCATOR, "jo31ab"));
+    CHECK(!strcmp(config.locator, "JO31AB"));
+    CHECK(!rotor_config_set(&config, RC_LOCATOR, "ZZ99ZZ"));
+    CHECK(!rotor_config_set(&config, RC_WIFI_PASS, "short"));
+    config.dhcp = 0;
+    CHECK(!rotor_config_valid(&config));
+    CHECK(rotor_config_set(&config, RC_IP, "192.168.1.50"));
+    CHECK(rotor_config_set(&config, RC_MASK, "255.255.255.0"));
+    CHECK(rotor_config_set(&config, RC_GATEWAY, "192.168.1.1"));
+    CHECK(rotor_config_valid(&config));
+    CHECK(rotor_config_set(&config, RC_GATEWAY, "192.168.2.1"));
+    CHECK(!rotor_config_valid(&config));
+    rotor_config_defaults(&config);
+    config.rotation = 180; /* harness view uses LVGL rotation zero */
+    ui_rotor_config_sync(&config, 1, "", "v0.1.1 | simulation");
+    ui_rotor_turn(1); run(100);
+    CHECK(shown("005°"));
+    CHECK(!ui_rotor_take_action(NULL, NULL));
+    ui_rotor_turn(-1); run(100);
+    ui_rotor_turn(100); run(100); CHECK(ui_rotor_target() == 450);
+    ui_rotor_turn(1); run(100); CHECK(ui_rotor_target() == 450);
+    ui_rotor_turn(-100); run(100); CHECK(ui_rotor_target() == 0);
+    ui_rotor_turn(-1); run(100); CHECK(ui_rotor_target() == 0);
+    config.encoder_step = 1;
+    ui_rotor_config_sync(&config, 2, "", "v0.1.1 | simulation");
+    run(100);
+    where = "UDP feedback freshness expires at the configured 3 second boundary";
+    CHECK(rotor_feedback_fresh(true, 1000, 1000));
+    CHECK(rotor_feedback_fresh(true, 3999, 1000));
+    CHECK(!rotor_feedback_fresh(true, 4000, 1000));
+    CHECK(!rotor_feedback_fresh(false, 1100, 1000));
+    ui_rotor_set_status(false, false, 0, false);
+    run(120);
+    where = "no position: ACTUAL unavailable, target visible, no automatic action";
+    CHECK(shown("---") && shown("000°") && shown("NO LINK"));
+    CHECK(shown(ROTOR_HOST_VERSION));
+    lv_obj_t *version_label = label_from(lv_screen_active(), ROTOR_HOST_VERSION);
+    lv_obj_t *connection_label = label_from(lv_screen_active(), "NO LINK");
+    CHECK(version_label && connection_label);
+    if (version_label && connection_label) {
+        lv_area_t v, c;
+        lv_obj_get_coords(version_label, &v); lv_obj_get_coords(connection_label, &c);
+        CHECK(abs((v.x1 + v.x2) / 2 - 180) <= 1);
+        CHECK(v.x1 == 140 && v.y1 == 97 && lv_area_get_width(&v) == 80);
+        CHECK(c.x1 == 153 && c.y1 == 77 && lv_area_get_width(&c) == 60 && lv_area_get_height(&c) == 16);
+        CHECK(v.y1 > c.y2);
+        CHECK(!lv_obj_has_flag(version_label, LV_OBJ_FLAG_CLICKABLE));
+    }
+    lv_obj_t *no_link_led = rotor_link_indicator();
+    CHECK(no_link_led && lv_color_eq(lv_obj_get_style_bg_color(no_link_led,0),lv_color_hex(0xE5484D)));
+    CHECK(rotor_pixel_near(224, 16, 0x320A)); /* translucent unavailable segment */
+    CHECK(!ui_rotor_take_action(NULL, NULL));
+    picture(dir, "rotor-no-connection");
+
+    where = "unchanged Rotor-Knob dial is idle and does not continuously occupy the panel";
+    run(100);
+    n_flush = 0;
+    run(200);
+    CHECK(n_flush == 0);
+
+    where = "fresh 359 degree geographic ACTUAL, north target, one degree shortest difference";
+    ui_rotor_set_status(true, true, 3590, false);
+    run(80);
+    CHECK(shown("359°") && shown("000°") && shown("1° REMAINING") && shown("LINK OK"));
+    CHECK(shown(ROTOR_HOST_VERSION));
+
+    where = "ring touch leaves TARGET unchanged; encoder selects 359 degrees without a movement command";
+    tap_at(177, 25, 80);
+    run(60);
+    CHECK(ui_rotor_target() == 0 && !ui_rotor_take_action(NULL, NULL));
+    ui_rotor_turn(359); run(80);
+    CHECK(shown("359°") && shown("0° REMAINING"));
+    CHECK(!ui_rotor_take_action(NULL, NULL));
+    picture(dir, "rotor-wrap-359");
+
+    where = "encoder selection wraps the geographic difference through 359/0";
+    tap_at(180, 25, 80);
+    run(80);
+    CHECK(ui_rotor_target() == 359);
+    ui_rotor_turn(-359); run(80);
+    CHECK(shown("000°") && shown("1° REMAINING"));
+    ui_rotor_set_status(true, true, 0, false);
+    run(80);
+    tap_at(177, 25, 80);
+    run(80);
+    CHECK(ui_rotor_target() == 0);
+    ui_rotor_turn(359); run(80);
+    CHECK(shown("359°") && shown("1° REMAINING"));
+    rotor_assert_shared_head(0);
+    picture(dir, "rotor-wrap-000-359");
+
+    where = "encoder changes request within mechanical 0 to 450 degree bounds";
+    ui_rotor_turn(-450);
+    run(60);
+    ui_rotor_turn(128);
+    run(60);
+    CHECK(shown("128°"));
+    ui_rotor_turn(1);
+    run(120);
+    CHECK(shown("129°"));
+    ui_rotor_turn(321);
+    run(120);
+    CHECK(shown("450°"));
+    ui_rotor_turn(1);
+    run(120);
+    CHECK(shown("450°"));
+    ui_rotor_turn(-450);
+    run(120);
+    CHECK(shown("000°"));
+    ui_rotor_turn(128);
+    ui_rotor_set_status(true, true, 720, false);
+    run(100);
+    where = "ACTUAL and TARGET needles point to their independent 072 and 128 degree values";
+    CHECK(shown("072°") && shown("128°") && shown("56° REMAINING"));
+    rotor_layout_readouts();
+    CHECK(rotor_pixel_near(275, 149, 0xFFFF));
+    CHECK(rotor_pixel_near(283, 260, 0xF5C9));
+    CHECK(rotor_pixel_near(349, 165, 0x226E)); /* translucent blue convergence segment */
+    picture(dir, "rotor-approved-072-128");
+    rotor_needle_views(dir);
+    rotor_command_geometry_and_gestures(dir);
+
+    where = "geographic tolerance colors the segmented ring green without a travel claim";
+    ui_rotor_set_status(true, true, 1280, false);
+    run(80);
+    CHECK(rotor_pixel_near(224, 16, 0x2308));
+    picture(dir, "rotor-target-reached");
+
+    where = "invalid or missing feedback clears ACTUAL and hides only its needle";
+    ui_rotor_set_status(false, false, 0, false);
+    run(80);
+    CHECK(shown("---") && shown("128°") && shown("--° REMAINING"));
+    CHECK(!rotor_pixel_near(275, 149, 0xFFFF));
+    picture(dir, "rotor-invalid-feedback");
+    CHECK(shown("STOP")); tap_at(102, 290, 80); rotor_expect_action(UI_ROTOR_STOP, 128);
+
+    where = "stale feedback also hides ACTUAL while preserving selected TARGET";
+    ui_rotor_set_status(true, true, 720, true);
+    run(80);
+    CHECK(shown("---") && shown("128°") && shown("--° REMAINING"));
+    CHECK(!rotor_pixel_near(275, 149, 0xFFFF));
+    CHECK(shown("STOP")); tap_at(102, 290, 80); rotor_expect_action(UI_ROTOR_STOP, 128);
+    picture(dir, "rotor-stale-feedback");
+
+    where = "network reconnect restores only feedback and queues no motion";
+    ui_rotor_set_status(false, false, 0, false);
+    run(80);
+    ui_rotor_set_status(true, false, 0, false);
+    run(80);
+    CHECK(shown("---") && shown("128°"));
+    CHECK(!ui_rotor_take_action(NULL, NULL));
+
+    where = "GO, STOP and PARK controls emit only their explicit actions";
+    ui_rotor_set_status(true, true, 720, false);
+    run(80);
+    tap_at(181, 218, 80); rotor_expect_action(UI_ROTOR_GO, 128);
+    tap_at(102, 290, 80); rotor_expect_action(UI_ROTOR_STOP, 128);
+    tap_at(263, 289, 80); rotor_expect_action(UI_ROTOR_PARK, 128);
+    picture(dir, "rotor-controls-stop-accessible");
+    tap_at(102, 290, 80); rotor_expect_action(UI_ROTOR_STOP, 128);
+
+    where = "CONFIG press remains a CONFIG click if the finger rolls slightly toward the ring before release";
+    down(182, 322); run(70);
+    down(182, 301); run(40);
+    up(); run(100);
+    rotor_expect_action(UI_ROTOR_CONFIG, 128);
+    CHECK(shown("Rotor") && shown("Display") && shown("Station"));
+    if (shown("Rotor") && shown("Back")) { tap_at(137, 313, 80); run(80); }
+    if (!shown("128°")) { ui_rotor_turn(-450); run(80); ui_rotor_turn(128); run(80); }
+
+    where = "CONFIG expanded hitbox includes upper and lower bezel-side touch points";
+    tap_at(182, 301, 80); rotor_expect_action(UI_ROTOR_CONFIG, 128);
+    CHECK(shown("Rotor") && shown("Display"));
+    tap_at(137, 313, 80); run(80);
+    tap_at(182, 342, 80); rotor_expect_action(UI_ROTOR_CONFIG, 128);
+    CHECK(shown("Rotor"));
+    tap_at(137, 313, 80); run(80);
+
+    where = "foreground ACTUAL and TARGET needles cannot capture CONFIG";
+    ui_rotor_turn(52); ui_rotor_set_status(true, true, 1800, false); run(100);
+    CHECK(shown("180°"));
+    tap_at(182, 322, 80); rotor_expect_action(UI_ROTOR_CONFIG, 180);
+    CHECK(shown("Rotor")); tap_at(137, 313, 80); run(80);
+    ui_rotor_turn(-52); ui_rotor_set_status(true, true, 720, false); run(100);
+
+    where = "CONFIG tap is handled in both native display rotations";
+    ui_set_turned(false); run(100);
+    CHECK(lv_display_get_rotation(disp) == LV_DISPLAY_ROTATION_180);
+    tap_at(177, 37, 80); rotor_expect_action(UI_ROTOR_CONFIG, 128);
+    CHECK(shown("Rotor")); tap_at(222, 46, 80); run(80);
+    ui_set_turned(true); run(100);
+
+    where = "CONFIG control remains touch-accessible";
+    tap_at(182, 322, 80); rotor_expect_action(UI_ROTOR_CONFIG, 128);
+    run(100);
+    CHECK(shown("CONFIG") && shown("Rotor") && shown("Display") && shown("Station") && shown("Network") && shown("System"));
+    CHECK(!menu_shown("STOP") && menu_shown("Back") && !menu_shown("Dial"));
+    lv_obj_t *back_label = menu_label(rotor_menu_overlay(), "Back");
+    lv_area_t back_area = {0};
+    CHECK(back_label != NULL);
+    if (back_label) lv_obj_get_coords(lv_obj_get_parent(back_label), &back_area);
+    picture(dir, "rotor-config-home");
+    tap_at(180, 82, 80); run(100);
+    CHECK(shown("Rotor"));
+    picture(dir, "rotor-config-rotor");
+    lv_obj_t *tolerance = label_from(lv_screen_active(), "Controller (documented)");
+    CHECK(tolerance && strstr(lv_label_get_text(tolerance), "GO +/- 2.5°; PARK 0°"));
+    if (tolerance) { lv_obj_scroll_to_view(tolerance, LV_ANIM_OFF); run(100); picture(dir, "rotor-config-tolerance"); lv_obj_scroll_to_y(lv_obj_get_parent(tolerance), 0, LV_ANIM_OFF); run(100); }
+    tap_at(180, 85, 80); run(100);
+    CHECK(shown("Controller IP"));
+    CHECK(menu_shown("Back") && !menu_shown("Dial"));
+    picture(dir, "rotor-config-ip-editor");
+    tap_at(137, 313, 80); run(100);
+    tap_at(180, 243, 80); run(100);
+    CHECK(shown("Encoder step") && shown("1°") && shown("5°"));
+    picture(dir, "rotor-config-encoder");
+    tap_at(180, 133, 80); run(100);
+    rotor_menu_request_t request;
+    CHECK(ui_rotor_config_take(&request));
+    CHECK(request.action == RM_SAVE && request.config.encoder_step == 5 && request.generation == 2);
+    config = request.config;
+    ui_rotor_config_sync(&config, 3, "192.168.1.50", "v0.1.1 | simulated diagnostics");
+    ui_rotor_config_result("Saved");
+    CHECK(!ui_rotor_take_action(NULL, NULL));
+    tap_at(137, 313, 80); run(100); /* category -> home */
+    tap_at(180, 122, 80); run(100); /* Display */
+    picture(dir, "rotor-config-display");
+    tap_at(137, 313, 80); run(100);
+    tap_at(180, 163, 80); run(100); /* Station */
+    picture(dir, "rotor-config-station");
+    where = "Maidenhead touchscreen keypad accepts letters and digits, rejects incomplete locators, and supports cancel";
+    menu_tap("Maidenhead\n");
+    CHECK(menu_shown("Save") && menu_shown("Cancel") && !menu_shown("STOP"));
+    locator_type("JO3");
+    menu_tap("Save");
+    CHECK(menu_shown("Use valid 4, 6 or 8 chars"));
+    CHECK(!ui_rotor_config_take(&request));
+    picture(dir, "rotor-config-locator-invalid");
+    locator_type("1");
+    picture(dir, "rotor-config-locator-editor");
+    menu_tap("Save");
+    CHECK(ui_rotor_config_take(&request) && request.action == RM_SAVE && !strcmp(request.config.locator, "JO31"));
+    config = request.config;
+    ui_rotor_config_sync(&config, 4, "192.0.2.50", "simulation"); run(80);
+    menu_tap("Maidenhead\n"); locator_type("AB"); menu_tap("Save");
+    CHECK(ui_rotor_config_take(&request) && request.action == RM_SAVE && !strcmp(request.config.locator, "JO31AB"));
+    config = request.config;
+    ui_rotor_config_sync(&config, 5, "192.0.2.50", "simulation"); run(80);
+    menu_tap("Maidenhead\n"); locator_type("12"); menu_tap("Save");
+    CHECK(ui_rotor_config_take(&request) && request.action == RM_SAVE && !strcmp(request.config.locator, "JO31AB12"));
+    config = request.config;
+    ui_rotor_config_sync(&config, 6, "192.0.2.50", "simulation"); run(80);
+    menu_tap("Maidenhead\n"); locator_type("!AA00<"); menu_tap("Cancel");
+    CHECK(!ui_rotor_config_take(&request) && menu_shown("Maidenhead\nJO31AB12"));
+    CHECK(!ui_rotor_take_action(NULL, NULL));
+    tap_at(137, 313, 80); run(100);
+    tap_at(180, 206, 80); run(100); /* Network */
+    picture(dir, "rotor-config-network");
+    tap_at(137, 313, 80); run(100);
+    tap_at(180, 247, 80); run(100); /* System */
+    picture(dir, "rotor-config-system");
+    CHECK(!menu_shown("STOP") && menu_shown("Back") && !menu_shown("Dial"));
+    menu_tap("Back");
+    CHECK(menu_shown("CONFIG") && menu_shown("Rotor"));
+    menu_tap("Back");
+    CHECK(!ui_rotor_config_take(&request) && !ui_rotor_take_action(NULL, NULL));
+    CHECK(shown("GO") && shown("STOP") && shown("PARK"));
+    where = "GO/PARK never adds STOP to CONFIG; BACK uses one fixed expanded hitbox";
+    tap_at(181, 218, 80); rotor_expect_action(UI_ROTOR_GO, 128);
+    tap_at(182, 322, 80); rotor_expect_action(UI_ROTOR_CONFIG, 128);
+    run(100);
+    CHECK(!menu_shown("STOP")); picture(dir, "rotor-config-active-home");
+    const char *pages[] = {"Rotor", "Display", "Station", "Network", "System"};
+    for (unsigned i = 0; i < 5; ++i) {
+        menu_tap(pages[i]); CHECK(!menu_shown("STOP"));
+        CHECK(menu_shown("Back") && !menu_shown("Dial"));
+        lv_obj_t *back = menu_label(rotor_menu_overlay(), "Back");
+        CHECK(back != NULL);
+        if (back) {
+            lv_area_t a; lv_obj_get_coords(lv_obj_get_parent(back), &a);
+            CHECK(a.x1 == back_area.x1 && a.y1 == back_area.y1 && a.x2 == back_area.x2 && a.y2 == back_area.y2);
+        }
+        if (i == 2) {
+            menu_tap("Maidenhead\n"); CHECK(!menu_shown("STOP"));
+            ui_rotor_set_status(true, true, 1280, false); run(80); CHECK(!menu_shown("STOP"));
+            ui_rotor_set_status(true, true, 720, true); run(80); CHECK(!menu_shown("STOP"));
+            ui_rotor_set_status(false, false, 0, true); run(80); CHECK(!menu_shown("STOP"));
+            picture(dir, "rotor-config-active-locator");
+            menu_tap("Cancel");
+            CHECK(menu_shown("Maidenhead\nJO31AB12"));
+            menu_tap("Maidenhead\n");
+            CHECK(!menu_shown("STOP") && menu_shown("Save") && menu_shown("Cancel"));
+            /* Short tap in the invisible upper margin, with release drift. */
+            down(180, 298); run(30); down(180, 316); run(30); up(); run(100);
+            CHECK(menu_shown("Maidenhead\nJO31AB12"));
+        }
+        tap_at(180, 344, 35); run(80);
+        CHECK(menu_shown("CONFIG") && !menu_shown("STOP"));
+    }
+    CHECK(!ui_rotor_take_action(NULL, NULL) && !ui_rotor_config_take(&request));
+    tap_at(180, 344, 35); run(80);
+    CHECK(shown("STOP") && !shown("Back"));
+    tap_at(263, 289, 80); rotor_expect_action(UI_ROTOR_PARK, 128);
+    tap_at(182, 322, 80); rotor_expect_action(UI_ROTOR_CONFIG, 128);
+    CHECK(!menu_shown("STOP")); menu_tap("Back");
+    tap_at(102, 290, 80); rotor_expect_action(UI_ROTOR_STOP, 128);
+    where = "web and physical TARGET share one atomic selection; GO captures its explicit target";
+    CHECK(ui_rotor_select_target(210)); run(80); CHECK(shown("210°"));
+    CHECK(!ui_rotor_select_target(451) && ui_rotor_target()==210);
+    CHECK(!ui_rotor_take_action(NULL,NULL));
+    tap_at(181,229,80); CHECK(ui_rotor_select_target(128));
+    rotor_expect_action(UI_ROTOR_GO,210); run(80);
+    CHECK(shown("128°") && ui_rotor_target()==128);
+    tap_at(78,280,80); rotor_expect_action(UI_ROTOR_STOP,128);
+    where = "shared favorites are visible in CONFIG; touching a row cannot change TARGET";
+    rotor_favorites_t favorites = {.version=1, .slots={{.name="Test station", .target=135}}};
+    ui_rotor_favorites_sync(&favorites,1);
+    tap_at(181,326,80); rotor_expect_action(UI_ROTOR_CONFIG,128);
+    menu_tap("Rotor");
+    lv_obj_t *favorite_page = menu_label(rotor_menu_overlay(),"Favorites");
+    CHECK(favorite_page != NULL);
+    if(favorite_page){
+        lv_obj_scroll_to_view(lv_obj_get_parent(favorite_page),LV_ANIM_OFF);run(80);menu_tap("Favorites");
+        CHECK(menu_shown("Test station  135°") && !menu_shown("STOP"));
+        picture(dir,"rotor-config-favorites");
+        menu_tap("Test station  135°");
+        CHECK(ui_rotor_target()==128 && !ui_rotor_take_action(NULL,NULL));
+        menu_tap("Back");CHECK(menu_shown("Rotor"));menu_tap("Back");
+    }
+    menu_tap("Back");CHECK(!ui_rotor_take_action(NULL,NULL));
+    CHECK(ui_rotor_select_target(128));
+    ui_rotor_turn(1); run(80);
+    CHECK(shown("133°"));
+    CHECK(!ui_rotor_take_action(NULL, NULL));
+    config.ring = 0; config.demo = 1;
+    ui_rotor_config_sync(&config, 7, "", "Demo (simulated)");
+    ui_rotor_set_status(true, true, 720, false); run(100);
+    CHECK(shown("DEMO") && shown("072°"));
+    lv_obj_t *demo_led = rotor_link_indicator();
+    CHECK(demo_led && lv_color_eq(lv_obj_get_style_bg_color(demo_led,0),lv_color_hex(0xFFB84D)));
+    CHECK(shown(ROTOR_HOST_VERSION));
+    CHECK(!rotor_pixel_near(349, 165, 0x226E));
+    picture(dir, "rotor-demo-ring-off");
+    config.demo = 0; config.ring = 1;
+    ui_rotor_config_sync(&config, 8, "", "Live");
+    ui_rotor_set_status(false, false, 0, true); run(80);
+    quiet();
+}
 #endif
 
 /* The backlight (GitHub #14): the page's brightness, lit at once; dimmed
@@ -6386,6 +7161,9 @@ int main(int argc, char **argv)
     /* As a knob with its USB cable at the bottom: the glass the way it
      * comes, the face drawn as the harness compares it. */
     ui_set_turned(true);
+#if VFO_RADIO_ROTORKNOB
+    ui_rotor_set_firmware_version(ROTOR_HOST_VERSION);
+#endif
     if (ui_init() != ESP_OK) { printf("ui_init failed\n"); return 2; }
     run(100);
     runs(dir);

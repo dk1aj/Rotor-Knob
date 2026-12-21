@@ -6,6 +6,7 @@ permissive terms, with one exception noted at the end.
 | Component | Licence |
 |---|---|
 | ESP-IDF (Espressif) | Apache-2.0 |
+| RotorControl (stefan-wr/esp-rotor-control, adapted compass logic, rev. 5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44) | Apache-2.0 |
 | LVGL | MIT |
 | TinyUSB (via `espressif/esp_tinyusb`) | MIT |
 | Mbed TLS | Apache-2.0 |

@@ -10,3 +10,9 @@ used under the Apache License, Version 2.0.
 
 Third-party components distributed with, or built into, the firmware are
 listed in THIRD_PARTY_LICENSES.
+
+Rotor-Knob v0.1.5 embeds adapted compass coordinate and cardinal-direction
+functionality from RotorControl (stefan-wr/esp-rotor-control), Apache-2.0,
+revision 5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44. Modifications implement
+Rotor-Knob's shared target, explicit movement requests, local authenticated
+HTTP API and instrument design. See docs/rotor/web-upstream.md.

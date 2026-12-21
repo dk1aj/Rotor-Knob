@@ -1,5 +1,38 @@
 # TODO
 
+## Rotor-Knob maintenance priorities — ORDER #014
+
+**Accepted baseline v0.1.9.** Operator hardware acceptance is complete. There are no outstanding release-blocking defects or approved firmware feature requirements. The following items are future maintenance proposals and require their own authorization.
+
+| Priority | Genuine outstanding work | Evidence and scope |
+| --- | --- | --- |
+| P1 | Confirm independent recovery copies of the accepted baseline | ORDER #015 verified the source-only rebuild with byte-identical executable payload and layout, and the operator approved the local source commit and `v0.1.9` tag. Confirm independent recovery copies of the versioned source, signed release, device backup and original key. Keep private material outside Git. |
+| P2 | Make Flasher regression fixtures reproducible | `tools/Rotor-Knob-Flasher/test_flasher.py` refers to historical directories `dist/rotorknob-v0.1.0-order008` and `dist/rotorknob-order007`, both absent. The unchanged 31 tests passed with isolated reconstructed plan fixtures over v0.1.9 images. A future test-only change can provide self-contained, correctly identified fixtures without touching release packages or hardware. |
+| P3 | Optional long-duration reliability measurement | No 24-hour Rotor-Knob soak or measured long-duration heap/PSRAM, network reconnect and dashboard responsiveness record is documented. Adapt the inherited endurance-soak idea to the accepted v0.1.9 baseline, using passive diagnostics and DEMO or read-only feedback under separate authorization. Hardware acceptance remains complete. |
+
+**Antenna Bearing — CANCELLED / NOT PLANNED.** The proposed DX locator feed, geographic bearing calculation, Short Path/Long Path and Distance functions are removed from the roadmap. The existing station locator and path preference remain persisted configuration fields.
+
+## Relevance of the inherited VFO-Knob TODO
+
+The original TODO below is retained as historical upstream reference. Its unchecked items have these dispositions for Rotor-Knob:
+
+| Inherited subject | Rotor-Knob relevance |
+| --- | --- |
+| AetherSDR PTT lease, gain reduction/peak power, RF gain/AGC, slice following, PTT antenna selector | Outside scope. These are transceiver/TCI functions. Rotor-Knob uses explicit rotor UDP commands and its own display and control path. |
+| Icom, Yaesu transceivers, Kenwood, Elecraft, Xiegu, FlexRadio, OpenHPSDR, Zeus SDR, multiple radios | Outside scope. The accepted Yaesu-G1000DXC-Remote **rotor controller** is a distinct, preserved UDP endpoint. |
+| AIS, UberSDR, Kiwi888, OpenWebRX/WebSDR, receiver audio/DSP, Bluetooth headsets and associated documentation | Outside scope. They belong to independent radio/receiver firmware variants. |
+| Screensaver clock overlay | Optional upstream enhancement only. The accepted Rotor-Knob already supports its configured screensaver modes. No additional display requirement is approved. |
+| WiFi Test audio-load/Bluetooth coexistence and network-drop investigations | Outside the variant-specific roadmap. Wi-Fi reliability is relevant to passive Rotor-Knob endurance observations in P3. |
+| SD-card settings migration and frozen NVS cleanup | Do not carry forward the proposed destructive migration. `components/net_prov/rotor_settings.c` uses the dedicated `rotorcfg` NVS namespace and commit path for active settings/backup/favorites. Investigate an SD issue only if an actual fault recurs. |
+| On-screen provisioning and radio address/logins | Completed for the Rotor-Knob configuration scope. Controller endpoint and Wi-Fi/IP settings are already managed through CONFIG and the authenticated web UI. Radio-specific login and firmware-picker changes are outside scope. |
+| Shared battery monitoring and power rundown | Conditional maintenance if a real battery/power issue is reported. The accepted product has no new battery-display requirement. |
+| Endurance soak | Relevant optional maintenance, P3. Use rotor-specific telemetry and resource diagnostics. |
+| Known hardware quirks | Retain as constraints. The existing display, encoder and drivers are accepted. Clarify the panel identification only if future board/driver work requires it. PDM microphone/DAC concerns belong to audio variants. |
+
+## Historical inherited backlog
+
+The following archived-in-place text preserves the original VFO-Knob upstream task descriptions and checkboxes.
+
 ## Upstream: propose a PTT lease for AetherSDR
 
 **This is the highest-value outstanding item, and it cannot be fixed here.**

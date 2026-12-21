@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" viewBox="0 0 360 360" role="img" aria-labelledby="rotor-title rotor-desc" data-design-state="demo">
+<title id="rotor-title">Rotor-Knob — analog bearing instrument</title>
+<desc id="rotor-desc">Original 360 by 360 round rotor instrument design. Demo geographic actual 072 degrees, target 128 degrees, geographic difference 56 degrees. Blue segmented arc shows geographic angular difference only, not mechanical travel. Green is reserved for verified geographic tolerance; gray means unavailable feedback. GO is centered, STOP and PARK are symmetric beneath it, and local TARGET adjustment uses the physical encoder.</desc>
+<metadata id="design-notes">
+  Original Rotor-Knob vector design, created for the dk1aj Rotor-Knob project.
+  Visual language references docs/clock/01-face.svg and the existing Clock dial palette.
+  No screenshots, raster artwork, or embedded fonts are used. Text uses the LVGL Montserrat family with system fallbacks.
+  ACTUAL, TARGET, and the 56 degree gap in this artwork are demonstration geographic values.
+  The progress ring represents geographic angular difference only, never unverified mechanical travel.
+  For future application states: blue means geographic target convergence; green means fresh verified geographic tolerance reached; gray means position feedback unavailable.
+  The filled arrowheads use nominal radii 160 and 153 pixels. The LVGL face adjusts their geometry along the commanded bearing to clear control faces and labels, and shows coincident white/amber needles as nested shapes.
+  ORDER #012 aligns the 78 by 36 pixel command faces and their 86 by 44 pixel touch areas with native LVGL. The compass and needles are display-only.
+</metadata>
+<defs>
+ <clipPath id="round-glass"><circle cx="180" cy="180" r="180"/></clipPath>
+ <style>
+  .face-bg{fill:#0B1424}
+  .bezel-ring{fill:none;stroke:#2A3A55;stroke-width:1.5}
+  .inner-circle{fill:none;stroke:#5A7292;stroke-width:1;opacity:.72}
+  .minor-tick{stroke:#70819A;stroke-width:1;opacity:.74}
+  .major-tick{stroke:#C4D0DF;stroke-width:2}
+  .cardinal-tick{stroke:#FFFFFF;stroke-width:2.6}
+  .degree-label{font:600 9px Montserrat,'DejaVu Sans',sans-serif;fill:#8EA8C0;text-anchor:middle;dominant-baseline:middle}
+  .cardinal-label{font:700 12px Montserrat,'DejaVu Sans',sans-serif;fill:#E5EDF6;text-anchor:middle;dominant-baseline:middle}
+  .caption{font:600 9px Montserrat,'DejaVu Sans',sans-serif;letter-spacing:1.3px;fill:#8A9BB5;text-anchor:middle}
+  .firmware-version{font:500 12px Montserrat,'DejaVu Sans',sans-serif;fill:#8EA8C0;text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:#0B1424;stroke-width:3px;stroke-linejoin:round}
+  .actual-value{font:700 34px Montserrat,'DejaVu Sans',sans-serif;fill:#FFFFFF;text-anchor:middle;font-variant-numeric:tabular-nums}
+  .target-value{font:700 34px Montserrat,'DejaVu Sans',sans-serif;fill:#FFB000;text-anchor:middle;font-variant-numeric:tabular-nums}
+  .sub-label{font:600 8px Montserrat,'DejaVu Sans',sans-serif;letter-spacing:1px;text-anchor:middle}
+  .progress-segment{fill:none;stroke-width:4.5;stroke-linecap:round;opacity:.4}
+  .state-converging{stroke:#5A9BFF}
+  .state-tolerance{stroke:#35B35A}
+  .state-unavailable{stroke:#778397}
+  .readout{font:600 9px Montserrat,'DejaVu Sans',sans-serif;fill:#CFD9E7;text-anchor:middle;dominant-baseline:middle}
+  .button-label{font:700 12px Montserrat,'DejaVu Sans',sans-serif;text-anchor:middle;dominant-baseline:middle;letter-spacing:.7px}
+ </style>
+</defs>
+<g id="screen-background" clip-path="url(#round-glass)">
+ <circle class="face-bg" cx="180" cy="180" r="180"/>
+ <circle cx="180" cy="180" r="178.5" class="bezel-ring"/>
+</g>
+<g id="geographic-progress-ring" data-kind="geographic-angular-gap" data-start-deg="72" data-end-deg="128" data-value-deg="56" aria-label="Geographic gap: 56 degrees; not mechanical travel">
+ <path id="geo-gap-72" class="progress-segment state-converging" d="M 343.58 126.85 A 172 172 0 0 1 347.59 141.31"/>
+ <path id="geo-gap-77" class="progress-segment state-converging" d="M 347.59 141.31 A 172 172 0 0 1 350.33 156.06"/>
+ <path id="geo-gap-82" class="progress-segment state-converging" d="M 350.33 156.06 A 172 172 0 0 1 351.76 171.00"/>
+ <path id="geo-gap-87" class="progress-segment state-converging" d="M 351.76 171.00 A 172 172 0 0 1 351.90 186.00"/>
+ <path id="geo-gap-92" class="progress-segment state-converging" d="M 351.90 186.00 A 172 172 0 0 1 350.72 200.96"/>
+ <path id="geo-gap-97" class="progress-segment state-converging" d="M 350.72 200.96 A 172 172 0 0 1 348.24 215.76"/>
+ <path id="geo-gap-102" class="progress-segment state-converging" d="M 348.24 215.76 A 172 172 0 0 1 344.48 230.29"/>
+ <path id="geo-gap-107" class="progress-segment state-converging" d="M 344.48 230.29 A 172 172 0 0 1 339.48 244.43"/>
+ <path id="geo-gap-112" class="progress-segment state-converging" d="M 339.48 244.43 A 172 172 0 0 1 333.25 258.09"/>
+ <path id="geo-gap-117" class="progress-segment state-converging" d="M 333.25 258.09 A 172 172 0 0 1 325.86 271.15"/>
+ <path id="geo-gap-122" class="progress-segment state-converging" d="M 325.86 271.15 A 172 172 0 0 1 317.37 283.51"/>
+ <path id="geo-gap-127" class="progress-segment state-converging" d="M 317.37 283.51 A 172 172 0 0 1 315.54 285.89"/>
+</g>
+<g id="compass-scale" aria-label="Clockwise geographic compass scale, ticks every five degrees, major ticks every thirty degrees">
+ <circle id="outer-scale-rule" cx="180" cy="180" r="175.5" fill="none" stroke="#30445F" stroke-width="1"/>
+ <line id="minor-tick-005" x1="193.94" y1="20.61" x2="194.56" y2="13.64" class="minor-tick"/>
+ <line id="minor-tick-010" x1="207.78" y1="22.43" x2="209.00" y2="15.54" class="minor-tick"/>
+ <line id="minor-tick-015" x1="221.41" y1="25.45" x2="223.22" y2="18.69" class="minor-tick"/>
+ <line id="minor-tick-020" x1="234.72" y1="29.65" x2="237.12" y2="23.07" class="minor-tick"/>
+ <line id="minor-tick-025" x1="247.62" y1="34.99" x2="250.58" y2="28.65" class="minor-tick"/>
+ <line id="minor-tick-035" x1="271.77" y1="48.94" x2="275.79" y2="43.20" class="minor-tick"/>
+ <line id="minor-tick-040" x1="282.85" y1="57.43" x2="287.35" y2="52.07" class="minor-tick"/>
+ <line id="minor-tick-045" x1="293.14" y1="66.86" x2="298.09" y2="61.91" class="minor-tick"/>
+ <line id="minor-tick-050" x1="302.57" y1="77.15" x2="307.93" y2="72.65" class="minor-tick"/>
+ <line id="minor-tick-055" x1="311.06" y1="88.23" x2="316.80" y2="84.21" class="minor-tick"/>
+ <line id="minor-tick-065" x1="325.01" y1="112.38" x2="331.35" y2="109.42" class="minor-tick"/>
+ <line id="minor-tick-070" x1="330.35" y1="125.28" x2="336.93" y2="122.88" class="minor-tick"/>
+ <line id="minor-tick-075" x1="334.55" y1="138.59" x2="341.31" y2="136.78" class="minor-tick"/>
+ <line id="minor-tick-080" x1="337.57" y1="152.22" x2="344.46" y2="151.00" class="minor-tick"/>
+ <line id="minor-tick-085" x1="339.39" y1="166.06" x2="346.36" y2="165.44" class="minor-tick"/>
+ <line id="minor-tick-095" x1="339.39" y1="193.94" x2="346.36" y2="194.56" class="minor-tick"/>
+ <line id="minor-tick-100" x1="337.57" y1="207.78" x2="344.46" y2="209.00" class="minor-tick"/>
+ <line id="minor-tick-105" x1="334.55" y1="221.41" x2="341.31" y2="223.22" class="minor-tick"/>
+ <line id="minor-tick-110" x1="330.35" y1="234.72" x2="336.93" y2="237.12" class="minor-tick"/>
+ <line id="minor-tick-115" x1="325.01" y1="247.62" x2="331.35" y2="250.58" class="minor-tick"/>
+ <line id="minor-tick-125" x1="311.06" y1="271.77" x2="316.80" y2="275.79" class="minor-tick"/>
+ <line id="minor-tick-130" x1="302.57" y1="282.85" x2="307.93" y2="287.35" class="minor-tick"/>
+ <line id="minor-tick-135" x1="293.14" y1="293.14" x2="298.09" y2="298.09" class="minor-tick"/>
+ <line id="minor-tick-140" x1="282.85" y1="302.57" x2="287.35" y2="307.93" class="minor-tick"/>
+ <line id="minor-tick-145" x1="271.77" y1="311.06" x2="275.79" y2="316.80" class="minor-tick"/>
+ <line id="minor-tick-155" x1="247.62" y1="325.01" x2="250.58" y2="331.35" class="minor-tick"/>
+ <line id="minor-tick-160" x1="234.72" y1="330.35" x2="237.12" y2="336.93" class="minor-tick"/>
+ <line id="minor-tick-165" x1="221.41" y1="334.55" x2="223.22" y2="341.31" class="minor-tick"/>
+ <line id="minor-tick-170" x1="207.78" y1="337.57" x2="209.00" y2="344.46" class="minor-tick"/>
+ <line id="minor-tick-175" x1="193.94" y1="339.39" x2="194.56" y2="346.36" class="minor-tick"/>
+ <line id="minor-tick-185" x1="166.06" y1="339.39" x2="165.44" y2="346.36" class="minor-tick"/>
+ <line id="minor-tick-190" x1="152.22" y1="337.57" x2="151.00" y2="344.46" class="minor-tick"/>
+ <line id="minor-tick-195" x1="138.59" y1="334.55" x2="136.78" y2="341.31" class="minor-tick"/>
+ <line id="minor-tick-200" x1="125.28" y1="330.35" x2="122.88" y2="336.93" class="minor-tick"/>
+ <line id="minor-tick-205" x1="112.38" y1="325.01" x2="109.42" y2="331.35" class="minor-tick"/>
+ <line id="minor-tick-215" x1="88.23" y1="311.06" x2="84.21" y2="316.80" class="minor-tick"/>
+ <line id="minor-tick-220" x1="77.15" y1="302.57" x2="72.65" y2="307.93" class="minor-tick"/>
+ <line id="minor-tick-225" x1="66.86" y1="293.14" x2="61.91" y2="298.09" class="minor-tick"/>
+ <line id="minor-tick-230" x1="57.43" y1="282.85" x2="52.07" y2="287.35" class="minor-tick"/>
+ <line id="minor-tick-235" x1="48.94" y1="271.77" x2="43.20" y2="275.79" class="minor-tick"/>
+ <line id="minor-tick-245" x1="34.99" y1="247.62" x2="28.65" y2="250.58" class="minor-tick"/>
+ <line id="minor-tick-250" x1="29.65" y1="234.72" x2="23.07" y2="237.12" class="minor-tick"/>
+ <line id="minor-tick-255" x1="25.45" y1="221.41" x2="18.69" y2="223.22" class="minor-tick"/>
+ <line id="minor-tick-260" x1="22.43" y1="207.78" x2="15.54" y2="209.00" class="minor-tick"/>
+ <line id="minor-tick-265" x1="20.61" y1="193.94" x2="13.64" y2="194.56" class="minor-tick"/>
+ <line id="minor-tick-275" x1="20.61" y1="166.06" x2="13.64" y2="165.44" class="minor-tick"/>
+ <line id="minor-tick-280" x1="22.43" y1="152.22" x2="15.54" y2="151.00" class="minor-tick"/>
+ <line id="minor-tick-285" x1="25.45" y1="138.59" x2="18.69" y2="136.78" class="minor-tick"/>
+ <line id="minor-tick-290" x1="29.65" y1="125.28" x2="23.07" y2="122.88" class="minor-tick"/>
+ <line id="minor-tick-295" x1="34.99" y1="112.38" x2="28.65" y2="109.42" class="minor-tick"/>
+ <line id="minor-tick-305" x1="48.94" y1="88.23" x2="43.20" y2="84.21" class="minor-tick"/>
+ <line id="minor-tick-310" x1="57.43" y1="77.15" x2="52.07" y2="72.65" class="minor-tick"/>
+ <line id="minor-tick-315" x1="66.86" y1="66.86" x2="61.91" y2="61.91" class="minor-tick"/>
+ <line id="minor-tick-320" x1="77.15" y1="57.43" x2="72.65" y2="52.07" class="minor-tick"/>
+ <line id="minor-tick-325" x1="88.23" y1="48.94" x2="84.21" y2="43.20" class="minor-tick"/>
+ <line id="minor-tick-335" x1="112.38" y1="34.99" x2="109.42" y2="28.65" class="minor-tick"/>
+ <line id="minor-tick-340" x1="125.28" y1="29.65" x2="122.88" y2="23.07" class="minor-tick"/>
+ <line id="minor-tick-345" x1="138.59" y1="25.45" x2="136.78" y2="18.69" class="minor-tick"/>
+ <line id="minor-tick-350" x1="152.22" y1="22.43" x2="151.00" y2="15.54" class="minor-tick"/>
+ <line id="minor-tick-355" x1="166.06" y1="20.61" x2="165.44" y2="13.64" class="minor-tick"/>
+ <line id="major-tick-000" x1="180.00" y1="28.00" x2="180.00" y2="6.00" class="major-tick"/>
+ <line id="major-tick-030" x1="256.00" y1="48.36" x2="265.00" y2="32.78" class="major-tick"/>
+ <line id="major-tick-060" x1="311.64" y1="104.00" x2="327.22" y2="95.00" class="major-tick"/>
+ <line id="major-tick-090" x1="332.00" y1="180.00" x2="354.00" y2="180.00" class="major-tick"/>
+ <line id="major-tick-120" x1="311.64" y1="256.00" x2="327.22" y2="265.00" class="major-tick"/>
+ <line id="major-tick-150" x1="256.00" y1="311.64" x2="265.00" y2="327.22" class="major-tick"/>
+ <line id="major-tick-180" x1="180.00" y1="332.00" x2="180.00" y2="354.00" class="major-tick"/>
+ <line id="major-tick-210" x1="104.00" y1="311.64" x2="95.00" y2="327.22" class="major-tick"/>
+ <line id="major-tick-240" x1="48.36" y1="256.00" x2="32.78" y2="265.00" class="major-tick"/>
+ <line id="major-tick-270" x1="28.00" y1="180.00" x2="6.00" y2="180.00" class="major-tick"/>
+ <line id="major-tick-300" x1="48.36" y1="104.00" x2="32.78" y2="95.00" class="major-tick"/>
+ <line id="major-tick-330" x1="104.00" y1="48.36" x2="95.00" y2="32.78" class="major-tick"/>
+ <text id="cardinal-0" class="cardinal-label" x="180.00" y="44.00">N</text>
+ <text id="degree-30" class="degree-label" x="248.00" y="62.22">30°</text>
+ <text id="degree-60" class="degree-label" x="297.78" y="112.00">60°</text>
+ <text id="cardinal-90" class="cardinal-label" x="316.00" y="180.00">E</text>
+ <text id="degree-120" class="degree-label" x="297.78" y="248.00">120°</text>
+ <text id="degree-150" class="degree-label" x="228.00" y="263.14">150°</text>
+ <text id="cardinal-180" class="cardinal-label" x="180.00" y="276.00">S</text>
+ <text id="degree-210" class="degree-label" x="132.00" y="263.14">210°</text>
+ <text id="degree-240" class="degree-label" x="62.22" y="248.00">240°</text>
+ <text id="cardinal-270" class="cardinal-label" x="44.00" y="180.00">W</text>
+ <text id="degree-300" class="degree-label" x="62.22" y="112.00">300°</text>
+ <text id="degree-330" class="degree-label" x="112.00" y="62.22">330°</text>
+ <circle id="inner-circle" class="inner-circle" cx="180" cy="180" r="118"/>
+</g>
+<g id="status-and-readouts">
+ <g id="network-status" aria-label="Network link available in demonstration">
+  <circle cx="153" cy="66" r="4" fill="#35B35A"/>
+  <text x="164" y="69" class="caption" text-anchor="start">LINK OK</text>
+ </g>
+ <text id="firmware-version" x="180" y="82" class="firmware-version" data-source="esp_app_get_description()-&gt;version" aria-label="Example firmware version">v0.1.8</text>
+ <g id="actual-readout" aria-label="Demo geographic actual azimuth 72 degrees">
+  <text x="98" y="104" class="actual-value">072°</text>
+ </g>
+ <g id="target-readout" aria-label="Demo geographic target azimuth 128 degrees">
+  <text x="262" y="104" class="target-value">128°</text>
+ </g>
+ <g id="remaining-readout" aria-label="Remaining geographic angular difference 56 degrees">
+  <text x="180" y="147" class="readout" font-size="17" fill="#E5EDF6">56° REMAINING</text>
+ </g>
+</g>
+<g id="actual-needle" data-azimuth-deg="72" transform="rotate(72 180 180)" aria-label="Actual geographic bearing needle, demonstration">
+ <path d="M180 180 L180 34" fill="none" stroke="#02050A" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+ <path d="M180 180 L180 42" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+ <path d="M180 20 L172 42 L188 42 Z" fill="#FFFFFF"/>
+</g>
+<g id="target-needle" data-azimuth-deg="128" transform="rotate(128 180 180)" aria-label="Target geographic bearing needle, demonstration">
+ <path d="M180 180 L180 42" fill="none" stroke="#02050A" stroke-width="7" stroke-linecap="round" opacity=".85"/>
+ <path d="M180 180 L180 47" fill="none" stroke="#FFB84D" stroke-width="2.8" stroke-linecap="round"/>
+ <path d="M180 27 L173 47 L187 47 Z" fill="#FFB84D"/>
+</g>
+<g id="common-pivot" aria-label="Shared actual and target needle pivot">
+ <circle cx="180" cy="180" r="9" fill="#07101C" stroke="#9DAEC2" stroke-width="1.5"/>
+ <circle cx="180" cy="180" r="3" fill="#E9EEF4"/>
+</g>
+<g id="touch-controls" aria-label="Touch controls">
+ <g id="control-go" role="button" tabindex="0" aria-label="GO: send explicit target command" data-touch-action="go">
+  <rect x="141" y="162" width="78" height="36" rx="18" fill="#103626" stroke="#35B35A" stroke-width="1.5"/>
+  <rect x="137" y="158" width="86" height="44" fill="transparent" pointer-events="all"/>
+  <text x="180" y="180" class="button-label" fill="#7BE3A2">GO</text>
+ </g>
+ <g id="control-stop" role="button" tabindex="0" aria-label="STOP: send stop command; always accessible" data-touch-action="stop">
+  <rect x="87" y="210" width="78" height="36" rx="18" fill="#421D2A" stroke="#F05252" stroke-width="2"/>
+  <rect x="83" y="206" width="86" height="44" fill="transparent" pointer-events="all"/>
+  <text x="126" y="228" class="button-label" fill="#FF7777">STOP</text>
+ </g>
+ <g id="control-park" role="button" tabindex="0" aria-label="PARK: send explicit park command" data-touch-action="park">
+  <rect x="195" y="210" width="78" height="36" rx="18" fill="#40331C" stroke="#FFB000" stroke-width="1.5"/>
+  <rect x="191" y="206" width="86" height="44" fill="transparent" pointer-events="all"/>
+  <text x="234" y="228" class="button-label" fill="#FFD16B">PARK</text>
+ </g>
+ <g id="control-config" role="button" tabindex="0" aria-label="Open configuration" data-touch-action="config">
+  <rect x="135" y="329" width="90" height="24" rx="12" fill="#142237" stroke="#526680" stroke-width="1"/>
+  <rect x="137" y="331" width="86" height="20" rx="10" fill="transparent" pointer-events="all"/>
+  <text x="180" y="342" class="button-label" font-size="9" fill="#B5C4D8">⚙  CONFIG</text>
+ </g>
+</g>
+</svg>

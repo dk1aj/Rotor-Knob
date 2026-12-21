@@ -1,0 +1,13 @@
+# Preserve the accepted Windows build's byte-level embedded resources.
+/components/webcfg/www/dashboard.html text eol=crlf
+/components/webcfg/www/rotor.html text eol=crlf
+/components/webcfg/www/portal.html text eol=crlf
+/components/webcfg/www/tz.txt text eol=crlf
+/sdkconfig.rotorknob text eol=crlf
+/dependencies.rotorknob.lock text eol=crlf
+/partitions.csv text eol=crlf
+
+# Preserve the recorded hashes of the accepted release metadata and editor XML.
+/docs/rotor/baseline-v0.1.9/manifest.json text eol=crlf
+/docs/rotor/baseline-v0.1.9/SHA256SUMS.txt text eol=crlf
+/docs/rotor/baseline-v0.1.9/rotor.xml text eol=lf

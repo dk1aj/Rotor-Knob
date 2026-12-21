@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="608" height="608" viewBox="0 0 608 608" role="img" aria-labelledby="housing-title housing-desc">
+<title id="housing-title">Rotor-Knob face inside a Clock-style physical housing preview</title>
+<desc id="housing-desc">Presentation mockup using the Shack Clock documentation bezel treatment. The linked 360 by 360 Rotor-Knob v0.1.8 face is shown at native scale with GO centered and STOP and PARK symmetric underneath.</desc>
+<defs>
+ <linearGradient id="housing-alu" x1=".15" y1=".05" x2=".85" y2=".95"><stop offset="0" stop-color="#4F8BF5"/><stop offset=".45" stop-color="#2A5FDB"/><stop offset="1" stop-color="#16389A"/></linearGradient>
+ <linearGradient id="housing-chamfer" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#9CC0FF"/><stop offset="1" stop-color="#1B3F9E"/></linearGradient>
+ <linearGradient id="housing-gloss" x1="0" y1="0" x2=".6" y2=".7"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".10"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+ <clipPath id="housing-screen"><circle cx="303.8" cy="303.8" r="180"/></clipPath>
+</defs>
+<circle cx="303.8" cy="303.8" r="259.8" fill="url(#housing-alu)"/>
+<circle cx="303.8" cy="303.8" r="258.8" fill="none" stroke="#0E2A74" stroke-width="2"/>
+<circle cx="303.8" cy="303.8" r="219" fill="none" stroke="url(#housing-chamfer)" stroke-width="3" opacity=".8"/>
+<circle cx="303.8" cy="303.8" r="216.5" fill="#060709"/>
+<g id="housing-display" clip-path="url(#housing-screen)">
+ <image href="01-face.svg" x="123.8" y="123.8" width="360" height="360"/>
+</g>
+<circle cx="303.8" cy="303.8" r="216.5" fill="url(#housing-gloss)" pointer-events="none"/>
+<text x="303.8" y="594" font-family="Montserrat,'DejaVu Sans',sans-serif" font-size="13" fill="#E0902A" font-weight="700" text-anchor="middle" letter-spacing="1.2">ROTOR-KNOB  ·  360° DISPLAY  ·  GEOGRAPHIC BEARING</text>
+</svg>

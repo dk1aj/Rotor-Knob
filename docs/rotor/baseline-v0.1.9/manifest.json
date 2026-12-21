@@ -1,0 +1,99 @@
+{
+  "project": "Rotor-Knob",
+  "release": "v0.1.9",
+  "order": "012.2",
+  "build": {
+    "idf": "ESP-IDF v5.5.5",
+    "target": "esp32s3",
+    "variant": "rotorknob",
+    "version": "v0.1.9",
+    "image_version": 1,
+    "entry_point": "0x403761d0",
+    "segments": 7,
+    "image_checksum_valid": true,
+    "image_validation_hash_valid": true,
+    "signature": "RSA-3072 Secure Boot v2; signature block 0 verified using the persistent project key",
+    "hardware_tested": false,
+    "private_key_in_package": false,
+    "inherited_rf_guru_ota": "disabled in Rotor-Knob variant",
+    "automatic_companion_updates": "excluded; bt_link_init absent from ELF"
+  },
+  "device_preflight": {
+    "mac": "44:BD:8D:6E:43:E0",
+    "chip": "ESP32-S3",
+    "flash_size": "16MB",
+    "usb_mode": "USB-Serial/JTAG",
+    "identity_source": "ORDER #012.2 reuses the established v0.1.8 non-erase plan. Verify live primary ESP32-S3 chip, MAC, flash size, security state and partition table before separately authorized installation."
+  },
+  "installation_plan": {
+    "erase_all": false,
+    "partition_table_write": false,
+    "writes": {
+      "bootloader.bin": "0x0",
+      "ota_data_initial.bin": "0xf000",
+      "rotorknob.bin": "0x20000"
+    },
+    "preserved": [
+      "NVS",
+      "LittleFS storage",
+      "coredump",
+      "OTA1"
+    ],
+    "flash_parameters": {
+      "flash_mode": "dio",
+      "flash_size": "keep",
+      "flash_freq": "80m"
+    }
+  },
+  "offline_verification": {
+    "lvgl_checks": 655,
+    "lvgl_failed": 0,
+    "native_captures": 47,
+    "command_geometry": "PASS: operator-confirmed XML, GO (124,200,111,40), STOP (72,275,60,30), PARK (233,274,60,30), CONFIG (122,307,120,30); disjoint effective hit areas inside radius 168",
+    "layout_xml_sha256": "9E3E94D2BF512152762585CFA7F7F776D2B7979366F485D5F92B607CAE8C74BA",
+    "normal_and_inverted_touch": "PASS: explicit center and margin taps, cancel swipes into, out of, across and away-and-back to commands, no touch TARGET selection",
+    "encoder_only_local_target": "PASS: 1/5 degree increments, 0/450 bounds, both rotations, read-only CONFIG favorites; web target and favorites unchanged",
+    "stop_and_config": "PASS: STOP visible and accessible on dial including missing/stale feedback; original CONFIG Back navigation retained",
+    "udp_simulator_tests": 6,
+    "production_elf_and_signed_resource_check": "PASS: ORDER #012.1 linked dashboard, rotor configuration and provisioning portal bytes verified; legacy routes/assets absent",
+    "sdk_configuration": "PASS: verified restored sdkconfig and dependency lock unchanged",
+    "layout_images": "PASS: all three package layout binaries copied byte-for-byte from verified v0.1.8; generated partition and OTA data matched; rebuilt bootloader differs only in timestamp metadata",
+    "windows_flasher_package_validator": "PASS",
+    "windows_flasher_exe_simulation": "PASS",
+    "windows_flasher_unit_tests": "31/31 PASS using isolated reconstructed historical plan fixtures with the verified v0.1.9 images"
+  },
+  "package_files": [
+    {
+      "file": "bootloader.bin",
+      "size": 22416,
+      "sha256": "DF3295C2D2D344AD4D0727AC6E507E2F2D7D6234EC8FF42228F040B576783403"
+    },
+    {
+      "file": "partition-table.bin",
+      "size": 3072,
+      "sha256": "AE6B95BE9B3159FD4778EAAC70D36FD1EF01E5FE4BC469AA90D5A5AE17DB3D8B"
+    },
+    {
+      "file": "ota_data_initial.bin",
+      "size": 8192,
+      "sha256": "7D2C7AC4888BFD75CD5F56E8D61F69595121183AFC81556C876732FD3782C62F"
+    },
+    {
+      "file": "rotorknob.bin",
+      "size": 1773568,
+      "sha256": "E39D87C2E9051F7B59E97B295801B4619DCFDE132185538FCE0FE3F6FC320181"
+    }
+  ],
+  "resources": {
+    "web_html_bytes": 27447,
+    "web_gzip_bytes": 8594,
+    "signed_app_bytes": 1773568,
+    "app_partition_bytes": 3145728,
+    "app_partition_remaining_bytes": 1372160,
+    "static_internal_iram_bytes": 16384,
+    "static_internal_d_iram_bytes": 207019,
+    "static_external_ram_bss_bytes": 84116,
+    "runtime_heap_and_device_response": "Pending separately authorized physical v0.1.9 acceptance",
+    "upstream_revision": "5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44"
+  }
+}

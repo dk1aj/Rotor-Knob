@@ -9,6 +9,8 @@ idf_component_register(
         "src/vfo_tune.c"
         "src/ptt_fsm.c"
         "src/beam.c"
+        "src/rotor.c"
+        "src/rotor_config.c"
         "src/adsb.c"
         "src/ais.c"
         "src/weather.c"

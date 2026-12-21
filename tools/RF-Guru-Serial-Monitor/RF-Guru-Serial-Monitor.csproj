@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>netcoreapp3.1</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>RF-Guru-Serial-Monitor</AssemblyName>
+    <RootNamespace>RfGuruSerialMonitor</RootNamespace>
+    <ApplicationIcon />
+    <Authors>RF.Guru diagnostic tooling</Authors>
+    <Description>Passive USB-level monitor for RF.Guru Web Serial diagnostics.</Description>
+    <LangVersion>8.0</LangVersion>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="tests\**\*.cs" />
+  </ItemGroup>
+</Project>

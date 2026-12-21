@@ -1,0 +1,217 @@
+# Rotor-Knob Decisions
+
+Decision status: PROPOSED, APPROVED, REJECTED, SUPERSEDED. ORDER #014 closes earlier acceptance plans and establishes DEC-032 and DEC-033 as the current baseline and scope decisions. Earlier order approvals are historical.
+
+## DEC-013 — Independent Rotor-Knob firmware and accepted production controller
+
+- Status: APPROVED; reaffirmed by ORDER #014.
+- Context: The Rotor-Knob project is a separate firmware effort using existing ESP32-S3 knob hardware. The existing Yaesu-G1000DXC-Remote is the operator-accepted production controller.
+- Options: Modify the production controller; replace it; build an independent Rotor-Knob UI and communicate through its existing network interface.
+- Decision: Develop an independent Rotor-Knob firmware and preserve the existing controller and its verified UDP protocol. Preserve the existing working hardware drivers and applicable license notices.
+- Rationale: Reuse the display, touch, encoder, Wi-Fi, web configuration, persistent settings, diagnostics, and host testing facilities while keeping the production control system intact.
+- Risks: Existing UDP commands are unacknowledged, and the UDP position response is geographic only.
+- Approval: Approved by ORDER #003 for architecture and documentation. Implementation remains subject to later phase approval.
+
+## DEC-014 — Mechanical position must have an explicit source
+
+- Status: SUPERSEDED
+- Context: The production controller internally measures mechanical position and emits it in USB serial diagnostics. PstRotator UDP AZ? replies only with geographic azimuth modulo 360. The inspected rotctld P command returns not-available. No verified LAN mechanical telemetry endpoint was found.
+- Options: Add a separately approved read-only PC serial-to-LAN gateway; keep mechanical ACTUAL and movement/fault state unavailable; identify another independent approved telemetry source.
+- Decision: Do not derive mechanical position from geographic azimuth. Do not modify the production controller. Keep mechanical ACTUAL unavailable/stale until timestamped, validated mechanical telemetry is provided by an approved source.
+- Rationale: Geographic 0 degrees cannot distinguish mechanical 0, 360, or other overlap positions; command delivery also does not establish movement or controller acceptance.
+- Risks: The ACTUAL and controller-state requirements cannot be fully met over the currently verified UDP contract alone.
+- Approval: Approved by ORDER #005 requirement to never infer mechanical position from geographic feedback. A future alternative telemetry source requires separate verification.
+
+## DEC-015 — Initial analog rotor face design
+
+- Status: APPROVED
+- Context: ORDER #004 requests an original 360 x 360 SVG face before LVGL work, using the Shack Clock visual language and a Clock-style housing preview.
+- Options: Adapt the functional bearing screenshot; reuse the Clock face; create a dedicated instrument face with independent SVG layers.
+- Decision: Prepare an original SVG instrument face with clockwise geographic scale, shared ACTUAL/TARGET pivot, and a segmented arc explicitly limited to geographic angular difference. Use the Clock palette and housing treatment as visual references. Mark sample values and network status as demonstration data.
+- Rationale: A dedicated editable drawing meets the rotor controls and round-display constraints while retaining Clock's familiar visual language and avoiding a false claim that the UDP geographic bearing is mechanical feedback.
+- Risks: At the initial design stage the external reference image and raster tools were unavailable. SVG geometry was checked, and subsequent ORDER #005 operator approval and ORDER #007 native rendering closed that initial visual-review limitation. DEC-030 defines the current layout.
+- Approval: Main face design approved by the operator in ORDER #005. Additional SVG screens remain outside current scope.
+
+## DEC-016 — Implement the approved face with geographic-only feedback
+
+- Status: SUPERSEDED by DEC-017
+- Context: ORDER #005 approves the main face and authorizes Rotor-Knob firmware implementation and offline testing. UDP AZ? remains geographic-only; commands have no verified acknowledgement.
+- Options: Delay all UI work pending mechanical telemetry; display geographic position as mechanical; implement geographic UI while keeping mechanical/controller state unavailable.
+- Decision: Implement the standalone `rotorknob` variant, show fresh AZ? data only as a separate GEO bearing, and leave mechanical ACTUAL unavailable. Never infer mechanical position, motor motion, or command acceptance. GO, STOP, and PARK remain explicit actions; startup/reconnect sends only AZ? queries.
+- Rationale: This preserves the accepted controller and follows the verified protocol while delivering explicit operator controls.
+- Risks: Mechanical ACTUAL, movement/fault state, Maidenhead/DX data, and WS target presentation are unavailable from the verified UDP LAN contract.
+- Approval: Approved by ORDER #005 for implementation and offline testing; no flash, commit, or push.
+
+## DEC-017 — Geographic UDP position is the ACTUAL display value
+
+- Status: APPROVED
+- Context: ORDER #006 corrects the interpretation of ACTUAL. The verified controller AZ? response is geographic azimuth modulo 360, not mechanical position or turn count.
+- Options: Keep ACTUAL unavailable pending mechanical telemetry; display the fresh validated geographic feedback as ACTUAL without claiming a mechanical turn count.
+- Decision: Use fresh valid AZ? feedback for the white ACTUAL number and needle. Show `---` and hide the needle when feedback is missing, invalid, or stale. Compute remaining geographic difference from this value and the selected target. Do not require mechanical telemetry or fabricate motor/controller state.
+- Rationale: This matches the explicitly approved geographic telemetry decision and preserves the 0–450 target request distinction.
+- Risks: The geographic value cannot identify overlap turns; controller movement/fault and command acknowledgement remain unknown.
+- Approval: Approved by ORDER #006. Existing rotor controller remains unchanged.
+
+## DEC-018 — Project-specific OTA signing key and offline package
+
+- Status: APPROVED. The project key and verified package procedure remain in use for the operator-accepted v0.1.9 baseline.
+- Context: ORDER #007 requires a persistent RSA-3072 signing key using the existing Secure Boot v2 app-signature verification path, with the private key excluded from Git and no eFuse/security-setting changes.
+- Options: Reuse the temporary ORDER #006 test key; store the dedicated private key in the repository; store it outside the repository with restricted ACLs and sign the build using its path.
+- Decision: Generate a persistent project-specific RSA-3072 key in the operator's LocalAppData key directory, grant ACL access only to the operator and isolated build identity, and record only the image signature verification result and public build metadata in the package. Keep eFuses and hardware security settings unchanged.
+- Rationale: A stable key permits future signed OTA images while keeping private key material out of Git and package artifacts; the existing full-chip original image remains the recovery method if the project signing chain is not usable on hardware.
+- Risks: Losing the private key prevents future updates signed by this project key. The initial build identified itself as `v1.34.2-dirty`; the accepted release is v0.1.9. Hardware acceptance is recorded from the operator; separate live recovery evidence is not established by that confirmation.
+- Approval: ORDER #007 authorizes key creation, build and package preparation. Flashing remains prohibited pending a separate hardware approval.
+
+## DEC-019 — Guarded portable Rotor-Knob Windows flasher
+
+- Status: APPROVED under ORDER #009 for implementation and offline verification.
+- Context: ORDER #008 confirmed the S3 USB Serial/JTAG interface, MAC, 16 MiB flash, matching partition table and verified full recovery image. The separate CH340 companion must be protected.
+- Options: invoke independent PowerShell/esptool processes for each action; embed the pinned esptool Python API and retain a single verified serial connection per operation.
+- Decision: embed esptool 4.11.0, pyserial 3.5 and Tkinter in a PyInstaller Windows x64 one-file GUI. Require native USB VID/PID, live MAC/chip/flash/security checks, immutable manifest-verified image bytes and a uniquely named verified full backup before each confirmed flash/restore. Disable esptool automatic write reconnect. Support exact ORDER #008 partition layout and selectable manifest table write; block legacy full-erase plans. Preserve image headers for byte-exact readback.
+- Rationale: reuse the proven least-destructive installation and verified full recovery workflow while minimizing the interval between identity checks and writing and preserving recovery data.
+- Risks: simulated tests do not establish real serial/reset behavior. A disconnected or interrupted write can leave partial firmware; the verified full backup is the recovery path. Manifest SHA-256 checks rely on a trusted package source.
+- Approval: ORDER #009 authorizes software, tool installation, compilation and offline testing; live hardware use requires separate authorization.
+
+## DEC-020 — Shared persistent configuration and guarded UDP session
+
+- Status: APPROVED by ORDER #010 revision 2 for implementation and offline verification.
+- Context: operator confirmed v0.1.0 touch/display/encoder. The existing SD/KV path can report a card fault; Wi-Fi already uses NVS. User requires shared CONFIG/web settings and reliable fallback.
+- Options: separate settings in each UI; add individual KV keys; store a versioned rotor configuration in the existing NVS subsystem and use the existing Wi-Fi profiles directly.
+- Decision: validate one configuration model shared by LVGL and authenticated web routes. Store the active rotor settings and device backup in a dedicated NVS namespace; migrate old KV endpoint/display values. Reuse the NVS Wi-Fi profile list, LVGL brightness/rotation/saver, and existing haptic driver. Wi-Fi/IP changes apply on reboot. Protect a generation-scoped UDP send with the settings mutex, drop stale pending commands, simulate Demo locally. Expose read-only documented controller tolerance (GO ±2.5°, PARK 0°) and local 2° ring tolerance.
+- Rationale: persistent settings are independent of card health, accepted controller and board drivers are preserved, and a single validation path prevents divergent settings. Authenticated file export includes preferred Wi-Fi credentials only after explicit confirmation; on-device backup retains all profiles.
+- Risks: no live v0.1.1 hardware validation; connection test relies on existing AZ? geographic replies, and incompatible custom command/source ports require operator correction. The local backup shares the device NVS medium; file export is the portable configuration copy.
+- Approval: ORDER #010 revision 2 permitted build, source and offline tests. Its historical installation plan is closed by the current operator-accepted v0.1.9 baseline.
+
+## DEC-021 — CONFIG click target and displayed application version
+
+- Status: APPROVED for correction/build/offline package preparation by the CONFIG follow-up request.
+- Context: installed v0.1.1 reports expected identity but operator reports no CONFIG response. LVGL host reproduced a 17px release drift misrouted from the CONFIG button to the bearing selector and continuous unchanged dial redraws. Exact physical touch coordinates were unavailable from old serial diagnostics.
+- Decision: keep the visible button, use its own LVGL click event and press lock, extend its invisible touch margin by 8px without overlapping STOP, suppress its bubble to the coordinate handler, and log sampled touch coordinates. Update the dial only on changed visible state. Show the compiled version via `esp_app_get_description()->version` as a centered foreground label beneath connection status, with a matching SVG design example.
+- Rationale: maintain the approved face and the native LVGL control's identity when a finger rolls; prevent unnecessary panel transfers and protect the text from needle overlap. Baseline regressions failed, corrected actual LVGL host tests passed.
+- Risks and approval: operator-device coordinates were unavailable during the follow-up. The operator subsequently confirmed v0.1.2 operation under ORDER #011. The historical follow-up authorized no controller movement or hardware write.
+
+## DEC-022 — Exact LIVE framing and CONFIG session safety
+
+- Status: APPROVED and implemented under ORDER #011 revision 3. The CONFIG STOP portion is superseded by DEC-024.
+- Context: operator accepted v0.1.2 display/touch/encoder/CONFIG/DEMO and reported the Station locator editor is unusable. Actual controller source requires framed position queries; the old client and its simulator incorrectly used bare AZ?.
+- Options: change the accepted production controller; correct the client and simulator against the existing contract. Keep permanent CONFIG STOP; or keep it for a session entered with a local GO/PARK request and provide direct Dial navigation. Retain the small generic keyboard; or use a direct alphanumeric locator keypad with Save/Cancel.
+- Decision: send exact framed query, clear invalid controller data and retain the independent TARGET and freshness rule. Latch CONFIG STOP for the session, keep all main controls and guard Demo. Use uppercase direct keypad, shared validation/NVS and existing authenticated web credential route.
+- Rationale: match verified source and successful read-only controller replies, keep STOP reachable regardless of UDP status, make locator digits and letters accessible and avoid duplicated settings/authentication infrastructure.
+- Risks: v0.1.3-specific physical interaction, LIVE polling, reboot persistence and effective controller compiled GO/PARK source authorization were not independently measured under this order. The earlier acceptance plan is closed by the accepted v0.1.9 baseline. The old host editor had 12 px-wide letter keys and required numeric-mode switching; ideal center taps still saved JO42WQ. The old physical locator failure could not be independently reproduced exactly.
+
+## DEC-023 — Single Back and visible rotor needle arrowheads
+
+- Status: APPROVED under ORDER #011.1 revision 2. The CONFIG STOP portion and Back geometry are superseded by DEC-024.
+- Context: operator reports absent arrowheads in v0.1.3. Actual LVGL `rotor_line` supplied only two points per needle with a 3 px stroke, while the approved SVG specified arrowheads. The lower control row and CONFIG occupy some radial positions.
+- Alternatives: use LVGL lines alone with a V-shaped outline; use filled LVGL triangle draw tasks with correctly bounded non-clickable draw widgets. Move the controls to create an unobstructed annulus; instead find clear tip positions along the same bearing with measured label/control bounds.
+- Decision: keep the main face, use the existing white and amber colors, render a shaft and filled head from the common pivot, nominal radii 160/153, adapt to control and label clearance along the heading. Compact triangles may use a base parallel to the lower command row. Heads are drawn above button shadows in the measured free area; shafts remain beneath the controls. Show coincident bearings with nested white/amber shapes. Replace Dial by hierarchical Back with fixed geometry, preserve explicit Save/Cancel and session-latched STOP.
+- Rationale: the filled head restores the approved instrument style, prevents tip clipping by parent bounds and shadows, protects button hit targets and preserves the single shared configuration workflow.
+- Risks: lower headings have limited free area; native screenshots and framebuffer checks must include those angles and both rotations. Physical v0.1.4 verification requires separately authorized installation; no changes to controller protocol, GPIO or drivers.
+
+## DEC-024 — Reliable Back and explicit removal of CONFIG STOP
+
+- Status: APPROVED by ORDER #011.2.
+- Context: The operator reports v0.1.4 Back is extremely difficult to activate. CONFIRMED in `components/ui/rotor_menu.c`, the prior 72 × 32 control was centered at (137,323), near the curved bezel, and used the generic click callback without the extended click area and explicit press lock of the proven CONFIG button.
+- Alternatives: enlarge the old left-side Back while retaining conditional STOP, or use the freed menu space for a centered, extended, dedicated Back. The operator explicitly chooses removal of all CONFIG STOP.
+- Decision: one 120 × 36 centered Back at (180,322), 8-pixel extension, press lock, no event/gesture bubbling. Keep Back outside the scrolling content and preserve explicit Save/Cancel. Remove RM_STOP and the session conditional button. STOP remains on the main dial and visible dashboard.
+- Rationale: more reachable glass area, separation from adjacent scroll/editor controls and consistent parent navigation. Existing face redraw suppression is preserved.
+- Risks: CONFIG requires navigating Back to the physical dial for STOP. Physical press/release coordinates, bezel sensitivity and actual touch reliability are UNKNOWN until separate acceptance. The source-level geometry and input differences and native host behavior are CONFIRMED.
+
+## DEC-025 — Local compressed dashboard and shared authoritative state
+
+- Status: APPROVED by ORDER #011.2.
+- Context: The user requested the Apache-2.0 esp-rotor-control web functions with the existing controller and Rotor-Knob architecture.
+- Alternatives: import Vue/Pinia/Vite bundle plus WebSocket, or adapt the upstream polar-coordinate, cardinal and single-file gzip concepts into the existing authenticated HTTP server with a compact native browser application.
+- Decision: adopt the latter, pinned upstream revision `5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44`. See `docs/rotor/web-upstream.md`. Use the same TARGET as LVGL, one versioned NVS favorites record and per-slot revision-protected edit, the existing settings generation and rotor service. Preserve the authenticated configuration page at /config. GO/PARK compare current selection (GO), settings generation, boot session and command revision. STOP overwrites pending motion. Protect every authenticated POST with a custom non-simple HTTP header. Browser reconnect polls state only. Explicit export excludes all passwords, superseding the password-export part of DEC-020.
+- Rationale: no additional PC server, external scripts, foreign motor firmware, partition or hardware dependencies. Separate favorites storage preserves old configuration/backup layout and avoids restarting the UDP session on favorite changes.
+- Risks: HTTP Basic remains the existing LAN authentication over HTTP. Hardware acceptance of the v0.1.9 system is complete by operator confirmation. Long-duration resource and latency measurements remain optional maintenance. Concurrent target changes cause stale GO to be rejected. Settings/favorite revisions require reloading after conflict. UDP sends are unconfirmed and only geographic feedback is available.
+- Approval: development, offline testing, signing and package preparation approved. Installation and physical measurement remain separately authorized.
+
+## DEC-026 — Rotor variant owns its HTTP routes and resources
+
+- Status: APPROVED by ORDER #011.3.
+- Context: Operator confirmed v0.1.5 shows the Icom UI at `http://192.168.1.182/`, including after Ctrl+F5. Read-only device identity confirmed rotorknob v0.1.5, expected MAC, reported IP and hotspot false. The production `RADIO_PAGE` macro omitted the rotor variant and `root_get` checked it before the rotor branch. `CMakeLists.txt` selects `clock_client` for rotorknob, whose `radio_is_ready()` always returns true. The v0.1.5 linked ELF includes both dashboard and legacy radio HTML; root-handler disassembly calls `radio_is_ready`. A new regression using exact production code returned the old 40,545-byte `radio.html` and failed its dashboard assertion.
+- Alternatives: move the rotor branch first while leaving radio routes and embedded assets, or explicitly exclude the legacy radio page from the variant, select its own root branch first and remove unreachable legacy resources from the rotor image.
+- Decision: implement explicit variant exclusion and root ownership, retain hotspot provisioning and mandatory credential change. Compile and test actual `root_get`, `config_page` and `webcfg_start` together with the production `RADIO_PAGE` predicate. Confirm linked dashboard/configuration/portal bytes and absence of legacy page resources and handlers.
+- Rationale: prevents the ready clock interface from taking over the dashboard and prevents legacy direct routes from being served. The previous browser simulator implemented a separate root handler and the production API host test extracted only authentication and `/api/rotor`; neither tested the registered production root route. Both missing layers are now covered.
+- Risks: authenticated physical v0.1.6 routing remains to be verified after authorized installation. The existing Wi-Fi hotspot and mandatory password workflow intentionally select their setup pages. The original controller and NVS data are unaffected by the route selection change.
+- Approval: source, offline tests, build, signing and package preparation under ORDER #011.3. Physical installation remains separately authorized.
+
+## DEC-027 — Compact native-size web layout
+
+- Status: APPROVED by ORDER #011.4.
+- Context: The operator confirms v0.1.6 operation and requests a complete 800 × 480 browser viewport. The baseline breakpoint stacked the instrument above favorites and the measured document height was 1,410px at 800 × 480 (`order0114-baseline-viewport.log`).
+- Alternatives: scale the previous page, reduce ten favorite rows to small touch targets, or use a genuine two-column landscape layout and a dedicated control bar. The order requires native-size responsive geometry.
+- Decision: move connection/version into a compact header and place manual target and all three existing motion buttons in the control bar. The compass remains square at 288 × 288 pixels at the target viewport. Three compact readings are below it. On the right, favorites form a two-column/five-row grid with flexible heights and 44px-wide edit buttons; the existing editor appears inline only on demand. Header and control bar remain in view. Retain the stacked portrait and larger desktop layouts, all state and command semantics, and both languages/themes. Use accessible localized titles for compact edit icons and full name entry in the editor.
+- Rationale: all ten positions, motion controls and the editor remain visible without scroll at 800 × 480. The closed editor leaves space for larger favorite touch targets. Media-query layout uses native CSS pixel dimensions and scales the square SVG by its assigned dimensions, preserving coordinate selection.
+- Risks: viewport/language/theme geometry verified in actual Edge against loopback simulation. Physical touch feel and device/browser display configuration require separately authorized acceptance. Extremely long favorite names retain the full name in the edit form and title if the compact label wraps/truncates. Device firmware HTTP/authentication and rotor semantics are unchanged.
+- Approval: ORDER #011.4 authorizes layout, offline tests, compilation, signing and package preparation. Installation remains separately authorized.
+
+## DEC-028 — Persistent Rotor-Knob build inputs and project-local activation
+
+- Status: APPROVED by ORDER #011.5.
+- Context: `build_rotorknob`, its CMake cache and generated SDK configuration were missing. The fallback `build/log/idf_py_stdout_output_22124` and stderr log show an unqualified CMake invocation, default variant selection and a failed write to the global component cache. The existing v0.1.7 package identifies IDF 5.5.5, ESP32-S3, rotorknob and RSA-3072 signing; its signature verifies with the existing external key.
+- Alternatives: restore just the generated files, or preserve the project's SDK input and explicit build parameters outside the disposable directory. Continue the EIM profile activation as before, or consume its environment export in the project process.
+- Decision: establish `sdkconfig.rotorknob` as the complete generated and verified SDK configuration, explicit target/variant/configuration paths in the PowerShell build and both VS Code configurations, and a build-local component cache. Use the existing EIM 5.5.5 environment export without selecting the global IDF installation. Verify the existing key against the release image and check the rebuilt image's signature and metadata. The recreated SDK configuration matches its persistent source byte for byte.
+- Rationale: removing the build directory can now be recovered from persistent project inputs and the existing toolchain. The IDE and command line share the same build location, target, variant and SDK configuration. Both installed IDF versions remain available.
+- Risks: the original generated SDK configuration is missing, so its historical byte identity cannot be established. Compare the reconstructed build against the release's recorded metadata, layout, linked resources and signing key. Build timestamps and RSA-PSS signatures can differ across rebuilds. Preserve the published packages as verified references.
+- Approval: all necessary build-environment recovery and offline verification authorized. Firmware version/functionality changes, new signing keys, package overwrites, toolchain reinstall, global PATH changes, flashing and Git writes are outside this order.
+
+## DEC-029 — Centered physical command controls and encoder-only local TARGET
+
+- Status: APPROVED by ORDER #012 and operator clarification. Visible geometry is superseded by DEC-030. Encoder-only TARGET and intentional command handling remain in force.
+- Context: v0.1.7 used `rotor_release_cb` to dispatch the finger's release coordinate directly to `tap`, which could select a ring heading or trigger a command even after swiping. The operator requires a centered GO, symmetric STOP/PARK and encoder-only local TARGET. The operator clarified that permanently visible STOP applies to the dial and CONFIG retains Back navigation. The existing physical favorites menu selected TARGET; editing already occurred in the web dashboard.
+- Alternatives: update the old coordinate tests and add gesture checks, or attach each command to the actual existing LVGL button's touch events and hitbox. Remove the physical favorites menu entirely, or retain it as a read-only reference.
+- Decision: center GO at (180,180), STOP/PARK at (126,228)/(234,228), with equal 78 × 36 faces and 86 × 44 touch rectangles inside the compass ring. Lock the original touch target and cancel a command press when it leaves the hitbox, travels more than 12 pixels on either axis, becomes a gesture or is lost. Preserve the needle pivot beneath GO and existing colors, typography, CONFIG and web state. Remove ring TARGET selection and make physical favorites read-only; the existing encoder and web selection APIs remain.
+- Rationale: rendering and hit testing use the same LVGL objects, the background retains its initial touch during swipes, and a cancelled press cannot be rearmed by returning to the button. The encoder continues to support 0–450 mechanical requests and the browser remains able to use shared TARGET and favorites. The 559 native checks include actual click rectangles, tap and swipe paths and both rotations.
+- Risks: physical touch feel and hardware orientation acceptance remain unverified until a separately approved device test. The on-device CONFIG favorite list no longer selects TARGET; the existing web editor remains available. The approved non-erase plan, security and controller protocol remain in use.
+- Approval: UI/source correction, SVG/native rendering, offline tests, v0.1.8 signed build and release-package preparation authorized. Flashing, real rotor movement, controller changes and Git writes require separate authorization.
+
+## DEC-030 — LVGL Pro XML layout as the static dial reference
+
+- Status: APPROVED by ORDER #012.1 and accepted on hardware by the operator under ORDER #014.
+- Context: The operator revised the XML in the separate LVGL Pro 9.6 project. The firmware already used LVGL 9.3 and had an incomplete v0.1.9 layout integration. The new CONFIG rectangle overlaps the expanded STOP/PARK rectangles.
+- Alternatives: import generated C or transfer the static XML properties to the existing native widgets. Reduce touch margins or retain them with explicit overlap resolution.
+- Decision: transcribe the named XML widget attributes into `rotor_face_build`, retain the existing Montserrat 28/14 fonts where unspecified, retain the native rendering and callbacks, and use the CONFIG face as the boundary for overlapping touch margins. Clip all effective areas to radius 168. Keep the existing v0.1.9 version declaration.
+- Rationale: visible positions and styles match the operator's XML. Full visible faces remain touchable, and every accepted pixel belongs to exactly one control. The existing command press and encoder policies remain in force.
+- Risks: the native preview and regression tests establish software geometry and behavior. Physical touch performance and operator visual acceptance are separate.
+- Approval: layout integration, offline tests, preview and signed compilation authorized. Flashing, rotor movement and Git writes require separate approval.
+
+## DEC-031 — v0.1.9 release package layout preservation
+
+- Status: APPROVED by ORDER #012.2.
+- Context: The signed v0.1.9 application already exists and the verified v0.1.8 package defines the installation plan. The generated partition and OTA data are identical to the earlier package. The generated bootloader differs from the earlier verified bootloader in six build-time metadata bytes and its footer.
+- Alternatives: package the generated layout binaries or reuse the verified v0.1.8 layout binaries with the already signed app.
+- Decision: reuse all three verified layout binaries and copy the signed v0.1.9 application byte-for-byte. Preserve the three non-erase write regions and partition comparison. Independently validate the package image and signature, manifest and checksums, and existing Flasher simulation.
+- Rationale: this is consistent with the earlier successful package structure and keeps the known layout binaries and installation regions identical. Every previous package retains its original hash.
+- Risks and approval: all verification under this packaging order was offline. Physical installation remains separately authorized. No source edits, build, hardware operations or Git writes are authorized by ORDER #012.2.
+
+## DEC-032 — Operator-accepted v0.1.9 baseline and closure of previous orders
+
+- Status: APPROVED by ORDER #014.
+- Context: The operator reports successful hardware acceptance of v0.1.9. ORDER #012.1 produced the final operator XML integration and signed build; ORDER #012.2 produced the verified release package. The package now also contains a matching 16 MiB device backup and SHA-256 metadata.
+- Alternatives: keep earlier version-specific acceptance plans open or close them using the operator's current accepted baseline.
+- Decision: establish `dist/Rotor-Knob-v0.1.9/` as the accepted release, retain all earlier artifacts and record the earlier orders as DONE. Preserve ESP-IDF 5.5.5, LVGL 9.3.0, ESP32-S3, `rotorknob`, the existing RSA-3072 key, the final physical XML layout, web behavior and verified non-erase procedure.
+- Rationale: the current package and backup hashes verify, and the operator explicitly confirms hardware acceptance. This closes the release goal without requiring obsolete versions to be reinstalled.
+- Risks: the operator confirms acceptance; individual physical measurements and new live readback traces were not independently collected during consolidation. The current source working tree contains modified/untracked project inputs, which makes versioned preservation a maintenance priority. Any future hardware or source-control action needs separate authorization.
+- Approval: ORDER #014 covers documentation consolidation and review of existing evidence. No firmware changes, rebuild, hardware operations or Git writes.
+
+## DEC-033 — Cancellation of Antenna Bearing and remaining maintenance scope
+
+- Status: APPROVED by ORDER #014.
+- Context: The planned Antenna Bearing, DX locator acquisition, Short Path/Long Path and Distance functions were never required for the implemented and accepted geographic ACTUAL/TARGET operation. The old TODO document predominantly concerns inherited VFO-Knob radio/SDR variants.
+- Alternatives: continue the proposed bearing feature and inherited roadmap, or retain the accepted Rotor-Knob product and a scoped maintenance list.
+- Decision: Antenna Bearing is CANCELLED / NOT PLANNED, including the proposed DX locator feed and bearing/distance calculations. Preserve the existing station metadata and preference fields, NVS schema and controller-side WSJT-X behavior. Keep the inherited TODO as historical reference. Prioritize recoverable source baseline preservation, Flasher fixture reproducibility and optional long-duration reliability monitoring.
+- Rationale: the operator accepted the implemented release with explicit commands and geographic feedback. The cancelled feature and unrelated radio variants add no requirement to that baseline. The documented maintenance items address concrete reproducibility and measurement gaps.
+- Risks: do not treat absent mechanical or WS metadata as a defect in the accepted protocol. Any future change to product scope needs a new operator order.
+- Approval: ORDER #014 directs cancellation and TODO review. Maintenance implementation requires separate authorization.
+
+## DEC-034 — Source-only preservation of the accepted v0.1.9 baseline
+
+- Status: APPROVED by ORDER #015 for preparation and verification, with subsequent explicit approval for the local commit and annotated `v0.1.9` tag.
+- Context: The accepted Rotor-Knob sources are modified/untracked over the inherited repository HEAD. Device-specific flash backups and release binaries coexist with the source workspace. The pinned Windows build embeds text resources byte-for-byte, and the previous build script depended on an external historical release image at a fixed relative location.
+- Alternatives: version all workspace files together, or version the reviewed sources, build inputs, documentation and curated evidence while preserving installation/recovery artifacts separately.
+- Decision: preserve the reviewed source, SDK, dependency lock, IDE settings, build scripts, tool source, documentation and referenced previews. Keep local release binaries, recovery backups, external private signing key, credentials and generated output out of Git. Version copies of the accepted manifest, SHA-256 list and operator XML. Set EOL attributes for byte-exact build inputs and make the existing build script's signature-reference path configurable. Verify the source-only candidate in a disposable build.
+- Rationale: the independent clean build resolved the pinned components, verified the established key and produced the same application executable/data segments and layout. Its 36 metadata-byte differences and RSA signature variation preserve the original accepted package as the installation reference. All existing backups remain untouched.
+- Risks: protected independent archive copies of the accepted package, device backup and private key still require confirmation. The verified rebuild is software evidence; physical recovery remains separately authorized.
+- Approval: ORDER #015 covers the repository review, versioning preparation and isolated build verification. The operator separately approved the reviewed paths, named local commit and annotated tag. A remote push requires separate approval.

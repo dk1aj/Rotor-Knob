@@ -58,13 +58,30 @@
 #include "ui.h"
 #include "wallclock.h"
 #include "usb_net.h"
+#if VFO_RADIO_ROTORKNOB
+#include "esp_random.h"
+#include "rotor_settings.h"
+#include "rotor_client.h"
+#include "rotor.h"
+#include "cJSON.h"
+extern const char rotor_html_start[] asm("_binary_rotor_html_start");
+extern const char rotor_html_end[] asm("_binary_rotor_html_end");
+extern const char dashboard_html_gz_start[] asm("_binary_dashboard_html_gz_start");
+extern const char dashboard_html_gz_end[] asm("_binary_dashboard_html_gz_end");
+#define ROTOR_URIS 2
+static uint32_t rotor_web_session;
+#else
+#define ROTOR_URIS 0
+#endif
 
 static const char *TAG = "webcfg";
 
+#if !VFO_RADIO_ROTORKNOB
 extern const char index_html_start[] asm("_binary_index_html_start");
 extern const char index_html_end[]   asm("_binary_index_html_end");
 extern const char radio_html_start[] asm("_binary_radio_html_start");
 extern const char radio_html_end[]   asm("_binary_radio_html_end");
+#endif
 extern const char tz_txt_start[]     asm("_binary_tz_txt_start");
 extern const char tz_txt_end[]       asm("_binary_tz_txt_end");
 
@@ -113,10 +130,28 @@ static bool pw_forced(httpd_req_t *r);
 static bool pw_route_ok(httpd_req_t *r);
 static esp_err_t deny_pw(httpd_req_t *r);
 
+/* A custom request header cannot be set by a cross-origin HTML form.
+ * Browsers require a successful CORS preflight to send it cross-origin.
+ * This HTTP server grants no CORS permissions. Apply to all authenticated
+ * POST routes on the Rotor-Knob, including login changes and reboot. */
+static bool rotor_csrf_ok(httpd_req_t *r)
+{
+#if VFO_RADIO_ROTORKNOB
+    if (r->method == HTTP_POST) {
+        char header[8];
+        return httpd_req_get_hdr_value_str(r, "X-Rotor-Request", header, sizeof header) == ESP_OK &&
+               !strcmp(header, "1");
+    }
+#endif
+    return true;
+}
+
 /* The login, and then -- with the shipped password, over the network -- only
  * what choosing one of their own takes (pw_forced). */
 #define REQUIRE_AUTH(r) do { if (!authorized(r)) return deny(r);                     \
                              if (pw_forced(r) && !pw_route_ok(r)) return deny_pw(r); \
+                             if (!rotor_csrf_ok(r)) { httpd_resp_set_status(r, "403 Forbidden"); \
+                                 return httpd_resp_sendstr(r, "Missing request header"); } \
                         } while (0)
 
 /* --------------------------------------------------------------- helpers */
@@ -493,6 +528,15 @@ static esp_err_t config_post(httpd_req_t *r)
         ESP_LOGW(TAG, "the page's password chosen: the shipped one no longer works");
         return httpd_resp_sendstr(r, "ok");
     }
+#if VFO_RADIO_ROTORKNOB
+    /* The dedicated rotor page owns the endpoint and display settings. The
+     * shared legacy endpoint remains available for changing web credentials. */
+    if (got_user || (got_pass && pass[0])) {
+        net_prov_save_web(got_user ? user : NULL, got_pass && pass[0] ? pass : NULL);
+        return httpd_resp_sendstr(r, "ok");
+    }
+    return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Use /api/rotor for Rotor-Knob settings");
+#endif
 
     vfo_cfg_t cfg = *net_prov_cfg();
     field(body, "host", cfg.radio_host, sizeof cfg.radio_host);
@@ -2059,9 +2103,11 @@ static esp_err_t sdr_test_h(httpd_req_t *r)
  * neither PTT nor a tune cycle, on the page or in the API, and no setting at
  * all while the radio is on the air. Not for the setup firmware, which has
  * no radio, nor svxconnect's reflector, nor the clock, the weather, the WiFi
- * Test or TailChaser. */
+ * Test or TailChaser. Rotor-Knob uses clock_client's always-ready no-radio
+ * interface, but owns its own authenticated dashboard and API. */
 #define RADIO_PAGE (!VFO_RADIO_SETUP && !VFO_RADIO_SVXCONNECT && !VFO_RADIO_PHONE && !VFO_RADIO_CLOCK && \
-                    !VFO_RADIO_WEATHER && !VFO_RADIO_WIFITEST && !VFO_RADIO_TAILCHASER && !VFO_RADIO_TCTAG)
+                    !VFO_RADIO_WEATHER && !VFO_RADIO_WIFITEST && !VFO_RADIO_TAILCHASER && !VFO_RADIO_TCTAG && \
+                    !VFO_RADIO_ROTORKNOB)
 
 /* ------------------------------------------ Bluetooth headset or speaker */
 
@@ -2550,6 +2596,10 @@ static esp_err_t bt_update_h(httpd_req_t *r)
 static esp_err_t send_page(httpd_req_t *r, const char *start, const char *end)
 {
     httpd_resp_set_type(r, "text/html");
+#if VFO_RADIO_ROTORKNOB
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    httpd_resp_set_hdr(r, "X-Frame-Options", "DENY");
+#endif
     return httpd_resp_send(r, start, end - start - 1);
 }
 
@@ -2566,8 +2616,189 @@ static esp_err_t tz_get(httpd_req_t *r)
 static esp_err_t config_page(httpd_req_t *r)
 {
     REQUIRE_AUTH(r);
+#if VFO_RADIO_ROTORKNOB
+    return send_page(r, rotor_html_start, rotor_html_end);
+#else
     return send_page(r, index_html_start, index_html_end);
+#endif
 }
+
+#if VFO_RADIO_ROTORKNOB
+static esp_err_t rotor_json(httpd_req_t *r, bool export_config)
+{
+    rotor_config_t cfg;
+    uint32_t generation = rotor_settings_get(&cfg);
+    cJSON *object = cJSON_CreateObject();
+    if (!object) return httpd_resp_send_500(r);
+    cJSON *fields = cJSON_AddObjectToObject(object, "fields");
+    if (!fields) { cJSON_Delete(object); return httpd_resp_send_500(r); }
+    cJSON_AddNumberToObject(object, "schema", ROTOR_CONFIG_VERSION);
+    cJSON_AddNumberToObject(object, "generation", generation);
+    for (unsigned i = 0; i < RC_FIELD_COUNT; ++i) {
+        if (i == RC_WIFI_PASS) continue;
+        char value[65]; rotor_config_text(&cfg, i, value, sizeof value);
+        cJSON_AddStringToObject(fields, rotor_fields[i].key, value);
+    }
+    if (!export_config) {
+        char ip[20]; rotor_settings_ip(ip, sizeof ip);
+        rotor_status_t status; rotor_client_status(&status);
+        if (generation != rotor_settings_get(NULL)) status.position_valid = status.link_ok = false;
+        cJSON_AddStringToObject(object, "ip", ip);
+        cJSON_AddStringToObject(object, "version", esp_app_get_description()->version);
+        cJSON_AddBoolToObject(object, "wifi_password_set", cfg.password[0] != 0);
+        cJSON_AddBoolToObject(object, "wifi_connected", net_prov_is_connected());
+        cJSON_AddBoolToObject(object, "haptic_available", rotor_settings_haptic_available());
+        cJSON_AddBoolToObject(object, "position_valid", status.position_valid);
+        cJSON_AddBoolToObject(object, "simulated", status.simulated);
+        if (status.position_valid) cJSON_AddNumberToObject(object, "position_tenths", status.geographic_tenths);
+        else cJSON_AddNullToObject(object, "position_tenths");
+        cJSON_AddBoolToObject(object, "link_ok", status.link_ok);
+        cJSON_AddNumberToObject(object, "target", ui_rotor_target());
+        cJSON_AddNumberToObject(object, "web_session", rotor_web_session);
+        cJSON_AddNumberToObject(object, "command_revision", rotor_client_command_revision());
+        cJSON_AddNumberToObject(object, "last_command", status.last_command);
+        cJSON_AddBoolToObject(object, "last_send_ok", status.last_send_ok);
+        cJSON_AddNumberToObject(object, "feedback_age_ms", status.age_ms);
+        cJSON_AddNumberToObject(object, "internal_free", heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+        cJSON_AddNumberToObject(object, "internal_total", heap_caps_get_total_size(MALLOC_CAP_INTERNAL));
+        cJSON_AddNumberToObject(object, "internal_min_free", heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
+        cJSON_AddNumberToObject(object, "psram_free", heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+        cJSON_AddNumberToObject(object, "psram_total", heap_caps_get_total_size(MALLOC_CAP_SPIRAM));
+        cJSON_AddNumberToObject(object, "psram_min_free", heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM));
+        cJSON_AddNumberToObject(object, "web_gzip_bytes", dashboard_html_gz_end - dashboard_html_gz_start);
+        rotor_favorites_t favorites;
+        uint32_t revision = rotor_favorites_get(&favorites);
+        cJSON_AddNumberToObject(object, "favorite_revision", revision);
+        cJSON *array = cJSON_AddArrayToObject(object, "favorites");
+        if (!array) { cJSON_Delete(object); return httpd_resp_send_500(r); }
+        for (unsigned i = 0; i < ROTOR_FAVORITE_COUNT; ++i) {
+            cJSON *slot = cJSON_CreateObject();
+            if (!slot) { cJSON_Delete(object); return httpd_resp_send_500(r); }
+            cJSON_AddItemToArray(array, slot);
+            cJSON_AddStringToObject(slot, "name", favorites.slots[i].name);
+            cJSON_AddNumberToObject(slot, "target", favorites.slots[i].target);
+        }
+        cJSON_AddNumberToObject(object, "queries", status.queries);
+        cJSON_AddNumberToObject(object, "replies", status.replies);
+        cJSON_AddNumberToObject(object, "invalid_replies", status.invalid_replies);
+        cJSON_AddNumberToObject(object, "controller_go_tolerance_deg", ROTOR_CONTROLLER_GO_TOLERANCE_TENTHS / 10.0);
+        cJSON_AddNumberToObject(object, "controller_park_tolerance_deg", ROTOR_CONTROLLER_PARK_TOLERANCE_TENTHS / 10.0);
+        cJSON_AddStringToObject(object, "controller_tolerance_source", "Documented controller constants; AZ? has no tolerance field");
+        cJSON_AddNumberToObject(object, "display_tolerance_deg", ROTOR_TOLERANCE_TENTHS / 10.0);
+    }
+    char *json = cJSON_PrintUnformatted(object);
+    cJSON_Delete(object);
+    if (!json) return httpd_resp_send_500(r);
+    esp_err_t err = send_json(r, json); free(json); return err;
+}
+
+static esp_err_t rotor_get(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    return rotor_json(r, false);
+}
+
+static bool rotor_uint(const cJSON *json, const char *key, uint32_t maximum, uint32_t *out)
+{
+    const cJSON *value = cJSON_GetObjectItemCaseSensitive(json, key);
+    if (!cJSON_IsNumber(value) || !(value->valuedouble >= 0 && value->valuedouble <= maximum) ||
+        value->valuedouble != (uint32_t)value->valuedouble) return false;
+    *out = (uint32_t)value->valuedouble;
+    return true;
+}
+
+static esp_err_t rotor_post(httpd_req_t *r)
+{
+    REQUIRE_AUTH(r);
+    if (!r->content_len || r->content_len > 4096) return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Invalid body size");
+    char *body = malloc(r->content_len + 1);
+    if (!body) return httpd_resp_send_500(r);
+    size_t count = 0;
+    while (count < r->content_len) {
+        int n = httpd_req_recv(r, body + count, r->content_len - count);
+        if (n <= 0) { free(body); return ESP_FAIL; }
+        count += n;
+    }
+    body[count] = 0;
+    /* cJSON strings use NUL terminators. Reject embedded NUL so a value
+     * cannot be interpreted as a valid prefix of a different action. */
+    if (memchr(body, 0, count) || strstr(body, "\\u0000")) {
+        free(body);
+        return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Invalid JSON");
+    }
+    cJSON *json = cJSON_ParseWithOpts(body, NULL, true); free(body);
+    if (!cJSON_IsObject(json)) {
+        cJSON_Delete(json);
+        return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Invalid JSON");
+    }
+    for (const cJSON *item = json->child; item; item = item->next) {
+        for (const cJSON *previous = json->child; previous != item; previous = previous->next) {
+            if (!strcmp(previous->string, item->string)) {
+                cJSON_Delete(json);
+                return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Duplicate JSON field");
+            }
+        }
+    }
+    const cJSON *action = cJSON_GetObjectItemCaseSensitive(json, "action");
+    uint32_t gen = 0, target, slot, revision, session, command_revision = 0;
+    bool valid_command = rotor_uint(json, "web_session", UINT32_MAX, &session) &&
+                         session == rotor_web_session &&
+                         rotor_uint(json, "command_revision", UINT32_MAX, &command_revision);
+    bool valid_generation = rotor_uint(json, "generation", UINT32_MAX, &gen);
+    bool confirmed = cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(json, "confirm"));
+    const char *name = cJSON_IsString(action) ? action->valuestring : "";
+    esp_err_t err = ESP_ERR_INVALID_ARG;
+    bool export = false;
+    if (!strcmp(name, "test")) { rotor_client_test(); err = ESP_OK; }
+    else if (!strcmp(name, "backup") && confirmed) err = rotor_settings_backup();
+    else if (!strcmp(name, "export") && confirmed) { err = ESP_OK; export = true; }
+    else if (!strcmp(name, "target") && rotor_uint(json, "target", ROTOR_MECH_MAX_DEG, &target)) {
+        err = ui_rotor_select_target((uint16_t)target) ? ESP_OK : ESP_ERR_INVALID_ARG;
+    } else if (!strcmp(name, "favorite") &&
+               rotor_uint(json, "slot", ROTOR_FAVORITE_COUNT - 1, &slot) &&
+               rotor_uint(json, "target", ROTOR_MECH_MAX_DEG, &target) &&
+               rotor_uint(json, "revision", UINT32_MAX, &revision)) {
+        const cJSON *label = cJSON_GetObjectItemCaseSensitive(json, "name");
+        if (cJSON_IsString(label)) err = rotor_favorite_save(slot, label->valuestring, (uint16_t)target, revision);
+    } else if (!strcmp(name, "stop")) {
+        err = rotor_client_command(ROTOR_CMD_STOP, 0, rotor_settings_get(NULL));
+        if (err == ESP_OK) ui_rotor_note_command(UI_ROTOR_STOP);
+    } else if (valid_generation && valid_command && !strcmp(name, "go") &&
+               rotor_uint(json, "target", ROTOR_MECH_MAX_DEG, &target)) {
+        /* Another operator may have changed the selection since this page
+         * displayed it. Reject the old selection; require a fresh GO tap. */
+        err = target == ui_rotor_target() ? rotor_client_command_checked(ROTOR_CMD_GO, (uint16_t)target, gen, command_revision) : ESP_ERR_INVALID_STATE;
+        if (err == ESP_OK) ui_rotor_note_command(UI_ROTOR_GO);
+    } else if (valid_generation && valid_command && !strcmp(name, "park")) {
+        err = rotor_client_command_checked(ROTOR_CMD_PARK, 0, gen, command_revision);
+        if (err == ESP_OK) ui_rotor_note_command(UI_ROTOR_PARK);
+    } else if (valid_generation) {
+        if (!strcmp(name, "restore") && confirmed) err = rotor_settings_restore(gen);
+        else if (!strcmp(name, "save")) {
+            rotor_config_t cfg; rotor_settings_get(&cfg);
+            cJSON *fields = cJSON_GetObjectItemCaseSensitive(json, "fields");
+            if (cJSON_IsObject(fields)) {
+                err = ESP_OK; uint32_t seen = 0;
+                for (const cJSON *item = fields->child; item; item = item->next) {
+                    unsigned id = 0;
+                    while (id < RC_FIELD_COUNT && strcmp(item->string, rotor_fields[id].key)) ++id;
+                    if (id == RC_FIELD_COUNT || !cJSON_IsString(item) || (seen & (1u << id)) ||
+                        !rotor_config_set(&cfg, id, item->valuestring)) { err = ESP_ERR_INVALID_ARG; break; }
+                    seen |= 1u << id;
+                }
+                if (err == ESP_OK) err = rotor_settings_save(&cfg, gen);
+            }
+        }
+    }
+    cJSON_Delete(json);
+    if (err != ESP_OK) {
+        if (err == ESP_ERR_INVALID_STATE) { httpd_resp_set_status(r, "409 Conflict"); return httpd_resp_sendstr(r, "State changed, command busy or controller unavailable; refresh and act again"); }
+        if (err == ESP_ERR_INVALID_ARG) return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Invalid configuration values or confirmation missing");
+        return httpd_resp_send_err(r, HTTPD_500_INTERNAL_SERVER_ERROR, esp_err_to_name(err));
+    }
+    return rotor_json(r, export);
+}
+#endif
 
 #if RADIO_PAGE
 #define RADIO_URIS 4
@@ -3041,6 +3272,15 @@ static esp_err_t root_get(httpd_req_t *r)
         return httpd_resp_send(r, portal_html_start, portal_html_end - portal_html_start - 1);
     }
     REQUIRE_AUTH(r);
+#if VFO_RADIO_ROTORKNOB
+    if (pw_forced(r)) return send_page(r, rotor_html_start, rotor_html_end);
+    httpd_resp_set_type(r, "text/html; charset=utf-8");
+    httpd_resp_set_hdr(r, "Content-Encoding", "gzip");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    httpd_resp_set_hdr(r, "X-Content-Type-Options", "nosniff");
+    httpd_resp_set_hdr(r, "Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    return httpd_resp_send(r, dashboard_html_gz_start, dashboard_html_gz_end - dashboard_html_gz_start);
+#else
 #if RADIO_PAGE
     /* The radio's controls while it is connected; the configuration page,
      * at /config, a button away -- and first of all while it asks for a
@@ -3048,6 +3288,7 @@ static esp_err_t root_get(httpd_req_t *r)
     if (radio_is_ready() && !pw_forced(r)) return send_page(r, radio_html_start, radio_html_end);
 #endif
     return send_page(r, index_html_start, index_html_end);
+#endif
 }
 
 esp_err_t webcfg_start(void)
@@ -3060,7 +3301,7 @@ esp_err_t webcfg_start(void)
     httpd_config_t c = HTTPD_DEFAULT_CONFIG();
     c.server_port      = 80;
     c.lru_purge_enable = true;
-    c.max_uri_handlers = 14 + KV_TEST_URIS + n_extra + PORTAL_URIS + WIFI_URIS + RADIO_URIS + SDR_URIS + RADIOS_URIS + BT_URIS;
+    c.max_uri_handlers = 14 + KV_TEST_URIS + n_extra + PORTAL_URIS + WIFI_URIS + RADIO_URIS + SDR_URIS + RADIOS_URIS + BT_URIS + ROTOR_URIS;
     /* An upload ends in esp_ota_end() checking the RSA signature, on this
      * task: at 4608 that left 448 bytes (measured), and 416 more on the path
      * overflowed it. Internal RAM, because the same task writes flash. */
@@ -3071,6 +3312,9 @@ esp_err_t webcfg_start(void)
     c.send_wait_timeout = 5;
     c.core_id          = 0;
 
+#if VFO_RADIO_ROTORKNOB
+    rotor_web_session = esp_random();
+#endif
     esp_err_t err = httpd_start(&s_srv, &c);
     if (err != ESP_OK) {
         s_srv = NULL;
@@ -3095,6 +3339,14 @@ esp_err_t webcfg_start(void)
     };
     for (size_t i = 0; i < sizeof uris / sizeof uris[0]; i++)
         httpd_register_uri_handler(s_srv, &uris[i]);
+#if VFO_RADIO_ROTORKNOB
+    const httpd_uri_t rotor_uris[] = {
+        { .uri = "/api/rotor", .method = HTTP_GET, .handler = rotor_get },
+        { .uri = "/api/rotor", .method = HTTP_POST, .handler = rotor_post },
+    };
+    for (size_t i = 0; i < sizeof rotor_uris / sizeof rotor_uris[0]; ++i)
+        httpd_register_uri_handler(s_srv, &rotor_uris[i]);
+#endif
 #if RADIO_PAGE
     static const httpd_uri_t radio_uris[] = {
         { .uri = "/radio",          .method = HTTP_GET,  .handler = radio_page },

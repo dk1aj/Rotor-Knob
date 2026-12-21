@@ -1,0 +1,182 @@
+# Rotor-Knob Changelog
+
+## 2026-12-21 — ORDER #015, v0.1.9 baseline preservation
+
+- Reviewed repository inputs and excluded private/local recovery and generated artifacts. Preserved the accepted manifest, checksums, XML, build scripts and documented source/SDK/lock configuration. Added byte-preserving Git EOL settings and external signature-reference selection to the build script.
+- Completed a source-only rebuild in a separate candidate tree. Signed v0.1.9 reproduced all executable payload bytes, with differences only in build metadata and resulting validation/signature data. SDK, partition table, initial OTA data and dependency lock matched byte-for-byte. The existing accepted package remains the installation reference.
+- Operator approved the reviewed 130-path source commit and local annotated `v0.1.9` tag. No firmware source change, hardware operation or backup deletion occurred. No remote push is included in this order.
+
+## 2026-12-21 — ORDER #014, project consolidation
+
+- Recorded operator-confirmed successful hardware acceptance of v0.1.9 as the current baseline. Independently revalidated all four package images and the 16 MiB device backup with its SHA-256 sidecar. Closed completed orders and historical installation/acceptance plans.
+- Cancelled Antenna Bearing / DX locator functionality, Short Path, Long Path and Distance. Retained existing station metadata and controller behavior. Reconciled the project documents and scoped inherited TODOs to maintenance priorities for the accepted Rotor-Knob.
+- No firmware, build, release binary, hardware or Git write was performed.
+
+Earlier entries below record the state at their respective dates. Their installation and acceptance plans are closed by ORDER #014.
+
+## 2026-12-21 — ORDER #012.2, v0.1.9 release package
+
+- Prepared `dist/Rotor-Knob-v0.1.9/` from the existing signed app and byte-identical verified v0.1.8 layout binaries. Verified the manifest, SHA-256 checksums, RSA-3072 signature and non-erase flash plan. The existing Flasher validator, 31 unit tests and Windows EXE simulation passed. All previous releases were preserved.
+
+## 2026-12-21 — ORDER #012.1, v0.1.9
+
+- Integrated the operator's final LVGL Pro XML into the existing native LVGL 9.3 face. Applied the larger GO button, STOP/PARK/CONFIG geometry and live readout placement, retaining Montserrat typography, dynamic needles and encoder-only local TARGET. Resolved overlapping extended touch margins while preserving button callbacks.
+- Passed 655/655 native LVGL checks and six UDP simulator tests. Created the native 360 × 360 approval preview and built the signed v0.1.9 firmware using ESP-IDF 5.5.5 and the existing key. No additional version increment or release-package overwrite.
+
+## 2026-12-21 — ORDER #012, v0.1.8
+
+- Centered GO and placed equal STOP/PARK buttons symmetrically underneath. Explicit LVGL button taps use disjoint touch areas inside the compass ring. Dragging, swiping or losing the press cancels command activation.
+- Made the physical encoder the only local TARGET input. Compass, needles and background are display-only, and CONFIG favorites display the shared list for reference. Preserved CONFIG navigation and the existing web dashboard selection/editing, state, authentication and UDP protocol.
+- Updated the vector reference and native previews. Passed 559/559 LVGL checks in both rotations, six UDP tests, production firmware/web mock checks, signed build and Flasher package verification. Prepared v0.1.8 with the existing non-erase plan.
+
+## 2026-12-21 — ORDER #011.5, v0.1.7 build environment
+
+- Recreated the pinned ESP-IDF 5.5.5 Rotor-Knob build directory and signing configuration. Preserved the complete verified SDK configuration in `sdkconfig.rotorknob` and aligned both VS Code configurations with `tools/build-rotorknob.ps1`.
+- Rebuilt and verified v0.1.7 against the published image. All executable segments match the release, as do the partition table and initial OTA data. Build metadata and the resulting hashes/signature differ. The existing release packages retain their original SHA-256 values.
+
+## 2026-12-21 — ORDER #011.4, v0.1.7
+
+- Optimized the existing dashboard for an 800 × 480 viewport with the compass/readouts on the left, all ten favorites on the right, compact header and permanently visible manual target and GO/STOP/PARK. A responsive editor appears only when required. Compact controls retain native CSS pixel dimensions, keyboard/focus behavior and localized labels.
+- Added actual browser geometry and hit-test regression for 800 × 480 and 1024 × 600, including both themes and languages, editor states and stale/offline states. Desktop 1920 × 1080 and phone portrait 390 × 844 screenshots cover both languages/themes. The old 800 × 480 page overflow was reproduced before correction.
+- Existing authentication, production routes, shared state, NVS, UDP, Demo/Live and physical LVGL remain intact. Signed v0.1.7 and prepared the verified non-erase package. Physical installation requires separate authorization.
+
+## 2026-12-21 — ORDER #011.3, v0.1.6
+
+- Corrected production route selection for Rotor-Knob. The old `RADIO_PAGE` predicate admitted rotorknob, and its always-ready clock client caused the generic Icom resource to win at `/`. Excluded legacy radio routes and HTML resources from the rotor build and made the dedicated Rotor-Knob route authoritative.
+- Verified the installed v0.1.5 identity and IP through a read-only native USB Serial/JTAG request. Added a regression of the actual page handlers, variant predicate, route registration, authentication and embedded resource bytes that fails against the old routing.
+- Retained the v0.1.5 dashboard, password initialization, provisioning portal, existing configuration, display and controller semantics. Signed v0.1.6 with the existing key and prepared the non-erase package; separate installation authorization is required.
+
+## 2026-12-21 — ORDER #011.2, v0.1.5
+
+- Centered and enlarged Back with the CONFIG button's press-lock and extended hit-area pattern. Removed all conditional STOP controls and CONFIG STOP actions. Retained permanent dial STOP, hierarchical Back, and explicit Save/Cancel.
+- Added a gzip-embedded graphical dashboard at /, retaining authenticated configuration at /config. White ACTUAL and amber TARGET needles, shortest geographic angle, manual/compass selection, ten persistent named favorites, English/German, light/dark and responsive layout. Added shared physical Rotor > Favorites selection.
+- Reused the guarded rotor UDP service, NVS model and Basic authentication. Added CSRF protection, strict request validation, boot-session/command-revision replay guards and credential-free file export.
+- Compiled and tested offline with pinned ESP-IDF 5.5.5. Detailed verification and installation package evidence are in STATUS.md and `dist/Rotor-Knob-v0.1.5/`. Physical installation is separately authorized.
+
+## 2026-12-20 — CONFIG follow-up, v0.1.2
+
+- Verified the currently running device reports v0.1.1 and the expected MAC via read-only USB serial console; operator confirmed failed CONFIG taps. Reproduced the release-coordinate defect and continuous idle redraw in the native host harness (four failed baseline assertions).
+- Added a direct CONFIG LVGL click handler with an eight-pixel invisible touch margin, independent of ring gesture selection, and reduced the face redraw to changed state. Added raw/logical tap diagnostics. Preserved the approved dial geometry and all other controls.
+- Displayed the compiled app descriptor version centered below connection status in muted blue-gray, layered above the needles. Updated the SVG reference and verified native 360×360 captures.
+- Built and verified signed v0.1.2 (1,839,104 bytes), passed 158/158 LVGL checks, 5/5 UDP simulator regressions, NVS/UDP mock tests and unchanged frozen Windows flasher self-test. Prepared `dist/Rotor-Knob-v0.1.2/` with existing verified non-erase plan. No hardware installation, flash, commit or push.
+
+## 2026-12-20 — ORDER #010 revision 2, v0.1.1
+
+- Operator confirmed v0.1.0 display, touch and rotary ring. Added Rotor, Display, Station, Network and System CONFIG menus and the matching authenticated web page with shared validation, direct versioned NVS persistence, existing Wi-Fi profile reuse, DHCP/static IP selection, backup/restore and configuration file export/import.
+- Added default 5° encoder step selection, configurable controller/local UDP ports, read-only AZ? test, documented controller tolerance (GO ±2.5°, PARK 0°), local Demo isolation, display options and optional haptic control. Retained the accepted dial and controller communication contract. Generation-guarded socket sends prevent queued actions being replayed after settings changes; Demo uses local simulation only.
+- Passed 133/133 LVGL host checks, 5/5 UDP simulator regressions, actual firmware NVS/UDP mock tests and JavaScript syntax check. Generated 23 native simulator PNG screenshots. Built and verified RSA-3072 signed v0.1.1 (1,839,104 bytes); prepared `dist/Rotor-Knob-v0.1.1/` with the verified non-erase installation plan. Unchanged Windows flasher and simulated EXE test passed. No hardware installation, flash, commit or push.
+
+## 2026-12-20 — ORDER #009.1 dedicated v0.1.0 installation package
+
+- Created `dist/Rotor-Knob-v0.1.0/` from the final ORDER #008 images, regenerated the manifest with actual file sizes and hashes, and preserved the successful three-write non-erase installation plan. All four hashes match the source, including the 1,970,176-byte signed application.
+- Passed the unchanged Windows flasher's package validator and complete simulated EXE GUI self-test. Updated the flasher README to identify the dedicated package. No hardware operation or change to the safety checks.
+
+## 2026-12-20 — ORDER #009 portable Windows flasher
+
+- Added `tools/Rotor-Knob-Flasher/` with Python/Tkinter GUI, native USB COM discovery, MAC/chip/flash/security preflight, folder and ZIP package validation, full verified backups, manifest-directed flashing, readback, full recovery, explicit device restart, progress, log export and persistent last directory.
+- Retained the ORDER #008 least-destructive write plan; explicitly selectable compatible partition-table writes are supported. Blocked companion interfaces, wrong target identities, protected raw flash, unexpected offsets and full-erase manifests. Fresh backup and explicit confirmation are required before writes; disabled esptool automatic write reconnect.
+- Corrected a trailing comma in `dist/rotorknob-v0.1.0-order008/manifest.json`; all four firmware image hashes remain verified.
+- Built a portable PyInstaller one-file x64 Windows GUI EXE using Python 3.10.11, esptool 4.11.0 and pyserial 3.5. Passed 31/31 unit tests and the source/frozen GUI offline self-tests, including simulated actual esptool write commands. No hardware access, flash, commit or push.
+
+## 2026-12-20 — ORDER #008 resumed, v0.1.0 installed
+
+- Discovered the live USB Serial/JTAG port dynamically and verified the expected MAC with esptool. Confirmed ESP32-S3 rev 0.2, 16 MiB flash, 8 MiB PSRAM, security state, and matching installed partition layout.
+- Saved and readback-verified a fresh 16 MiB flash backup without replacing the existing backup. Built and verified the v0.1.0 RSA-3072 signed application; installed only bootloader, initial OTA data, and application without full erase, then verified writes before reset.
+- Corrected Rotor-Knob startup to exclude the companion link initializer. The first preliminary image had initialized the UART1 link; no companion update payload/write was initiated or observed. Final boot showed no companion-link startup.
+- Captured and inspected `docs/rotor/previews/hardware-v0.1.0.png`; boot confirms 360×360 panel, touch, LVGL, encoder setup, and Wi-Fi connection. No rotor endpoint was configured and no rotor command was sent. Physical touch/encoder actions remain unverified.
+- Existing boot-time SD/settings fault was observed and left untouched. No SD format, eFuse change, commit, or push.
+
+## 2026-12-20 — ORDER #008 hardware preflight blocked
+
+- PnP associated one COM12 interface with expected parent MAC `44:BD:8D:6E:43:E0`; a second COM12 entry belonged to another MAC and was not selected.
+- Read-only esptool chip identification could not open COM12. Stopped before backup, firmware changes, installation, or device restart per the order's identity/recovery stop condition.
+- Firmware v0.1.0 identity, update isolation, hardware verification, and fresh backup remain incomplete.
+
+## 2026-12-19 — ORDER #006 geographic ACTUAL correction
+
+- Fresh validated UDP AZ? geographic feedback drives the white ACTUAL value and dynamic needle; missing, invalid, or stale feedback displays `---` and hides the needle.
+- TARGET remains the amber operator request; remaining angle is computed geographically. No mechanical turn count or controller/motor state is inferred.
+- Installed ESP-IDF 5.5.5 alongside the preserved 6.0.3 installation and pinned this workspace to 5.5.5.
+- Fixed the `rotorknob` no-radio build to omit Clock-only web alarm endpoints; the normal Clock variant remains on its original source list.
+- Fixed Rotor UI compile errors by using the configured Montserrat 28 font and declaring shared text helpers before use.
+- ESP-IDF 5.5.5 `esp32s3` build passed; all 5 UDP simulator tests passed. Native LVGL host rendering was unavailable because this environment lacks a host C compiler.
+- Generated test-signed firmware artifacts with a temporary key scoped to `build_rotorknob`; this key is not for deployment. No flash, commit, or push.
+
+## 2026-12-19 — ORDER #005 Rotor-Knob implementation
+
+- Applied final `LINK OK` placement in `docs/rotor/01-face.svg`; the housing preview references the approved face.
+- Added the gated `rotorknob` build variant, a dedicated UDP client on local port 12001, pure angle/freshness/parser helpers, and an LVGL face with compass scale, geographic convergence ring, target needle, geographic readout, encoder/ring target selection, and GO/STOP/PARK/CONFIG controls. ORDER #006 supersedes the initial mechanical-ACTUAL interpretation: fresh geographic AZ? is ACTUAL.
+- Added a host simulator for the accepted controller's geographic query and command contract. Tests cover source-port authorization, absent/malformed position, and no movement on AZ? polling.
+- Mechanical turn count, motor/controller state, and WSJT-X target source remain unavailable; the UI does not fabricate them. ORDER #006 later defines geographic UDP feedback as ACTUAL. No production controller or hardware driver was modified.
+- Offline Python simulator tests pass. ESP-IDF build and LVGL host rendering could not run because their toolchain/dependencies are absent. No flash, commit, or push.
+
+## 2026-12-19 — ORDER #004.2 face layout refinement
+
+- Moved the 150° and 210° labels and the south cardinal at 180° inward to radius 96 while preserving their compass angles; other scale marks remain unchanged.
+- Shifted GO and PARK 8 px toward centered STOP. Button dimensions remain 58 x 36 px and their touch targets remain 54 x 32 px.
+- Removed the ACTUAL · GEO, TARGET · GEO, GEOGRAPHIC GAP, and BEARING · GEOGRAPHIC ONLY face text while retaining 072°, 128°, and 56° REMAINING.
+- Increased both numeric values to 34 px and added clear horizontal separation between the LINK status dot and its text.
+- Updated the housing preview description; its linked image displays the revised face.
+- XML, unique-ID, compass-position, layer-order, control-size, and housing-link checks pass. Inkscape is unavailable here, so pixel-rendered readability remains pending. No firmware or additional screen files were changed.
+
+## 2026-12-19 — ORDER #004.1 face refinement
+
+- Moved the LINK OK indicator fully inside the round display and removed the redundant DEMO / GEOGRAPHIC banner.
+- Removed the empty station/DX locator row while retaining the geographic-only bearing note.
+- Enlarged ACTUAL and TARGET values from 24 px to 30 px and adjusted their baselines for separation from the captions.
+- Updated the linked housing preview description; its embedded face reference continues to use `01-face.svg`.
+- Checked native-face coordinates, circle-safe bounds, XML structure, unique IDs, scale, needle/ring/control layers, and preservation of the specified controls. Inkscape was not found on PATH or in the checked install locations; raster readability remains pending local rendering.
+- No firmware implementation, build, flash, or Git write operation was performed.
+
+## 2026-12-19 — ORDER #004 analog rotor face design
+
+- Added the editable 360 x 360 analog instrument concept at `docs/rotor/01-face.svg` and a Clock-style housing presentation at `docs/rotor/01-face-housing.svg`.
+- Added a clockwise 5-degree scale with 30-degree majors, separate geographic ACTUAL/TARGET needles, the 072/128/56 demonstration values, explicit demo link status, a 60%-transparent blue geographic-gap arc, and GO/STOP/PARK/configuration controls.
+- Kept geographic gap semantics explicit; green is reserved for verified tolerance and gray for unavailable feedback. No extra horizontal progress bar or later screen-state SVGs were added.
+- Updated SPEC.md, PLAN.md, STATUS.md, and DECISIONS.md. Phase 2 remains IN_PROGRESS pending operator review; Edge headless capture exits on GPU process failure and Firefox cannot launch its sandboxed tab process, so raster visual inspection remains open.
+- The external functional reference image could not be retrieved; the SVG design follows the supplied written requirements and local Clock reference.
+- No production firmware, builds, hardware, production controller, or Git history was changed.
+
+## 2026-12-19 — ORDER #003 architecture baseline
+
+- Recorded the independent Rotor-Knob firmware goal and protection of the operator-accepted Yaesu-G1000DXC-Remote controller.
+- Specified the verified UDP GO, STOP, PARK, AZ? and geographic reply formats, plus the controller-side 35-second WSJT-X priority.
+- Recorded that the controller listens on UDP 12000, replies on UDP 12001, authorizes GO/PARK by source IP/port, and accepts STOP before that authorization check.
+- Recorded the absence of a verified LAN source for mechanical position/movement telemetry; mechanical ACTUAL must remain unavailable until an approved source exists.
+- Added an EpiBeam/Clock-informed architecture, phased acceptance plan, runbook, and project-specific development skill.
+- Proposed station/DX Maidenhead locator and geographic antenna-bearing presentation with explicit unavailable states. ORDER #014 subsequently cancelled the DX/bearing functionality; existing station metadata remains supported.
+- Preserved previous VFO-Knob migration documentation in docs/archive/vfo-knob-migration/.
+- No firmware source, build, hardware, production controller, or Git history was changed.
+## 2026-12-19 — ORDER #005 Rotor-Knob implementation (continued)
+
+- Applied final `LINK OK` placement in `docs/rotor/01-face.svg`; the housing preview references the approved face.
+- Added the gated `rotorknob` build variant, a dedicated UDP client on local port 12001, pure angle/freshness/parser helpers, and an LVGL face with compass scale, geographic convergence ring, actual/target needles, ring/encoder target selection, GO/STOP/PARK/CONFIG controls.
+- Added a host simulator for the accepted controller's geographic query and command contract. Its tests cover source-port authorization, absent/malformed position, and no movement on AZ? polling.
+- Mechanical ACTUAL, motor/controller state, and WSJT-X target source remain unavailable; the UI does not fabricate them. No production controller or hardware driver was modified.
+- Offline Python simulator tests pass. ESP-IDF build and LVGL host rendering could not run because their toolchain/dependencies are absent. No flash, commit, or push.
+
+## 2026-12-20 — ORDER #007 final verification and flash preparation
+
+- Installed official MSYS2 UCRT64 native host tools (Make, POSIX utilities, GCC/G++ 16.2.0) without changing global PATH; added host compatibility shims for `gmtime_r` and `strlcpy`.
+- Added Rotor-Knob LVGL host-renderer target and deterministic state/touch checks; produced seven 360 x 360 diagnostic PPM captures plus PNG conversions.
+- Fixed rotor-face LVGL touch event dispatch and excluded Rotor-Knob controls from the generic PTT touch path. Wrap selection and GO/STOP/PARK/CONFIG dispatch now pass in the host harness.
+- Fixed LVGL line-point lifetime by using persistent mutable arrays. Renderer now passes 51/51 checks, including translucent gray/blue/green ring segments and stale-age expiration at 3000 ms. Added approved 30° numeric labels, adjusted cardinal positions, and matched remaining-readout placement; rendered the approved SVG to 360 x 360 and generated eight native host captures.
+- UDP simulator tests pass 5/5. Final ESP-IDF 5.5.5 `esp32s3` build succeeds; signed app is 2,232,320 bytes and fits the 3 MiB app partition with 29% free. Image metadata, checksum, validation hash and RSA-3072 signature block 0 verify.
+- Prepared `dist/rotorknob-order007/` with bootloader, partition table, OTA data and signed app, SHA-256 manifest, and preview-only PowerShell flash/recovery procedures. Flash offsets were read from generated `flasher_args.json` and checked against the decoded partition table. Script preview/hash checks passed without any hardware write.
+- Original 16 MiB full-image recovery binary was verified at its existing path and SHA-256 recorded. No eFuse/security configuration, hardware, production controller, flash, commit, or push operation occurred.
+
+## 2026-12-20 — ORDER #011 revision 3 / v0.1.3
+
+- Recorded operator hardware acceptance of v0.1.2 and current native USB identity, Wi-Fi IP and authenticated configuration. Corrected active repository and dynamic USB/approval rules.
+- Fixed LIVE polling to send exact `<PST>AZ?</PST>` framing required by controller source. Invalid replies from the verified controller clear ACTUAL, wrong-source data is rejected, and reconnect remains query-only. Verified three read-only replies from the current real controller via PC.
+- Hide STOP during ordinary CONFIG; latch it through every page of a CONFIG session entered after explicit GO/PARK, including stale/reached/lost feedback and local STOP. Add immediate Dial return; preserve approved face and explicit controls.
+- Added direct uppercase Maidenhead keypad, digits, clear/backspace, Save/Cancel and validation feedback, continuing to use shared NVS settings. Existing authenticated web page now exposes password change and locator validation.
+- Passed 253/253 native LVGL checks, 6/6 UDP simulator tests, linked firmware NVS/UDP tests, and embedded web-page mocks. Captured and inspected native menus. Signed v0.1.3 ESP-IDF 5.5.5 package prepared and verified for the existing flasher. Device remains at v0.1.2 pending separately authorized installation and physical v0.1.3 acceptance.
+
+## 2026-12-20 — ORDER #011.1 revision 2 / v0.1.4
+
+- Remove the separate Dial button; Back returns to the parent category, CONFIG, then the main dial. Keep its position, size and style stable with or without the conditional STOP button. Preserve locator Save/Cancel and slightly enlarge the entries viewport.
+- Correct the two-point-only ACTUAL/TARGET line rendering with filled white and amber triangular arrowheads. Use the existing pivot, colors, nominal SVG radii and control positions. Adjust head geometry to provide clearance at scale labels and the lower button row, keep controls clickable, and make coincident needles distinguishable.
+- Preserve the ACTUAL validity/staleness behavior, independently selected TARGET, both encoder increments and DEMO/LIVE behavior. Add native framebuffer geometry and navigation regression checks and 360 × 360 captures across the compass, overlapping/nearby bearings and rotations.
+- Passed 358/358 actual LVGL host checks, 6/6 UDP simulator tests, linked firmware NVS/UDP and embedded web regressions. Produced and visually inspected native screenshots, updated the approved SVG and its 360 × 360 raster. Built and verified RSA-3072 signed v0.1.4 with the pinned ESP-IDF v5.5.5 and unchanged partition layout. Package `dist/Rotor-Knob-v0.1.4/` targets the existing Windows flasher non-erase installation plan. Physical installation remains pending.
+

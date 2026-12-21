@@ -1,0 +1,22 @@
+# A transient application loaded by the ROM loader. Nothing is linked from or
+# written to SPI flash.
+CONFIG_APP_BUILD_TYPE_RAM=y
+# The ESP-IDF 6 SDMMC host needs cache-alignment support. The application is
+# still linked entirely into RAM; flash support is initialized but never used.
+CONFIG_APP_BUILD_TYPE_PURE_RAM_APP=n
+
+# The Guition/RF.Guru S3 exposes its console through native USB Serial/JTAG.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESP_CONSOLE_UART_DEFAULT=n
+
+# Keep the RAM image small and make failures stop with their diagnostic text.
+CONFIG_VFS_SUPPORT_TERMIOS=n
+CONFIG_LIBC_NEWLIB_NANO_FORMAT=y
+CONFIG_ESP_SYSTEM_PANIC_PRINT_HALT=y
+CONFIG_ESP_DEBUG_STUBS_ENABLE=n
+CONFIG_ESP_ERR_TO_NAME_LOOKUP=y
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+
+# Only 8.3 names are used: VFO-CFG and VFO-BK0 through VFO-BK9.
+CONFIG_FATFS_LFN_NONE=y

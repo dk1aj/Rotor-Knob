@@ -11,14 +11,19 @@
 #include "clockface.h"
 #include "wallclock.h"
 #include "vfo_tune.h"                         /* FM and AM's channel steps (GitHub #34) */
+#if VFO_RADIO_ROTORKNOB
+#include "rotor.h"
+#include "rotor_menu.h"
+#include "src/misc/lv_area_private.h"
+#endif
 #if VFO_RADIO_ADSB || VFO_RADIO_AIS
 #include "adsb.h"                            /* the radar's map and arithmetic, ships' too */
 #endif
 #if VFO_RADIO_AIS
 #include "ais.h"
 #endif
-#if VFO_RADIO_ADSB || VFO_RADIO_AIS || VFO_RADIO_CLOCK
-#include "src/core/lv_obj_event_private.h"   /* the radar's and the clock's canvas cover check */
+#if VFO_RADIO_ADSB || VFO_RADIO_AIS || VFO_RADIO_CLOCK || VFO_RADIO_ROTORKNOB
+#include "src/core/lv_obj_event_private.h"   /* canvas cover checks and Rotor-Knob hit test */
 #endif
 
 #include "esp_attr.h"
@@ -363,6 +368,32 @@ LV_FONT_DECLARE(font_svx_icons_24);
 #define C_BATT_OK   lv_color_hex(0x4DD87A)
 #else
 #define C_BATT_OK   C_GREEN
+#endif
+
+#if VFO_RADIO_ROTORKNOB
+#undef C_BG
+#undef C_BG1
+#undef C_ACCENT
+#undef C_TEXT
+#undef C_TEXT2
+#undef C_LABEL
+#undef C_SUBTLE
+#undef C_WARN
+#undef C_DANGER
+#undef C_GREEN
+#define C_BG        lv_color_hex(0x0B1424)
+#define C_BG1       lv_color_hex(0x16243A)
+#define C_ACCENT    lv_color_hex(0x4DA6FF)
+#define C_TEXT      lv_color_hex(0xFFFFFF)
+#define C_TEXT2     lv_color_hex(0xD4DEEA)
+#define C_LABEL     lv_color_hex(0x8293A8)
+#define C_SUBTLE    lv_color_hex(0x34445B)
+#define C_WARN      lv_color_hex(0xFFB84D)
+#define C_DANGER    lv_color_hex(0xE5484D)
+#define C_GREEN     lv_color_hex(0x4DD87A)
+#define ROTOR_FACE 1
+#else
+#define ROTOR_FACE 0
 #endif
 
 /* The svxconnect firmware's face: a reflector's talkgroup where a radio's
@@ -2568,6 +2599,9 @@ static void beam_tick(void);
 #if RADAR_FACE
 static void radar_tick(void);
 #endif
+#if ROTOR_FACE
+static void rotor_face_tick(void);
+#endif
 
 static void detents_cb(lv_timer_t *t)
 {
@@ -2581,6 +2615,9 @@ static void detents_cb(lv_timer_t *t)
 #endif
 #if RADAR_FACE
     radar_tick();                       /* the range's detents, and its settling */
+#endif
+#if ROTOR_FACE
+    rotor_face_tick();
 #endif
 }
 
@@ -2938,6 +2975,695 @@ static bool shown_at(lv_obj_t *o, lv_point_t p)
     lv_obj_get_coords(o, &a);
     return p.x >= a.x1 && p.x <= a.x2 && p.y >= a.y1 && p.y <= a.y2;
 }
+
+#if ROTOR_FACE
+static void set_text(lv_obj_t *o, const char *s);
+static void set_text_color(lv_obj_t *o, lv_color_t c);
+static lv_obj_t *s_rotor_root, *s_rotor_readout[4], *s_rotor_link_led;
+static lv_obj_t *s_rotor_buttons[4];
+static lv_obj_t *s_rotor_ticks[72], *s_rotor_ring[36];
+static lv_point_precise_t s_rotor_line_points[72][2];
+typedef struct {
+    lv_obj_t *obj, *head_obj;
+    lv_point_precise_t head[3];
+    int radius, length, half_width, shaft_width;
+    uint32_t color;
+    bool flat_base;
+} rotor_needle_t;
+static rotor_needle_t s_rotor_actual, s_rotor_target;
+/* The labels and rounded controls occupy part of the narrow outer annulus.
+ * Arrowheads use the free space on the same bearing as their shaft. */
+typedef struct {
+    lv_obj_t *obj;
+    lv_area_t area;
+    int radius;
+    bool control;
+} rotor_obstacle_t;
+static rotor_obstacle_t s_rotor_obstacles[22];
+static unsigned s_rotor_obstacle_count;
+static atomic_uint s_rotor_target_deg;
+static uint16_t s_rotor_actual_tenths;
+static bool s_rotor_link, s_rotor_valid, s_rotor_stale;
+static atomic_int s_rotor_detents;
+static atomic_uint s_rotor_action; /* action and target captured together at the tap */
+static rotor_config_t s_rotor_cfg;
+static uint32_t s_rotor_cfg_gen;
+static atomic_bool s_rotor_requested;
+static char s_rotor_firmware_version[32]; /* ESP-IDF app descriptor */
+static lv_point_t s_rotor_config_press, s_rotor_raw_press, s_rotor_raw_release;
+static lv_point_t s_rotor_command_press;
+static bool s_rotor_command_armed;
+static bool s_rotor_rendered, s_rotor_render_fresh, s_rotor_render_link, s_rotor_render_demo;
+static uint16_t s_rotor_render_target, s_rotor_render_actual;
+
+uint16_t ui_rotor_target(void) { return (uint16_t)atomic_load(&s_rotor_target_deg); }
+bool ui_rotor_select_target(uint16_t target)
+{
+    if (target > ROTOR_MECH_MAX_DEG) return false;
+    atomic_store(&s_rotor_target_deg, target);
+    return true;
+}
+void ui_rotor_note_command(ui_rotor_action_t action)
+{
+    if (action == UI_ROTOR_GO || action == UI_ROTOR_PARK) atomic_store(&s_rotor_requested, true);
+    else if (action == UI_ROTOR_STOP) atomic_store(&s_rotor_requested, false);
+}
+static void rotor_action(ui_rotor_action_t action)
+{
+    ui_rotor_note_command(action);
+    atomic_store(&s_rotor_action, ((unsigned)ui_rotor_target() << 16) | action);
+}
+
+void ui_rotor_set_firmware_version(const char *version)
+{
+    strlcpy(s_rotor_firmware_version, version ? version : "", sizeof s_rotor_firmware_version);
+}
+
+/* CONFIG retains its expanded touch area and press lock. */
+static void rotor_config_button_cb(lv_event_t *e)
+{
+    lv_event_code_t code = lv_event_get_code(e);
+    lv_indev_t *indev = lv_indev_active();
+    lv_point_t p = s_rotor_config_press;
+    if (indev) lv_indev_get_point(indev, &p);
+    if (code == LV_EVENT_PRESSED) {
+        s_rotor_config_press = p;
+        ui_note_activity();
+        ui_note_user();
+        return;
+    }
+    if (code != LV_EVENT_CLICKED || rotor_menu_active()) return;
+    /* A click is dispatched by LVGL to its original target. The last raw
+     * touch is useful for diagnosing edge/clipping or rotation issues. */
+    note("CONFIG click LVGL %d,%d -> %d,%d raw %d,%d -> %d,%d: open menu",
+         (int)s_rotor_config_press.x, (int)s_rotor_config_press.y, (int)p.x, (int)p.y,
+         (int)s_rotor_raw_press.x, (int)s_rotor_raw_press.y,
+         (int)s_rotor_raw_release.x, (int)s_rotor_raw_release.y);
+    ui_note_activity();
+    rotor_action(UI_ROTOR_CONFIG);
+    rotor_menu_open(s_scr);
+}
+
+static void rotor_face_pressed(lv_event_t *e)
+{
+    (void)e;
+    s_rotor_command_armed = false;
+    ui_note_activity();
+    ui_note_user();
+}
+
+/* Clip the expanded hit areas at the compass ring. Where CONFIG's margin
+ * meets a command, give the visible CONFIG face priority and the rest of
+ * the command's expanded rectangle to that command. */
+static void rotor_control_hit_test(lv_event_t *e)
+{
+    lv_hit_test_info_t *hit = lv_event_get_hit_test_info(e);
+    const int dx = hit->point->x - 180, dy = hit->point->y - 180;
+    if (dx * dx + dy * dy > 168 * 168) {
+        hit->res = false;
+        return;
+    }
+    lv_area_t config_face;
+    lv_obj_get_coords(s_rotor_buttons[3], &config_face);
+    const bool on_config = lv_area_is_point_on(&config_face, hit->point, 0);
+    if (lv_event_get_current_target(e) != s_rotor_buttons[3]) {
+        if (on_config) hit->res = false;
+        return;
+    }
+    if (on_config) return;
+    for (unsigned i = 0; i < 3; ++i) {
+        lv_area_t command_hit;
+        lv_obj_get_click_area(s_rotor_buttons[i], &command_hit);
+        if (lv_area_is_point_on(&command_hit, hit->point, 0)) {
+            hit->res = false;
+            return;
+        }
+    }
+}
+
+/* Arm only the original button. Moving off its actual LVGL touch area or
+ * wandering more than 12 pixels cancels the command for this entire press. */
+static void rotor_command_cb(lv_event_t *e)
+{
+    const lv_event_code_t code = lv_event_get_code(e);
+    if (code == LV_EVENT_PRESS_LOST || code == LV_EVENT_GESTURE || code == LV_EVENT_INDEV_RESET) {
+        s_rotor_command_armed = false;
+        return;
+    }
+    lv_indev_t *indev = lv_indev_active();
+    if (!indev || rotor_menu_active()) {
+        s_rotor_command_armed = false;
+        return;
+    }
+    lv_point_t p;
+    lv_indev_get_point(indev, &p);
+    lv_obj_t *button = lv_event_get_current_target(e);
+    if (code == LV_EVENT_PRESSED) {
+        s_rotor_command_press = p;
+        s_rotor_command_armed = lv_obj_hit_test(button, &p);
+        ui_note_activity();
+        ui_note_user();
+        return;
+    }
+    if (!lv_obj_hit_test(button, &p) ||
+        LV_ABS(p.x - s_rotor_command_press.x) > 12 || LV_ABS(p.y - s_rotor_command_press.y) > 12)
+        s_rotor_command_armed = false;
+    if (code == LV_EVENT_CLICKED) {
+        if (s_rotor_command_armed) rotor_action((ui_rotor_action_t)(intptr_t)lv_event_get_user_data(e));
+        s_rotor_command_armed = false;
+    }
+}
+
+static void rotor_line(lv_obj_t *line, int deg, int inner, int outer, uint32_t color, int width)
+{
+    unsigned slot = 72;
+    for (unsigned i = 0; i < 72; ++i) if (line == s_rotor_ticks[i]) { slot = i; break; }
+    if (slot >= 72) return;
+    const float a = (float)deg * 0.01745329252f;
+    s_rotor_line_points[slot][0] = (lv_point_precise_t){
+        (lv_value_precise_t)(180 + lroundf(inner * sinf(a))), (lv_value_precise_t)(180 - lroundf(inner * cosf(a))) };
+    s_rotor_line_points[slot][1] = (lv_point_precise_t){
+        (lv_value_precise_t)(180 + lroundf(outer * sinf(a))), (lv_value_precise_t)(180 - lroundf(outer * cosf(a))) };
+    lv_line_set_points_mutable(line, s_rotor_line_points[slot], 2);
+    lv_obj_set_style_line_color(line, lv_color_hex(color), 0);
+    lv_obj_set_style_line_width(line, width, 0);
+    lv_obj_set_style_line_rounded(line, true, 0);
+}
+
+static void rotor_avoid(lv_obj_t *obj, bool control)
+{
+    s_rotor_obstacles[s_rotor_obstacle_count++] = (rotor_obstacle_t){ .obj = obj, .control = control };
+}
+
+static void rotor_obstacles_update(void)
+{
+    lv_obj_update_layout(s_rotor_root);
+    for (unsigned i = 0; i < s_rotor_obstacle_count; ++i) {
+        rotor_obstacle_t *obstacle = &s_rotor_obstacles[i];
+        lv_obj_get_coords(obstacle->obj, &obstacle->area);
+        obstacle->radius = obstacle->control ? lv_obj_get_style_radius(obstacle->obj, 0) : 0;
+    }
+}
+
+static lv_point_precise_t rotor_needle_point(float sine, float cosine, int radius, int sideways)
+{
+    return (lv_point_precise_t){
+        180 + lroundf(radius * sine + sideways * cosine),
+        180 - lroundf(radius * cosine - sideways * sine)
+    };
+}
+
+static void rotor_head_points(rotor_needle_t *needle, float sine, float cosine,
+                              int radius, int length, int half_width, bool flat_base)
+{
+    needle->radius = radius;
+    needle->length = length;
+    needle->half_width = half_width;
+    needle->flat_base = flat_base;
+    needle->head[0] = rotor_needle_point(sine, cosine, radius, 0);
+    if (flat_base) {
+        /* In the short strip below the command row, keep the triangle base
+         * parallel to the controls. Its tip and base midpoint still lie on
+         * the exact requested radial bearing. */
+        lv_point_precise_t base = rotor_needle_point(sine, cosine, radius - length, 0);
+        needle->head[1] = (lv_point_precise_t){base.x - half_width, base.y};
+        needle->head[2] = (lv_point_precise_t){base.x + half_width, base.y};
+    } else {
+        needle->head[1] = rotor_needle_point(sine, cosine, radius - length, -half_width);
+        needle->head[2] = rotor_needle_point(sine, cosine, radius - length, half_width);
+    }
+}
+
+static lv_area_t rotor_head_bounds(const rotor_needle_t *needle)
+{
+    return (lv_area_t){
+        LV_MIN3(needle->head[0].x, needle->head[1].x, needle->head[2].x),
+        LV_MIN3(needle->head[0].y, needle->head[1].y, needle->head[2].y),
+        LV_MAX3(needle->head[0].x, needle->head[1].x, needle->head[2].x),
+        LV_MAX3(needle->head[0].y, needle->head[1].y, needle->head[2].y)
+    };
+}
+
+static bool rotor_head_fits(const rotor_needle_t *needle, bool controls_only)
+{
+    lv_area_t bounds = rotor_head_bounds(needle);
+    for (unsigned i = 0; i < s_rotor_obstacle_count; ++i) {
+        const rotor_obstacle_t *obstacle = &s_rotor_obstacles[i];
+        if (controls_only && !obstacle->control) continue;
+        const lv_area_t *a = &obstacle->area;
+        /* The closest point of the head's bounding box to the obstacle
+         * center also minimizes distance to its rounded rectangle. */
+        lv_point_t nearest = {
+            LV_CLAMP(bounds.x1, (a->x1 + a->x2) / 2, bounds.x2),
+            LV_CLAMP(bounds.y1, (a->y1 + a->y2) / 2, bounds.y2)
+        };
+        if (lv_area_is_point_on(a, &nearest, obstacle->radius)) return false;
+    }
+    return true;
+}
+
+static bool rotor_head_select(rotor_needle_t *needle, float sine, float cosine,
+                              int preferred_radius, int preferred_length, int preferred_width,
+                              bool controls_only)
+{
+    rotor_needle_t candidate = *needle;
+    rotor_head_points(&candidate, sine, cosine, preferred_radius, preferred_length, preferred_width, false);
+    if (rotor_head_fits(&candidate, controls_only)) {
+        *needle = candidate;
+        return true;
+    }
+    /* Preserve the SVG proportions whenever there is room. At a control or
+     * scale label, choose the closest clear tip and shorten the triangle if
+     * needed. Even the compact south head lies outside the inner r119 circle
+     * and inside the outer r172 ring, at least ten pixels from the glass. */
+    int best = 10000;
+    for (int length = preferred_length; length >= 5; --length) {
+        int width = LV_MIN(preferred_width, LV_MAX(3, (length + 2) / 2));
+        for (int radius = 120; radius <= 170; ++radius) {
+            int score = abs(radius - preferred_radius) + 5 * (preferred_length - length);
+            /* Prefer a visible extension past the inner circle. The very
+             * short clearance at a rounded button corner is a last resort. */
+            if (radius < 124) score += 2 * (124 - radius);
+            if (score >= best) continue;
+            rotor_head_points(&candidate, sine, cosine, radius, length, width, false);
+            if (rotor_head_fits(&candidate, controls_only)) {
+                best = score;
+                *needle = candidate;
+            } else if (cosine < -0.5f && length <= 12 && score + 1 < best) {
+                rotor_head_points(&candidate, sine, cosine, radius, length, width, true);
+                if (rotor_head_fits(&candidate, controls_only)) {
+                    best = score + 1;
+                    *needle = candidate;
+                }
+            }
+        }
+    }
+    if (best == 10000) return false;
+    /* A shortened head can still be wide in the clear strip above CONFIG.
+     * Expand its shoulders when the measured controls/labels allow it. */
+    for (int width = preferred_width; width > needle->half_width; --width) {
+        candidate = *needle;
+        rotor_head_points(&candidate, sine, cosine, needle->radius, needle->length, width, needle->flat_base);
+        if (rotor_head_fits(&candidate, controls_only)) {
+            *needle = candidate;
+            break;
+        }
+    }
+    return true;
+}
+
+static void rotor_needle_draw_cb(lv_event_t *e)
+{
+    rotor_needle_t *needle = lv_event_get_user_data(e);
+    lv_layer_t *layer = lv_event_get_layer(e);
+    lv_draw_line_dsc_t shaft;
+    lv_draw_line_dsc_init(&shaft);
+    shaft.p1 = (lv_point_precise_t){180, 180};
+    shaft.p2 = (lv_point_precise_t){
+        (needle->head[1].x + needle->head[2].x) / 2,
+        (needle->head[1].y + needle->head[2].y) / 2
+    };
+    shaft.color = lv_color_hex(needle->color);
+    shaft.width = needle->shaft_width;
+    shaft.round_start = true;
+    lv_draw_line(layer, &shaft);
+}
+
+static void rotor_needle_head_cb(lv_event_t *e)
+{
+    rotor_needle_t *needle = lv_event_get_user_data(e);
+    lv_layer_t *layer = lv_event_get_layer(e);
+    lv_draw_triangle_dsc_t head;
+    lv_draw_triangle_dsc_init(&head);
+    head.color = lv_color_hex(needle->color);
+    memcpy(head.p, needle->head, sizeof head.p);
+    lv_draw_triangle(layer, &head);
+    /* A one-pixel apex keeps a compact arrowhead's exact end visible when
+     * the rasterizer would otherwise antialias the final point away. */
+    lv_draw_rect_dsc_t apex;
+    lv_draw_rect_dsc_init(&apex);
+    apex.bg_color = head.color;
+    apex.bg_opa = LV_OPA_COVER;
+    lv_area_t tip = { head.p[0].x, head.p[0].y, head.p[0].x, head.p[0].y };
+    lv_draw_rect(layer, &apex, &tip);
+}
+
+static lv_obj_t *rotor_needle_widget(rotor_needle_t *needle, lv_event_cb_t draw)
+{
+    lv_obj_t *obj = lv_obj_create(s_rotor_root);
+    lv_obj_remove_style_all(obj);
+    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(obj, LV_OBJ_FLAG_EVENT_BUBBLE | LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_event_cb(obj, draw, LV_EVENT_DRAW_MAIN, needle);
+    return obj;
+}
+
+static void rotor_needle_create(rotor_needle_t *needle, uint32_t color)
+{
+    *needle = (rotor_needle_t){ .color = color, .shaft_width = 3 };
+    needle->obj = rotor_needle_widget(needle, rotor_needle_draw_cb);
+}
+
+static void rotor_needle_invalidate(rotor_needle_t *needle)
+{
+    lv_obj_invalidate(needle->obj);
+    lv_obj_invalidate(needle->head_obj);
+}
+
+static void rotor_needle_place(rotor_needle_t *needle)
+{
+    /* Include every triangle vertex, the common pivot, stroke and AA margin
+     * in the widget bounds. LVGL can invalidate both old and new areas. */
+    lv_area_t head = rotor_head_bounds(needle);
+    lv_area_t a = head;
+    a.x1 = LV_MIN(a.x1, 180) - 3;
+    a.y1 = LV_MIN(a.y1, 180) - 3;
+    a.x2 = LV_MAX(a.x2, 180) + 3;
+    a.y2 = LV_MAX(a.y2, 180) + 3;
+    lv_obj_set_pos(needle->obj, a.x1, a.y1);
+    lv_obj_set_size(needle->obj, lv_area_get_width(&a), lv_area_get_height(&a));
+    lv_obj_remove_flag(needle->obj, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_pos(needle->head_obj, head.x1 - 1, head.y1 - 1);
+    lv_obj_set_size(needle->head_obj, lv_area_get_width(&head) + 2, lv_area_get_height(&head) + 2);
+    lv_obj_remove_flag(needle->head_obj, LV_OBJ_FLAG_HIDDEN);
+    rotor_needle_invalidate(needle);
+}
+
+static void rotor_needle_update(rotor_needle_t *needle, uint16_t tenths, bool actual)
+{
+    const float a = tenths * 0.001745329252f;
+    const float sine = sinf(a), cosine = cosf(a);
+    int radius = actual ? 160 : 153, length = actual ? 22 : 20, width = actual ? 8 : 7;
+    rotor_needle_invalidate(needle);
+    if (!rotor_head_select(needle, sine, cosine, radius, length, width, false) &&
+        !rotor_head_select(needle, sine, cosine, radius, length, width, true))
+        rotor_head_points(needle, sine, cosine, radius, length, width, false);
+    needle->shaft_width = 3;
+    rotor_needle_place(needle);
+}
+
+static lv_obj_t *rotor_label(const char *text, int x, int y, int size, uint32_t color)
+{
+    lv_obj_t *o = lv_label_create(s_rotor_root);
+    /* Readouts and compass markings are display-only. */
+    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+    lv_label_set_text(o, text);
+    lv_obj_set_style_text_font(o, size >= 28 ? &lv_font_montserrat_28 :
+                               size >= 20 ? &lv_font_montserrat_20 : &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(o, lv_color_hex(color), 0);
+    lv_obj_align(o, LV_ALIGN_CENTER, x - 180, y - 180);
+    rotor_avoid(o, false);
+    return o;
+}
+
+/* The editor's coordinates are top-left positions, with fixed text widths.
+ * Preserve the live strings and the firmware's Montserrat font sizes. */
+static lv_obj_t *rotor_layout_label(const char *text, int x, int y, int width, int height,
+                                    int size, uint32_t color, lv_text_align_t align)
+{
+    lv_obj_t *o = rotor_label(text, 180, 180, size, color);
+    lv_obj_set_align(o, LV_ALIGN_TOP_LEFT);
+    lv_obj_set_pos(o, x, y);
+    lv_obj_set_size(o, width, height);
+    lv_obj_set_style_text_align(o, align, 0);
+    return o;
+}
+
+static void rotor_face_build(void)
+{
+    rotor_config_defaults(&s_rotor_cfg);
+    s_rotor_rendered = false;
+    s_rotor_obstacle_count = 0;
+    s_rotor_root = lv_obj_create(s_scr);
+    /* A touch starting on the background stays there through a swipe. */
+    lv_obj_add_flag(s_rotor_root, LV_OBJ_FLAG_PRESS_LOCK | LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(s_rotor_root, LV_OBJ_FLAG_EVENT_BUBBLE | LV_OBJ_FLAG_GESTURE_BUBBLE);
+    lv_obj_add_event_cb(s_rotor_root, rotor_face_pressed, LV_EVENT_PRESSED, NULL);
+    lv_obj_remove_style_all(s_rotor_root);
+    lv_obj_set_size(s_rotor_root, 360, 360);
+    lv_obj_set_pos(s_rotor_root, 0, 0);
+    lv_obj_set_style_bg_color(s_rotor_root, lv_color_hex(0x0B1424), 0);
+    lv_obj_set_style_bg_opa(s_rotor_root, LV_OPA_COVER, 0);
+    lv_obj_remove_flag(s_rotor_root, LV_OBJ_FLAG_SCROLLABLE);
+    for (int i = 0; i < 36; ++i) {
+        lv_obj_t *arc = lv_arc_create(s_rotor_root);
+        lv_obj_add_flag(arc, LV_OBJ_FLAG_EVENT_BUBBLE);
+        lv_obj_set_size(arc, 344, 344); lv_obj_center(arc);
+        lv_arc_set_rotation(arc, 270); lv_arc_set_bg_angles(arc, i * 10 + 1, i * 10 + 8);
+        lv_obj_remove_style(arc, NULL, LV_PART_KNOB); lv_obj_remove_flag(arc, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_style_arc_width(arc, 4, LV_PART_MAIN);
+        lv_obj_set_style_arc_opa(arc, LV_OPA_40, LV_PART_MAIN);
+        lv_obj_set_style_arc_color(arc, lv_color_hex(0x78879A), LV_PART_MAIN);
+        lv_obj_set_style_arc_opa(arc, LV_OPA_TRANSP, LV_PART_INDICATOR);
+        s_rotor_ring[i] = arc;
+    }
+    for (int i = 0; i < 72; ++i) {
+        s_rotor_ticks[i] = lv_line_create(s_rotor_root);
+        lv_obj_add_flag(s_rotor_ticks[i], LV_OBJ_FLAG_EVENT_BUBBLE);
+        lv_obj_remove_flag(s_rotor_ticks[i], LV_OBJ_FLAG_CLICKABLE);
+        rotor_line(s_rotor_ticks[i], i * 5, i % 6 ? 157 : 150, 166,
+                   i % 6 ? 0x8293A8 : 0xD4DEEA, i % 6 ? 1 : 2);
+    }
+    (void)rotor_label("N",180,38,20,0xFFFFFF); (void)rotor_label("E",316,180,20,0xFFFFFF);
+    (void)rotor_label("S",180,269,20,0xFFFFFF); (void)rotor_label("W",44,180,20,0xFFFFFF);
+    static const char *degree_text[] = {"30°","60°","120°","150°","210°","240°","300°","330°"};
+    static const int degree_x[] = {248,298,298,228,132,62,62,112};
+    static const int degree_y[] = {55,105,241,256,256,241,105,55};
+    for (unsigned i=0;i<8;i++) (void)rotor_label(degree_text[i],degree_x[i],degree_y[i],14,0x9EADBF);
+    /* ORDER #012.1: layout properties transcribed from screens/rotor.xml. */
+    s_rotor_readout[0] = rotor_layout_label("---",73,115,70,LV_SIZE_CONTENT,28,0xFFFFFF,LV_TEXT_ALIGN_CENTER);
+    s_rotor_readout[1] = rotor_layout_label("000°",219,117,70,LV_SIZE_CONTENT,28,0xFFB000,LV_TEXT_ALIGN_CENTER);
+    s_rotor_readout[2] = rotor_layout_label("NO LINK",153,77,60,16,14,0xB5C4D8,LV_TEXT_ALIGN_LEFT);
+    s_rotor_readout[3] = rotor_layout_label("--° REMAINING",81,145,200,LV_SIZE_CONTENT,14,0xE5EDF6,LV_TEXT_ALIGN_CENTER);
+    lv_obj_t *circle = lv_obj_create(s_rotor_root); lv_obj_add_flag(circle, LV_OBJ_FLAG_EVENT_BUBBLE); lv_obj_remove_style_all(circle);
+    lv_obj_set_size(circle, 238, 238); lv_obj_center(circle); lv_obj_set_style_radius(circle, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_border_width(circle, 1, 0); lv_obj_set_style_border_color(circle, lv_color_hex(0x34445B), 0);
+    lv_obj_set_style_bg_opa(circle, LV_OPA_TRANSP, 0); lv_obj_remove_flag(circle, LV_OBJ_FLAG_CLICKABLE);
+    rotor_needle_create(&s_rotor_actual, 0xFFFFFF);
+    rotor_needle_create(&s_rotor_target, 0xFFB84D);
+    /* Keep compass glyphs legible even when a thin shaft crosses them.
+     * The filled heads use their measured label bounds as exclusions. */
+    for (unsigned i = 0; i < 12; ++i) lv_obj_move_foreground(s_rotor_obstacles[i].obj);
+    for (unsigned i = 0; i < 4; ++i) lv_obj_move_foreground(s_rotor_readout[i]);
+    /* Preserve the common needle pivot at the center of the dial. */
+    lv_obj_t *pivot=lv_obj_create(s_rotor_root); lv_obj_remove_style_all(pivot); lv_obj_set_size(pivot,12,12);
+    lv_obj_center(pivot); lv_obj_set_style_radius(pivot,LV_RADIUS_CIRCLE,0);
+    lv_obj_set_style_bg_color(pivot,lv_color_hex(0xFFFFFF),0); lv_obj_set_style_bg_opa(pivot,LV_OPA_COVER,0);
+    lv_obj_remove_flag(pivot, LV_OBJ_FLAG_CLICKABLE);
+    /* Static geometry and styles from the operator's LVGL Pro XML.
+     * The existing event callbacks remain registered on these objects. */
+    const struct {
+        const char *name;
+        int x, y, width, height, radius, border_width, shadow_width;
+        uint32_t background, border, text;
+        int label_x, label_y;
+    } buttons[] = {
+        {"GO",     124,200,111,40,18,6,6,0x35B35A,0x35B35A,0xFFFFFF, 0,0},
+        {"STOP",    72,275,60,30,18,2,0,0x000000,0xF05252,0xFFFFFF,-1,0},
+        {"PARK",   233,274,60,30,18,2,0,0x40331C,0xFFB000,0xFFD16B, 2,1},
+        {"CONFIG", 122,307,120,30,12,1,0,0x142237,0x526680,0xB5C4D8, 0,0},
+    };
+    const ui_rotor_action_t actions[] = {UI_ROTOR_GO, UI_ROTOR_STOP, UI_ROTOR_PARK};
+    for (int i=0;i<4;i++) {
+        lv_obj_t *b=lv_button_create(s_rotor_root);
+        s_rotor_buttons[i] = b;
+        lv_obj_set_size(b, buttons[i].width, buttons[i].height);
+        lv_obj_set_pos(b, buttons[i].x, buttons[i].y);
+        lv_obj_add_flag(b, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_PRESS_LOCK | LV_OBJ_FLAG_ADV_HITTEST);
+        lv_obj_remove_flag(b, LV_OBJ_FLAG_EVENT_BUBBLE | LV_OBJ_FLAG_GESTURE_BUBBLE);
+        lv_obj_add_event_cb(b, rotor_control_hit_test, LV_EVENT_HIT_TEST, NULL);
+        if (i == 3) {
+            lv_obj_set_ext_click_area(b, 7);
+            lv_obj_add_event_cb(b, rotor_config_button_cb, LV_EVENT_PRESSED, NULL);
+            lv_obj_add_event_cb(b, rotor_config_button_cb, LV_EVENT_CLICKED, NULL);
+        } else {
+            lv_obj_set_ext_click_area(b, 4);
+            void *action = (void *)(intptr_t)actions[i];
+            lv_obj_add_event_cb(b, rotor_command_cb, LV_EVENT_PRESSED, action);
+            lv_obj_add_event_cb(b, rotor_command_cb, LV_EVENT_PRESSING, action);
+            lv_obj_add_event_cb(b, rotor_command_cb, LV_EVENT_CLICKED, action);
+            lv_obj_add_event_cb(b, rotor_command_cb, LV_EVENT_PRESS_LOST, action);
+            lv_obj_add_event_cb(b, rotor_command_cb, LV_EVENT_GESTURE, action);
+            lv_obj_add_event_cb(b, rotor_command_cb, LV_EVENT_INDEV_RESET, action);
+        }
+        lv_obj_set_style_bg_color(b,lv_color_hex(buttons[i].background),0);
+        lv_obj_set_style_radius(b,buttons[i].radius,0);
+        lv_obj_set_style_border_color(b,lv_color_hex(buttons[i].border),0);
+        lv_obj_set_style_border_width(b,buttons[i].border_width,0);
+        lv_obj_set_style_shadow_width(b,buttons[i].shadow_width,0);
+        rotor_avoid(b, true);
+        lv_obj_t *l=lv_label_create(b);
+        lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
+        lv_label_set_text(l,buttons[i].name);
+        lv_obj_set_style_text_color(l,lv_color_hex(buttons[i].text),0);
+        lv_obj_align(l,LV_ALIGN_CENTER,buttons[i].label_x,buttons[i].label_y);
+    }
+    /* Heads occupy free space outside all control faces. Draw them above
+     * the theme's control shadows so a valid corner tip is never obscured
+     * by that shadow. Shafts remain below the controls. Both widgets are
+     * non-clickable, including in the CONFIG button's extended hit area. */
+    s_rotor_actual.head_obj = rotor_needle_widget(&s_rotor_actual, rotor_needle_head_cb);
+    s_rotor_target.head_obj = rotor_needle_widget(&s_rotor_target, rotor_needle_head_cb);
+    /* Centered beneath the connection status and above the needles, with a
+     * face-colored background so a north needle cannot cross the glyphs. */
+    lv_obj_t *version = rotor_layout_label(s_rotor_firmware_version,140,97,80,LV_SIZE_CONTENT,14,0x8296AC,LV_TEXT_ALIGN_CENTER);
+    lv_obj_remove_flag(version, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_EVENT_BUBBLE);
+    lv_obj_set_style_bg_color(version, lv_color_hex(0x0B1424), 0);
+    lv_obj_set_style_bg_opa(version, LV_OPA_COVER, 0);
+    /* The XML connection LED follows the existing live/Demo/No Link state. */
+    s_rotor_link_led = lv_obj_create(s_rotor_root);
+    lv_obj_remove_style_all(s_rotor_link_led);
+    lv_obj_set_size(s_rotor_link_led,8,8);
+    lv_obj_set_pos(s_rotor_link_led,141,92);
+    lv_obj_set_style_radius(s_rotor_link_led,4,0);
+    lv_obj_set_style_bg_opa(s_rotor_link_led,LV_OPA_COVER,0);
+    lv_obj_set_style_bg_color(s_rotor_link_led,lv_color_hex(0x35B35A),0);
+    lv_obj_remove_flag(s_rotor_link_led,LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    rotor_avoid(s_rotor_link_led, false);
+}
+
+static void rotor_face_draw(void)
+{
+    char b[24];
+    const bool fresh=s_rotor_valid && !s_rotor_stale;
+    const uint16_t target=(uint16_t)atomic_load(&s_rotor_target_deg);
+    const uint16_t actual = fresh ? s_rotor_actual_tenths : 0;
+    const bool demo = s_rotor_cfg.demo != 0;
+    /* Reapplying LVGL line points and arc styles invalidates their bounding
+     * areas. Needless full dial redraws every 15ms can delay touch polling
+     * and monopolize the LVGL lock on the real panel. */
+    if (s_rotor_rendered && target == s_rotor_render_target && actual == s_rotor_render_actual &&
+        fresh == s_rotor_render_fresh && s_rotor_link == s_rotor_render_link && demo == s_rotor_render_demo) return;
+    s_rotor_rendered = true;
+    s_rotor_render_target = target; s_rotor_render_actual = actual;
+    s_rotor_render_fresh = fresh; s_rotor_render_link = s_rotor_link; s_rotor_render_demo = demo;
+    snprintf(b,sizeof b,"%03u°",target); set_text(s_rotor_readout[1],b);
+    set_text(s_rotor_readout[2],s_rotor_cfg.demo?"DEMO":s_rotor_link?"LINK OK":"NO LINK");
+    const lv_color_t indicator = demo ? lv_color_hex(0xFFB84D) : s_rotor_link ? lv_color_hex(0x35B35A) : C_DANGER;
+    set_text_color(s_rotor_readout[2], !demo && s_rotor_link ? lv_color_hex(0xB5C4D8) : indicator);
+    lv_obj_set_style_bg_color(s_rotor_link_led,indicator,0);
+    if (fresh) {
+        const int delta=rotor_geo_delta_tenths(s_rotor_actual_tenths,target%360*10);
+        snprintf(b,sizeof b,"%03u°",s_rotor_actual_tenths/10); set_text(s_rotor_readout[0],b);
+        snprintf(b,sizeof b,"%d° REMAINING",abs(delta)/10); set_text(s_rotor_readout[3],b);
+        for(int i=0;i<36;i++) {
+            const int heading=(i*100+50)%3600;
+            const int offset=rotor_geo_delta_tenths(s_rotor_actual_tenths,heading);
+            const bool within=delta>=0 ? (offset>=0 && offset<=delta) : (offset<=0 && offset>=delta);
+            lv_obj_set_style_arc_color(s_rotor_ring[i],
+                abs(delta)<=ROTOR_TOLERANCE_TENTHS?lv_color_hex(0x4DD87A):
+                within?lv_color_hex(0x4DA6FF):lv_color_hex(0x78879A),LV_PART_MAIN);
+        }
+    } else {
+        set_text(s_rotor_readout[0],"---");
+        set_text(s_rotor_readout[3],"--° REMAINING");
+        lv_obj_add_flag(s_rotor_actual.obj,LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(s_rotor_actual.head_obj,LV_OBJ_FLAG_HIDDEN);
+        for(int i=0;i<36;i++) lv_obj_set_style_arc_color(s_rotor_ring[i],lv_color_hex(0x78879A),LV_PART_MAIN);
+    }
+    rotor_obstacles_update();
+    if (fresh) rotor_needle_update(&s_rotor_actual, actual, true);
+    const uint16_t target_tenths = (target % 360) * 10;
+    rotor_needle_update(&s_rotor_target, target_tenths, false);
+    if (fresh && abs(rotor_geo_delta_tenths(actual, target_tenths)) <= 20) {
+        /* Coincident and near-coincident bearings retain both colors even
+         * across north. The smaller amber head is still on its own bearing. */
+        const float a = target_tenths * 0.001745329252f;
+        const int tip = LV_MAX(120, s_rotor_actual.radius - LV_MAX(1, s_rotor_actual.length / 4));
+        rotor_needle_t nested = s_rotor_target;
+        rotor_head_points(&nested, sinf(a), cosf(a), tip,
+                          LV_MAX(3, s_rotor_actual.length / 2), LV_MAX(1, s_rotor_actual.half_width / 2),
+                          s_rotor_actual.flat_base);
+        if (rotor_head_fits(&nested, false) || (actual == target_tenths && rotor_head_fits(&nested, true))) {
+            rotor_needle_invalidate(&s_rotor_target);
+            s_rotor_target = nested;
+            s_rotor_actual.shaft_width = 5;
+            lv_obj_invalidate(s_rotor_actual.obj);
+            rotor_needle_place(&s_rotor_target);
+        }
+    }
+}
+
+static void rotor_face_tick(void)
+{
+    const int rd=atomic_exchange(&s_rotor_detents,0);
+    if(rd && !rotor_menu_active()) {
+        int64_t change = (int64_t)rd * s_rotor_cfg.encoder_step;
+        if (change > 450) change = 450; else if (change < -450) change = -450;
+        unsigned before = atomic_load(&s_rotor_target_deg);
+        while (!atomic_compare_exchange_weak(&s_rotor_target_deg, &before,
+                   rotor_target_detents((uint16_t)before, (int32_t)change))) {}
+    }
+    if (!rotor_menu_active()) rotor_face_draw();
+}
+
+void ui_rotor_set_status(bool link_ok,bool valid,uint16_t geo,bool stale)
+{
+    if (!lvgl_port_lock(20)) return;
+    s_rotor_link=link_ok; s_rotor_valid=valid; s_rotor_actual_tenths=geo; s_rotor_stale=stale;
+    lvgl_port_unlock();
+}
+void ui_rotor_turn(int32_t detents) { if(detents) atomic_fetch_add(&s_rotor_detents,detents); }
+bool ui_rotor_take_action(ui_rotor_action_t *action,uint16_t *target)
+{
+    unsigned request = atomic_exchange(&s_rotor_action, UI_ROTOR_NONE);
+    if (!request) return false;
+    if (action) *action = (ui_rotor_action_t)(request & 0xFFFF);
+    if (target) *target = (uint16_t)(request >> 16);
+    return true;
+}
+
+void ui_rotor_favorites_sync(const rotor_favorites_t *favorites, uint32_t revision)
+{
+    if (!lvgl_port_lock(20)) return;
+    rotor_menu_favorites_sync(favorites, revision);
+    lvgl_port_unlock();
+}
+
+void ui_rotor_config_sync(const rotor_config_t *cfg, uint32_t gen, const char *ip, const char *diagnostics)
+{
+    if (!s_scr || !lvgl_port_lock(20)) return;
+    bool first = !s_rotor_cfg_gen;
+    bool brightness = first || s_rotor_cfg.brightness != cfg->brightness;
+    bool rotation = first || s_rotor_cfg.rotation != cfg->rotation;
+    bool saver = first || s_rotor_cfg.saver != cfg->saver || s_rotor_cfg.idle_minutes != cfg->idle_minutes;
+    if (first || s_rotor_cfg.ring != cfg->ring || s_rotor_cfg.opacity != cfg->opacity) {
+        for (int i = 0; i < 36; ++i) {
+            if (cfg->ring) lv_obj_remove_flag(s_rotor_ring[i], LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_add_flag(s_rotor_ring[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_style_arc_opa(s_rotor_ring[i], (lv_opa_t)((cfg->opacity * 255) / 100), LV_PART_MAIN);
+        }
+    }
+    if (gen != s_rotor_cfg_gen) {
+        atomic_store(&s_rotor_action, UI_ROTOR_NONE);
+        atomic_store(&s_rotor_detents, 0);
+        s_rotor_link = s_rotor_valid = false;
+    }
+    s_rotor_cfg = *cfg; s_rotor_cfg_gen = gen;
+    rotor_menu_sync(cfg, gen, ip, diagnostics);
+    lvgl_port_unlock();
+    if (brightness) ui_set_brightness(cfg->brightness);
+    if (rotation) ui_set_turned(cfg->rotation == 180);
+    if (saver) {
+        net_screen_t screen = { .saver = cfg->saver == 1 ? NET_SAVER_CLOCK : cfg->saver == 2 ? NET_SAVER_DIGITAL : NET_SAVER_NONE,
+                                .after = cfg->saver ? cfg->idle_minutes : 0, .dim = 0, .dark = 0 };
+        ui_screen_set(&screen);
+    }
+}
+
+bool ui_rotor_config_take(rotor_menu_request_t *out)
+{
+    if (!lvgl_port_lock(20)) return false;
+    bool result = rotor_menu_take(out);
+    lvgl_port_unlock(); return result;
+}
+void ui_rotor_config_result(const char *text)
+{
+    if (!lvgl_port_lock(20)) return;
+    rotor_menu_result(text);
+    lvgl_port_unlock();
+}
+#endif
 
 /* The addresses on screen: the card, or the warning panel in its place. */
 static bool addresses_up(void)
@@ -7266,6 +7992,10 @@ __attribute__((unused)) static bool gear_at(lv_point_t p)
 static void tap(lv_point_t p, uint32_t held)
 {
     (void)held;
+#if ROTOR_FACE
+    /* Only the dedicated command buttons accept dial touches. */
+    return;
+#endif
 #if HAS_LOCK
     /* LOCK, or UNLOCK: the pill over the S-meter -- not in its first
      * moments, while the finger that brought it up may still flicker. */
@@ -7985,10 +8715,10 @@ static void touch_cb(lv_event_t *e)
     /* ...but where the page says the lock leaves the PTT (GitHub #9), a press
      * on the slab is a press on the slab, as unlocked: it keys and unkeys,
      * and opens no antennas (below). */
-    const bool slab_free = !RX_FACE && !PHONE_FACE && p.y >= PTT_TOP && net_prov_lock_ptt();
+    const bool slab_free = !ROTOR_FACE && !RX_FACE && !PHONE_FACE && p.y >= PTT_TOP && net_prov_lock_ptt();
     if (s_knob_locked && !slab_free) {
         s_slab_wait = 0;
-        if (!RX_FACE && !PHONE_FACE && p.y >= PTT_TOP && s_last.keyed) {
+        if (!ROTOR_FACE && !RX_FACE && !PHONE_FACE && p.y >= PTT_TOP && s_last.keyed) {
             if (lv_tick_elaps(s_released_at) >= PTT_REARM_MS) s_ptt_tap = true;
             return;
         }
@@ -8058,7 +8788,7 @@ static void touch_cb(lv_event_t *e)
     /* PTT keeps acting on the press: the whole slab, with a link, and not
      * while an editor is open, when a tap there accepts the edit. With no
      * link the slab would arm a transmitter we cannot reach. */
-    if (!RX_FACE && !GEAR_FACE && p.y >= PTT_TOP && s_edit == ED_NONE && s_last.link_ok) {
+    if (!ROTOR_FACE && !RX_FACE && !GEAR_FACE && p.y >= PTT_TOP && s_edit == ED_NONE && s_last.link_ok) {
 #if TC_FACE
         /* TailChaser keys nothing: held, the slab brings the repeater's
          * blocks (pressing_cb); a tap there is nothing. */
@@ -8370,6 +9100,11 @@ static void build(void)
      * off no matter how it was aligned. */
     lv_obj_set_style_pad_all(s_scr, 0, 0);
     lv_obj_set_style_border_width(s_scr, 0, 0);
+
+#if ROTOR_FACE
+    rotor_face_build();
+    return;
+#endif
 
     /* TX hairline: a complete ring, which peripheral vision catches instantly
      * and which shares no geometry with anything shown in receive. */
@@ -9244,6 +9979,9 @@ static void touch_read(lv_indev_t *indev, lv_indev_data_t *data)
     esp_lcd_touch_handle_t tp = hal_touch_handle();
     esp_lcd_touch_point_data_t pt[CONFIG_ESP_LCD_TOUCH_MAX_POINTS];
     uint8_t n = 0;
+#if ROTOR_FACE
+    lv_indev_state_t prior = state;
+#endif
     if (tp && esp_lcd_touch_read_data(tp) == ESP_OK &&
         esp_lcd_touch_get_data(tp, pt, &n, CONFIG_ESP_LCD_TOUCH_MAX_POINTS) == ESP_OK) {
         failed = 0;
@@ -9258,6 +9996,10 @@ static void touch_read(lv_indev_t *indev, lv_indev_data_t *data)
         failed = 3;
         state  = LV_INDEV_STATE_RELEASED;
     }
+#if ROTOR_FACE
+    if (state == LV_INDEV_STATE_PRESSED && prior != state) s_rotor_raw_press = at;
+    if (state == LV_INDEV_STATE_RELEASED && prior != state) s_rotor_raw_release = at;
+#endif
     /* A finger on a screensaver or a dark screen brings the dial back and
      * does nothing else, until it lifts: under the rain a tap could have
      * keyed the transmitter through a PTT slab nobody could see. */
@@ -10035,6 +10777,11 @@ void ui_update(const ui_state_t *st)
     if (!st || !s_scr) return;
     if (!lvgl_port_lock(20)) return;      /* never block the caller */
     s_last = *st;                         /* editors open on the live value */
+#if ROTOR_FACE
+    rotor_face_draw();
+    lvgl_port_unlock();
+    return;
+#endif
     /* Held to transmit, and the link gone (or the radio a receiver now): the
      * over ends here. Back, the link keys nothing until a new press. */
     if ((!st->link_ok || st->rx_only) && (s_hold_arm || s_hold_down || s_hold_up))
@@ -11192,6 +11939,9 @@ void ui_screen_set(const net_screen_t *c)
 void ui_dim_tick(bool transmitting)
 {
     if (!s_scr) return;
+#if ROTOR_FACE
+    if (atomic_load(&s_rotor_requested) || rotor_menu_active()) { ui_note_activity(); return; }
+#endif
     if (transmitting) { ui_note_activity(); return; }
 
     const net_screen_t c = s_scr_cfg;
