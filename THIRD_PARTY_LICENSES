@@ -20,7 +20,7 @@ in `dependencies.rotorknob.lock`.
 | Hack 3.003 (Source Foundry), `font_hack_46.c`, `font_hack_96.c` | MIT / Bitstream Vera License; `components/ui/fonts/Hack-LICENSE.md` |
 | Noto Sans CJK JP 2.004 (Adobe), `font_matrix_18.c` | SIL OFL 1.1; `components/ui/fonts/NotoSansCJK-LICENSE.txt` |
 | tzdata, embedded `components/webcfg/www/tz.txt` | public domain |
-| RF.Guru boot logo, generated from the RF.Guru logo source | © RF.Guru, used as product branding with project-owner permission; retain the notice in `components/ui/rfguru_logo.c` |
+| DK1AJ boot logo, `components/ui/assets/dk1aj_2_inverted.png` | Original operator-provided transparent image (ORDER #024). The previous ORDER #023 source is preserved as `components/ui/assets/dk1aj_2_inverted-v0.1.13.png`. |
 
 ## Historical upstream attribution
 
@@ -31,6 +31,7 @@ and licence history remain available in the verified backup and Git history.
 
 | Component | Licence |
 |---|---|
+| RF.Guru boot logo, source https://rfguru.app/rfguru-logo.png (through v0.1.12) | © RF.Guru, used as product branding with project-owner permission. Original generated source retained in Git history. See `NOTICE`. |
 | ESP-IDF (Espressif) | Apache-2.0 |
 | RotorControl (stefan-wr/esp-rotor-control, adapted compass logic, CSS palette, panel and SVG instrument styling, rev. 5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44) | Apache-2.0 |
 | LVGL | MIT |

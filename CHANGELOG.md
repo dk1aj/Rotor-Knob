@@ -1,5 +1,27 @@
 # Rotor-Knob Changelog
 
+## 2026-12-22 — ORDER #025.1, v0.1.15 installation and release documentation
+
+- The operator confirmed installation of v0.1.15 and authorized GitHub release publication. Recorded the operator confirmation separately from the original signed-package build manifest and prior offline verification. Device CPU and actual heap remain NOT MEASURED.
+- Updated the active README with current native 360 × 360 DK1AJ boot, rotor operating and CONFIG previews, the 800 × 480 production web dashboard with simulated telemetry, and an actual Windows Flasher GUI capture using the verified v0.1.15 package and offline simulator. The original source, accepted packages, signing reference and third-party credits are retained.
+
+## 2026-12-22 — ORDER #025, v0.1.15 full-size DK1AJ boot logo
+
+- Enlarged the original circular transparent artwork to fill the existing ring. The visible 312 × 316 contour is centered at (180,180), with a narrow gap to the ring. Removed both separate text labels as approved by the operator. Preserved original logo and ring animation timing and screen transition. The 322 × 322 generated image excludes unused transparent padding and saves 168,948 bytes compared with the full scaled canvas.
+- Passed 66 native splash checks, including maximum zoom, both rotations and repeated cleanup. The native LVGL peak decreased by 712 bytes compared with v0.1.14. ESP-IDF 5.5.5 signed build passed. Only logo, splash and app descriptor objects differ. Relevant UDP/NVS, HTTP/browser, linked-resource and Flasher regressions passed. The signed `dist/Rotor-Knob-v0.1.15/` package awaits visual acceptance. See `docs/rotor/order025-logo.md`.
+
+## 2026-12-22 — ORDER #024, v0.1.14 transparent circular DK1AJ boot logo
+
+- Operator accepted firmware v0.1.13. Verified and preserved its source/build snapshot, all earlier release/recovery files and original opaque logo source.
+- Replaced the active artwork with the complete original transparent circular DK1AJ image. Converted to 216 × 216 RGB565A8 while preserving alpha, proportions and existing splash geometry, animation, timing and screen transition. All 54 native splash checks passed, including normal/inverted preview and repeated cleanup. The host LVGL pool measurements are unchanged.
+- Verified the signed ESP-IDF 5.5.5 v0.1.14 build. Only the logo and app descriptor object files changed, with 1,879 other objects byte-identical. Relevant UDP/NVS, HTTP/browser, linked-resource and Flasher regressions passed. Local signed package `dist/Rotor-Knob-v0.1.14/` awaits visual acceptance. See `docs/rotor/order024-logo.md`.
+
+## 2026-12-22 — ORDER #023, v0.1.13 DK1AJ branding
+
+- Preserved the operator-provided 1024 × 1024 source PNG and generated the centered 216 × 216 RGB565 DK1AJ image. Updated the boot palette and visible product names, retaining original animation, timing, transition, cleanup and hardware protections. All third-party credits and historical RF.Guru notices remain available.
+- Native normal and inverted splash, full-pixel conversion, update interruption and repeat cleanup passed 48 checks. The host LVGL peak and after-transition pool usage match the previous splash. Compiled and signed v0.1.13 with the pinned ESP-IDF 5.5.5 environment. The accepted v0.1.12 package remains available. See `docs/rotor/order023-branding.md`.
+- All 8,593 rotor and 11,665 clockface checks, ten component tests, six UDP tests, NVS/UDP and web regressions, 200 native CONFIG stress cycles, and 36 Flasher tests plus source and portable EXE simulation passed. Prepared `dist/Rotor-Knob-v0.1.13/` with the original layout binaries and verified all 167 baseline files. The new package awaits operator acceptance.
+
 ## 2026-12-22 — ORDER #022, Rotor-Knob project cleanup
 
 - Verified a complete dated project backup and local/remote all-refs Git bundles before removing unused upstream components, variants, assets, test suites and old build outputs. Retained all linked Rotor-Knob code and shared dependencies, release and recovery packages, and third-party credits.

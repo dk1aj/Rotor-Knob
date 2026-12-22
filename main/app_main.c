@@ -4567,7 +4567,7 @@ static size_t report_head(char *out, size_t cap)
     char fw[40];
     firmware_line(fw, sizeof fw);
     const esp_app_desc_t *app = esp_app_get_description();
-    n = addf(out, cap, n, "VFO-Knob %s (vfo-knob-%s %s, built %s %s, ESP-IDF %s)\n", fw, ota_radio(),
+    n = addf(out, cap, n, "Rotor-Knob %s (vfo-knob-%s %s, built %s %s, ESP-IDF %s)\n", fw, ota_radio(),
              app->version, app->date, app->time, app->idf_ver);
 
     const int64_t up = esp_timer_get_time() / 1000000;
@@ -4673,7 +4673,7 @@ void app_main(void)
 
     esp_chip_info_t chip;
     esp_chip_info(&chip);
-    ESP_LOGI(TAG, "VFO-Knob | ESP32-S3 rev%d.%d, %d core(s), reset=%d",
+    ESP_LOGI(TAG, "Rotor-Knob | ESP32-S3 rev%d.%d, %d core(s), reset=%d",
              chip.revision / 100, chip.revision % 100, chip.cores,
              (int)esp_reset_reason());
     report_stored_crash();

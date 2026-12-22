@@ -160,7 +160,7 @@ static void dial_shack(lv_layer_t *l, const struct tm *lt, bool have, const char
     /* The mark, where there is one, in the name's place: inside the 24-hour
      * ring there is room for one line there and nowhere else. */
     if (mark[0]) text_at(l, mark, &lv_font_montserrat_14, 0xFFB000, C, C - 48);
-    else         text_at(l, "VFO KNOB", &lv_font_montserrat_14, 0x8A9BB5, C, C - 48);
+    else         text_at(l, "Rotor-Knob", &lv_font_montserrat_14, 0x8A9BB5, C, C - 48);
     if (have) {
         char d[24];
         snprintf(d, sizeof d, "%s %d %s", WDAY[lt->tm_wday], lt->tm_mday, MONTH[lt->tm_mon]);
@@ -227,7 +227,7 @@ static void dial_diver(lv_layer_t *l, const struct tm *lt, bool have)
             text_at(l, d, &lv_font_montserrat_14, 0x101214, C + 112, C);
         }
     }
-    text_at(l, "VFO KNOB", &lv_font_montserrat_14, 0xE8ECF0, C, C - 62);
+    text_at(l, "Rotor-Knob", &lv_font_montserrat_14, 0xE8ECF0, C, C - 62);
     text_at(l, "AUTOMATIC", &lv_font_montserrat_14, 0xFF5A36, C, C + 56);
 }
 

@@ -258,3 +258,29 @@ Status: DONE. Operator acceptance of the corrected CONFIG baseline was recorded 
 - DONE: Analyze CMake, Kconfig, SDK lock, compiler depfiles and allocated sections in the accepted ELF/map. Remove excluded clients and unlinked components, unused assets and obsolete variant configurations, tests and docs. Preserve the actual linked and shared source, relevant regressions and recovery tooling.
 - DONE: Clean ESP-IDF 5.5.5 signed build, retained regression suites, and exact normalized payload comparison using the accepted archive order. Investigated the ordinary linker layout change. VS Code Source Control and diffs verified. Preserve v0.1.12 version, original package and hardware acceptance.
 - DONE: Reviewed all changed paths, verified recovery inventory and credential exclusion, and published the named cleanup commit `8934d119bac9c04a552f8a4e0fca9c86e418c3b3` on `rotorknob`. Verified remote default branch, main, all other refs and selected documentation/preview blob hashes. Record evidence in the documentation-only follow-up.
+
+## ORDER #023 — DK1AJ branding (v0.1.13)
+
+- DONE: Inspect the original splash call path, rotation, animation, memory ownership, conversion and visible branding. Preserve source PNG and earlier release/recovery hashes.
+- DONE: Generate centered RGB565 artwork, update the splash palette and names, retain the original timing and transitions. Capture native previews and verify the full decoded image, both rotations, update interruption and repeated cleanup.
+- DONE: Retained regression suites passed, signed ESP-IDF 5.5.5 build checked, embedded resources and 167 original files verified, v0.1.13 non-erase package prepared and source/portable Flasher verified with the candidate.
+- DONE: The operator expressly accepted firmware v0.1.13 in ORDER #024. Publication requires separate approval.
+
+## ORDER #024 — transparent circular DK1AJ logo (v0.1.14)
+
+- DONE: Locate the provided PNG, verify the v0.1.13 source/build snapshot, preserve prior release/recovery files and retain the previous logo source.
+- DONE: Convert the complete original RGBA image at the accepted centered 216 × 216 size, preserving alpha, proportions and colors within RGB565 quantization. Preserve the existing splash, animation and timing exactly. Generate normal and inverted native previews and verify transparent pixels, transitions and allocator cleanup.
+- DONE: Verify signed build, exact scope and compatibility, finalize local v0.1.14 package, verify the existing Flasher and document results.
+- DONE: The operator requested the enlarged artwork in ORDER #025 using the signed v0.1.14 build as its baseline. The v0.1.14 package and source are preserved.
+
+## ORDER #025 — full-size DK1AJ boot logo (v0.1.15)
+
+- DONE: Verify and preserve the v0.1.14 source, build and existing packages. Determine the real alpha boundary and inner sweep radius. The operator explicitly approved removal of the two prior text labels.
+- DONE: Fit the complete visible circular artwork using its alpha extent, center it on the sweep, trim only visually transparent padding from the generated RGB565A8 image, and keep the original animation and transition. Capture both native orientations and verify ring pixels at rest and maximum zoom. Verify allocator cleanup.
+- DONE: Signed v0.1.15, ran affected regressions, verified unchanged firmware objects and previous packages, finalized installation package and documentation.
+- DONE: The operator confirmed installation of v0.1.15 and authorized release publication in ORDER #025.1.
+
+## ORDER #025.1 — v0.1.15 GitHub release and README
+
+- DONE: Document operator installation confirmation and publication approval. Capture verified current native boot, operating screen and CONFIG previews, 800 × 480 dashboard and actual Windows Flasher GUI in simulation. Update README and affected records in English.
+- IN_PROGRESS: Review all source and documentation changes, verify the existing signed package and image paths, commit the reviewed source, annotate `v0.1.15`, push `rotorknob` and the new tag, verify the remote rendered README and preserve all previous references.

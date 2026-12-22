@@ -1,4 +1,4 @@
-/* Boot splash: RF.Guru branding, in the palette of rfguru.app.
+/* Boot splash: DK1AJ branding for Rotor-Knob.
  *
  * It runs over the finished main screen rather than instead of it, so the dial
  * is already built and live the instant the splash fades out. It also covers
@@ -12,31 +12,20 @@
 #include "lvgl.h"
 #include "esp_lvgl_port.h"
 
-/* Sampled from the logo and from rfguru.app. */
-#define RFG_GOLD   lv_color_hex(RFG_GOLD_HEX)
-#define RFG_GOLD_D lv_color_hex(0xD59417)
-#define RFG_INK    lv_color_hex(0x0C0E13)
-#define RFG_TEXT   lv_color_hex(0xECC34A)
+/* Neutral charcoal and silver complement the opaque, grayscale logo. */
+#define SPLASH_ACCENT lv_color_hex(0xB8BDC2)
+#define SPLASH_INK    lv_color_hex(0x101112)
+#define SPLASH_TEXT   lv_color_hex(0xEEEEEE)
+#define SPLASH_GLOW   lv_color_hex(0x303132)
 
-/* The backdrop from rfguru.app: a near-black base, a gold glow falling away
- * from the top, and a 48 px grid of 1 px white lines at a few percent.
- *
- * The site's glow is two radial gradients. LVGL has those only with
- * LV_USE_DRAW_SW_COMPLEX_GRADIENTS, which is not compiled in here and is not
- * worth the draw cost for a backdrop, so it is a vertical gradient instead --
- * at this diameter, and at that opacity, the difference is not visible. The
- * top colour is rgba(229,168,35,0.12) composited onto the base by hand.
- *
- * The grid is lifted from the site's 2.5% to 4%: a 1.8" panel at arm's length
- * is not a desktop monitor, and at 2.5% it simply disappeared. */
-#define RFG_GLOW   lv_color_hex(0x262015)
-#define RFG_GRID   48
-#define RFG_GRID_OPA 10
+/* Retain the original vertical gradient and lightweight grid. */
+#define SPLASH_GRID   48
+#define SPLASH_GRID_OPA 10
 
 #define SPLASH_MS 2900
 
 
-extern const lv_image_dsc_t rfguru_logo;
+extern const lv_image_dsc_t dk1aj_logo;
 
 static lv_obj_t *s_splash;
 static lv_obj_t *s_main;
@@ -76,8 +65,7 @@ static void done_cb(lv_timer_t *t)
     /* Hand over with a fade. The main screen is already built and updating
      * behind this, so there is nothing to wait for. */
     /* auto_del: the splash is never shown again, and it is not cheap to keep
-     * -- a decoded 120x120 logo, sixteen grid rectangles, an arc and three
-     * labels, all pinned in RAM for the life of the device. Leaving it
+     * -- the image, grid rectangles and arc. Leaving them
      * allocated cost enough internal heap that RSA-3072 signature
      * verification on the next OTA could not allocate its working memory and
      * rejected a perfectly good image. */
@@ -97,16 +85,15 @@ void ui_splash_start(void)
 {
     s_main   = lv_screen_active();
     s_splash = lv_obj_create(NULL);
-    lv_obj_set_style_bg_color(s_splash, RFG_GLOW, 0);
-    lv_obj_set_style_bg_grad_color(s_splash, RFG_INK, 0);
+    lv_obj_set_style_bg_color(s_splash, SPLASH_GLOW, 0);
+    lv_obj_set_style_bg_grad_color(s_splash, SPLASH_INK, 0);
     lv_obj_set_style_bg_grad_dir(s_splash, LV_GRAD_DIR_VER, 0);
     lv_obj_set_style_bg_opa(s_splash, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(s_splash, 0, 0);
     lv_obj_remove_flag(s_splash, LV_OBJ_FLAG_SCROLLABLE);
 
-    /* The site's grid, drawn rather than tiled -- sixteen thin rectangles is
-     * less machinery than an image, and they are created once. */
-    for (int g = RFG_GRID; g < 360; g += RFG_GRID) {
+    /* Draw the grid with lightweight rectangles. */
+    for (int g = SPLASH_GRID; g < 360; g += SPLASH_GRID) {
         for (int axis = 0; axis < 2; axis++) {
             lv_obj_t *ln = lv_obj_create(s_splash);
             lv_obj_set_size(ln, axis ? 1 : 360, axis ? 360 : 1);
@@ -114,13 +101,12 @@ void ui_splash_start(void)
             lv_obj_set_style_radius(ln, 0, 0);
             lv_obj_set_style_border_width(ln, 0, 0);
             lv_obj_set_style_bg_color(ln, lv_color_white(), 0);
-            lv_obj_set_style_bg_opa(ln, RFG_GRID_OPA, 0);
+            lv_obj_set_style_bg_opa(ln, SPLASH_GRID_OPA, 0);
             lv_obj_remove_flag(ln, LV_OBJ_FLAG_SCROLLABLE);
         }
     }
 
-    /* Sweep: a gold arc that draws itself once around, the same band the
-     * S-meter uses so the splash and the dial feel like one instrument. */
+    /* Preserve the sweep geometry and timing with a neutral silver arc. */
     lv_obj_t *sweep = lv_arc_create(s_splash);
     lv_obj_set_size(sweep, 332, 332);
     lv_obj_center(sweep);
@@ -133,41 +119,24 @@ void ui_splash_start(void)
     lv_obj_set_style_arc_width(sweep, 4, LV_PART_MAIN);
     lv_obj_set_style_arc_color(sweep, lv_color_hex(0x1A1D25), LV_PART_MAIN);
     lv_obj_set_style_arc_width(sweep, 4, LV_PART_INDICATOR);
-    lv_obj_set_style_arc_color(sweep, RFG_GOLD_D, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_color(sweep, SPLASH_ACCENT, LV_PART_INDICATOR);
 
     lv_obj_t *logo = lv_image_create(s_splash);
-    lv_image_set_src(logo, &rfguru_logo);
-    lv_obj_align(logo, LV_ALIGN_CENTER, 0, -44);
+    lv_image_set_src(logo, &dk1aj_logo);
+    lv_obj_center(logo);
     lv_image_set_scale(logo, 200);
     lv_obj_set_style_opa(logo, LV_OPA_TRANSP, 0);
 
-    lv_obj_t *brand = lv_label_create(s_splash);
-    lv_label_set_text(brand, "RF.Guru");
-    lv_obj_set_style_text_font(brand, &lv_font_montserrat_28, 0);
-    lv_obj_set_style_text_color(brand, RFG_TEXT, 0);
-    lv_obj_align(brand, LV_ALIGN_CENTER, 0, 46);
-    lv_obj_set_style_opa(brand, LV_OPA_TRANSP, 0);
-
-    lv_obj_t *prod = lv_label_create(s_splash);
-    lv_label_set_text(prod, "VFO Knob");
-    lv_obj_set_style_text_font(prod, &lv_font_montserrat_20, 0);
-    lv_obj_set_style_text_color(prod, lv_color_hex(0xC8D8E8), 0);
-    lv_obj_align(prod, LV_ALIGN_CENTER, 0, 82);
-    lv_obj_set_style_opa(prod, LV_OPA_TRANSP, 0);
-
-    /* Nothing may be drawn over the mark or the names. */
+    /* Keep the ring visible throughout the enlarged logo's zoom. */
     lv_obj_move_foreground(logo);
-    lv_obj_move_foreground(brand);
-    lv_obj_move_foreground(prod);
+    lv_obj_move_foreground(sweep);
 
     lv_screen_load(s_splash);
 
-    /* Logo settles, then the names, while the sweep completes around them. */
+    /* Logo settles while the sweep completes around it. */
     anim_to(logo,  a_zoom, 200, 256,   60, 520, lv_anim_path_overshoot);
     anim_to(logo,  a_opa,    0, 255,   60, 420, NULL);
     anim_to(sweep, a_arc,    0, 1000, 180, 1500, lv_anim_path_ease_in_out);
-    anim_to(brand, a_opa,    0, 255,  620, 420, NULL);
-    anim_to(prod,  a_opa,    0, 255,  900, 420, NULL);
 
     lv_timer_create(done_cb, SPLASH_MS, NULL);
 }
@@ -197,8 +166,8 @@ void ui_updating_show(void)
     if (!lvgl_port_lock(200)) return;
     if (!s_upd) {
         s_upd = lv_obj_create(NULL);
-        lv_obj_set_style_bg_color(s_upd, RFG_GLOW, 0);
-        lv_obj_set_style_bg_grad_color(s_upd, RFG_INK, 0);
+        lv_obj_set_style_bg_color(s_upd, SPLASH_GLOW, 0);
+        lv_obj_set_style_bg_grad_color(s_upd, SPLASH_INK, 0);
         lv_obj_set_style_bg_grad_dir(s_upd, LV_GRAD_DIR_VER, 0);
         lv_obj_set_style_bg_opa(s_upd, LV_OPA_COVER, 0);
         lv_obj_set_style_border_width(s_upd, 0, 0);
@@ -216,12 +185,12 @@ void ui_updating_show(void)
         lv_obj_set_style_arc_width(s_upd_arc, 10, LV_PART_MAIN);
         lv_obj_set_style_arc_color(s_upd_arc, lv_color_hex(0x1A1D25), LV_PART_MAIN);
         lv_obj_set_style_arc_width(s_upd_arc, 10, LV_PART_INDICATOR);
-        lv_obj_set_style_arc_color(s_upd_arc, RFG_GOLD, LV_PART_INDICATOR);
+        lv_obj_set_style_arc_color(s_upd_arc, SPLASH_ACCENT, LV_PART_INDICATOR);
         lv_obj_set_style_arc_rounded(s_upd_arc, false, LV_PART_INDICATOR);
 
         s_upd_title = lv_label_create(s_upd);
         lv_obj_set_style_text_font(s_upd_title, &lv_font_montserrat_20, 0);
-        lv_obj_set_style_text_color(s_upd_title, RFG_TEXT, 0);
+        lv_obj_set_style_text_color(s_upd_title, SPLASH_TEXT, 0);
 
         s_upd_pct = lv_label_create(s_upd);
         lv_label_set_text(s_upd_pct, "0%");

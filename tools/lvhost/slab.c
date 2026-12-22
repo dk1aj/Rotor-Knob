@@ -179,7 +179,9 @@ void net_prov_save_clock(uint8_t face, bool seconds) { ck_face = face; ck_sec = 
 static bool lock_ptt;
 bool net_prov_lock_ptt(void) { return lock_ptt; }
 
-/* splash.c's: no splash here, and no update screen. */
+/* Ordinary dial regressions start immediately on the main screen. The
+ * dedicated splash test links the actual splash and update screens. */
+#ifndef ROTOR_HOST_SPLASH_TEST
 void ui_splash_start(void) {}
 void ui_updating_show(void) {}
 void ui_updating_reboot(void) {}
@@ -187,6 +189,7 @@ void ui_switching(const char *radio) { (void)radio; }
 void ui_updating_progress(int percent) { (void)percent; }
 void ui_updating_result(bool ok, const char *message) { (void)ok; (void)message; }
 void ui_updating_hide(void) {}
+#endif
 
 /* ---- the face's state, as the ui task gives it every 50 ms ---- */
 static ui_state_t st;
@@ -7256,6 +7259,139 @@ static void turned(void)
     ui_take_ptt_tap();
 }
 
+#ifdef ROTOR_HOST_SPLASH_TEST
+/* Exercise the real ui_init -> splash -> rotor screen path at native size. */
+#include "splash.h"
+
+static void splash_picture(const char *dir, lv_obj_t *logo, const char *name, const char *background)
+{
+    picture(dir, name);
+    lv_obj_add_flag(logo, LV_OBJ_FLAG_HIDDEN);
+    picture(dir, background);
+    lv_obj_remove_flag(logo, LV_OBJ_FLAG_HIDDEN);
+    lv_refr_now(disp);
+}
+
+static int splash_check(const char *dir, bool inverted, bool interrupted)
+{
+    lv_obj_t *splash = lv_screen_active();
+    lv_obj_t *logo = NULL;
+    lv_obj_t *sweep = NULL;
+    lv_mem_monitor_t loaded, visible, after;
+    where = "boot splash and configured rotation";
+    CHECK(lv_display_get_rotation(disp) == (inverted ? LV_DISPLAY_ROTATION_180 : LV_DISPLAY_ROTATION_0));
+    lv_mem_monitor(&loaded);
+    for (uint32_t i = 0; i < lv_obj_get_child_count(splash); ++i) {
+        lv_obj_t *child = lv_obj_get_child(splash, (int32_t)i);
+        if (lv_obj_check_type(child, &lv_image_class)) logo = child;
+        if (lv_obj_check_type(child, &lv_arc_class)) sweep = child;
+    }
+    CHECK(logo != NULL && sweep != NULL);
+    if (!logo || !sweep) return 1;
+
+    unsigned max_scale = 0;
+    for (unsigned elapsed = 0; elapsed < 600; elapsed += 10) {
+        run(10);
+        unsigned scale = lv_image_get_scale(logo);
+        if (scale > max_scale) {
+            max_scale = scale;
+            if (scale > 256 && !interrupted) {
+                splash_picture(dir, logo, inverted ? "boot-zoom-inverted" : "boot-zoom-normal",
+                               inverted ? "boot-zoom-background-inverted" : "boot-zoom-background-normal");
+            }
+        }
+    }
+    run(1400);
+    CHECK(lv_screen_active() == splash);
+    lv_obj_update_layout(splash);
+    lv_area_t logo_area;
+    lv_obj_get_coords(logo, &logo_area);
+    const lv_image_dsc_t *source = lv_image_get_src(logo);
+    const unsigned width = source->header.w, height = source->header.h;
+    CHECK(width == 322 && height == 322);
+    CHECK(source->header.cf == LV_COLOR_FORMAT_RGB565A8 && source->data_size == width * height * 3);
+    const uint8_t *alpha = source->data + width * height * 2;
+    CHECK(alpha[0] <= LV_OPA_MIN && alpha[width - 1] <= LV_OPA_MIN &&
+          alpha[(height - 1) * width] <= LV_OPA_MIN && alpha[width * height - 1] <= LV_OPA_MIN);
+    CHECK(logo_area.x1 == 19 && logo_area.y1 == 19 && logo_area.x2 == 340 && logo_area.y2 == 340);
+    CHECK(lv_image_get_scale(logo) == 256 && max_scale == 258);
+    /* Check the actual visible alpha boundary, including the overshoot.
+     * The sweep's inner radius is 162px. Pixel-center coordinates are doubled
+     * to retain half-pixel precision without a floating-point square root. */
+    unsigned visible_radius_sq = 0, solid_radius_sq = 0;
+    int left = width, right = -1, top = height, bottom = -1;
+    for (unsigned y = 0; y < height; ++y) {
+        for (unsigned x = 0; x < width; ++x) {
+            int dx = (int)(2 * x + 1) - (int)width;
+            int dy = (int)(2 * y + 1) - (int)height;
+            unsigned radius_sq = (unsigned)(dx * dx + dy * dy);
+            uint8_t a = alpha[y * width + x];
+            if (a > LV_OPA_MIN && radius_sq > visible_radius_sq) visible_radius_sq = radius_sq;
+            if (a >= 128) {
+                if (radius_sq > solid_radius_sq) solid_radius_sq = radius_sq;
+                if ((int)x < left) left = (int)x;
+                if ((int)x > right) right = (int)x;
+                if ((int)y < top) top = (int)y;
+                if ((int)y > bottom) bottom = (int)y;
+            }
+        }
+    }
+    const uint64_t inner_diameter_scaled = 324 * 256;
+    CHECK((uint64_t)visible_radius_sq * max_scale * max_scale < inner_diameter_scaled * inner_diameter_scaled);
+    CHECK(solid_radius_sq >= 314 * 314 && solid_radius_sq < 322 * 322);
+    CHECK(abs(left + right - (int)(width - 1)) <= 2 && abs(top + bottom - (int)(height - 1)) <= 2);
+    CHECK(lv_obj_get_width(sweep) == 332 && lv_obj_get_height(sweep) == 332 && lv_arc_get_value(sweep) == 1000);
+    CHECK(lv_obj_get_index(sweep) > lv_obj_get_index(logo));
+    CHECK(!find(splash, "DK1AJ") && !find(splash, "Rotor-Knob"));
+    CHECK(!find(splash, "RF.Guru") && !find(splash, "VFO Knob"));
+    lv_mem_monitor(&visible);
+    if (!interrupted) {
+        splash_picture(dir, logo, inverted ? "boot-inverted" : "boot-normal",
+                       inverted ? "boot-background-inverted" : "boot-background-normal");
+    }
+
+    where = "splash handover and cleanup";
+    lv_obj_t *update = NULL;
+    if (interrupted) {
+        ui_updating_show();
+        update = lv_screen_active();
+        CHECK(update != splash && find(update, "UPDATING"));
+    }
+    run(880);
+    CHECK(lv_screen_active() == (interrupted ? update : splash));
+    run(500);
+    CHECK(!lv_obj_is_valid(splash));
+    if (interrupted) {
+        CHECK(lv_screen_active() == update && lv_obj_is_valid(update));
+        ui_updating_hide();
+        run(50);
+    }
+    CHECK(find(lv_screen_active(), "GO") && find(lv_screen_active(), "STOP") && find(lv_screen_active(), "PARK"));
+    CHECK(find(lv_screen_active(), ROTOR_HOST_VERSION));
+    lv_mem_monitor(&after);
+    printf("Splash %s%s: initial used %zu, visible used %zu, after handover used %zu, peak %zu bytes; maximum scale %u\n",
+           inverted ? "inverted" : "normal", interrupted ? " interrupted" : "",
+           loaded.total_size - loaded.free_size, visible.total_size - visible.free_size,
+           after.total_size - after.free_size, after.max_used, max_scale);
+    CHECK(after.free_size > visible.free_size || interrupted);
+    if (!interrupted) picture(dir, inverted ? "boot-transition-inverted" : "boot-transition-normal");
+
+    /* A second real splash over the same main screen must release its objects. */
+    if (!interrupted) {
+        lv_mem_monitor_t before_repeat, after_repeat;
+        lv_mem_monitor(&before_repeat);
+        ui_splash_start();
+        run(3400);
+        lv_mem_monitor(&after_repeat);
+        CHECK(find(lv_screen_active(), "GO") && find(lv_screen_active(), "STOP"));
+        CHECK(after_repeat.free_size == before_repeat.free_size);
+        printf("Splash repeated: free %zu -> %zu bytes\n", before_repeat.free_size, after_repeat.free_size);
+    }
+    printf("%d checks, %d failed\n", n_run, n_fail);
+    return n_fail ? 1 : 0;
+}
+#endif
+
 int main(int argc, char **argv)
 {
     const char *dir = argc > 1 ? argv[1] : ".";
@@ -7263,11 +7399,20 @@ int main(int argc, char **argv)
     lv_tick_set_cb(tick_cb);
     /* As a knob with its USB cable at the bottom: the glass the way it
      * comes, the face drawn as the harness compares it. */
+#ifdef ROTOR_HOST_SPLASH_TEST
+    const bool inverted = argc > 2 && !strcmp(argv[2], "inverted");
+    const bool interrupted = argc > 2 && !strcmp(argv[2], "interrupted");
+    ui_set_turned(!inverted);
+#else
     ui_set_turned(true);
+#endif
 #if VFO_RADIO_ROTORKNOB
     ui_rotor_set_firmware_version(ROTOR_HOST_VERSION);
 #endif
     if (ui_init() != ESP_OK) { printf("ui_init failed\n"); return 2; }
+#ifdef ROTOR_HOST_SPLASH_TEST
+    return splash_check(dir, inverted, interrupted);
+#endif
     run(100);
     runs(dir);
 #if VFO_RADIO_MULTIFLEX || VFO_RADIO_ICOM || VFO_RADIO_SVXCONNECT || VFO_RADIO_AETHERSDR

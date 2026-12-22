@@ -6,6 +6,10 @@ The operator accepted Rotor-Knob v0.1.12 in hardware on 2026-12-22. Build enviro
 
 ORDER #022 retains the earlier visual, firmware and hardware acceptance. CPU utilization remains **NOT MEASURED**. No real movement or installation is included in cleanup.
 
+The operator accepted v0.1.13 in ORDER #024. Its prior signed reference in `dist/Rotor-Knob-v0.1.13/` has SHA-256 `10A1A67E1B2E15B7F1A22B0F54213C593DE75C2C0F403210E97583462363FB19`. The source and build snapshot is preserved in `build_order024_v013_accepted`.
+
+The operator confirmed installation and authorized publication of v0.1.15 in ORDER #025.1. The current signed application in `dist/Rotor-Knob-v0.1.15/` has SHA-256 `1D8DC9C6278B4A0B55C399D13CA763BE7BEF942E7111DD839E8F580C0E1D3359`. Its original offline manifest and subsequent [acceptance record](docs/rotor/releases/v0.1.15/acceptance.md) are preserved separately.
+
 ## Local build
 
 Use the existing pinned IDF environment. The workspace settings keep `build_rotorknob`, `sdkconfig.rotorknob`, the locked managed components and the ESP32-S3 variant. The original external RSA signing key must be available at `C:\Users\dl9oc\AppData\Local\Rotor-Knob\keys\ota_signing_key.pem`. Keep that key private and independently backed up.
@@ -13,7 +17,7 @@ Use the existing pinned IDF environment. The workspace settings keep `build_roto
 From the project directory:
 
 ```powershell
-.\tools\build-rotorknob.ps1 -ReferenceImage 'dist/Rotor-Knob-v0.1.12/rotorknob.bin'
+.\tools\build-rotorknob.ps1 -ReferenceImage 'dist/Rotor-Knob-v0.1.15/rotorknob.bin'
 ```
 
 The script activates ESP-IDF 5.5.5, verifies the reference signature, regenerates the SDK configuration, builds the signed image, inspects it with esptool and verifies the RSA signature. Expected outputs are `build_rotorknob/vfo-knob-rotorknob.bin`, its ELF/map, bootloader, partition table, initial OTA data and `flasher_args.json`. The package in `dist` is read-only reference data during compilation. A new build requires a new release package only with separate publication approval.
@@ -33,8 +37,11 @@ python tools/rotorhost/web_dashboard_browser.py
 Push-Location tools/lvhost
 make -j4 rotorknob-check OUT=../../build_rotorknob/host-previews
 make clockfaces-check OUT=../../build_rotorknob/clockface-previews
+make splash-check OUT=../../build_rotorknob/splash-previews
 Pop-Location
 ```
+
+The DK1AJ source image is `components/ui/assets/dk1aj_2_inverted.png`. Use `python tools/mklogo.py` with Pillow to regenerate the 322 × 322 RGB565A8 image, scaled according to the visible alpha boundary and trimmed of transparent padding. The splash check links the production startup and update screens and exercises both rotations, the normal transition, screen replacement during boot and repeat cleanup. It also captures the backdrop and the ring at maximum zoom. Host allocator measurements are PC results.
 
 Run the linked production NVS and UDP host fixture:
 

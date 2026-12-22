@@ -37,6 +37,16 @@ rotorknob-check: slab_rotorknob
 	mkdir -p $(OUT)
 	./slab_rotorknob $(OUT)
 
+splash_rotorknob: slab.c $(UI_SRCS) $(ROTOR_SRCS) $(UI)/splash.c $(UI)/dk1aj_logo.c $(ROOT)/CMakeLists.txt $(wildcard stub/*.h) $(FONT_OBJS) $(OBJS)
+	$(CC) $(SLAB_FLAGS) -ffunction-sections -fdata-sections -DVFO_RADIO_ROTORKNOB=1 -DROTOR_HOST_SPLASH_TEST=1 -DROTOR_HOST_VERSION='"$(ROTOR_VERSION)"' slab.c $(UI_SRCS) $(ROTOR_SRCS) $(UI)/splash.c $(UI)/dk1aj_logo.c \
+	    $(FONT_OBJS) $(OBJS) -Wl,--gc-sections -lm -o $@
+
+splash-check: splash_rotorknob
+	mkdir -p $(OUT)
+	./splash_rotorknob $(OUT) normal
+	./splash_rotorknob $(OUT) inverted
+	./splash_rotorknob $(OUT) interrupted
+
 clockfaces: clockfaces.c $(UI)/clockface.c $(UI)/clockface.h $(UI)/font_hack_96.c $(FONT_OBJS) $(OBJS)
 	$(CC) $(SLAB_FLAGS) clockfaces.c $(UI)/clockface.c $(UI)/font_hack_96.c $(FONT_OBJS) $(OBJS) -lm -o $@
 
@@ -44,4 +54,4 @@ clockfaces-check: clockfaces
 	mkdir -p $(OUT)
 	./clockfaces $(OUT)
 
-.PHONY: all rotorknob-check clockfaces-check
+.PHONY: all rotorknob-check clockfaces-check splash-check

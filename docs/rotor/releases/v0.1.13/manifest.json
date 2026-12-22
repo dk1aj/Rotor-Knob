@@ -1,0 +1,110 @@
+{
+  "project": "Rotor-Knob",
+  "release": "v0.1.13",
+  "order": "023",
+  "build": {
+    "idf": "ESP-IDF v5.5.5",
+    "target": "esp32s3",
+    "variant": "rotorknob",
+    "version": "v0.1.13",
+    "image_version": 1,
+    "entry_point": "0x403761d0",
+    "segments": 7,
+    "image_checksum_valid": true,
+    "image_validation_hash_valid": true,
+    "signature": "RSA-3072 Secure Boot v2; signature block 0 verified using the persistent project key",
+    "hardware_tested": false,
+    "private_key_in_package": false,
+    "inherited_rf_guru_ota": "disabled in Rotor-Knob variant",
+    "automatic_companion_updates": "excluded; bt_link_init absent from ELF",
+    "lvgl": "9.3.0"
+  },
+  "device_preflight": {
+    "mac": "44:BD:8D:6E:43:E0",
+    "chip": "ESP32-S3",
+    "flash_size": "16MB",
+    "usb_mode": "USB-Serial/JTAG",
+    "identity_source": "ORDER #023 retains the verified v0.1.12 non-erase plan. Verify live primary ESP32-S3 chip, MAC, flash size, security state and partition table before separately authorized installation."
+  },
+  "installation_plan": {
+    "erase_all": false,
+    "partition_table_write": false,
+    "writes": {
+      "bootloader.bin": "0x0",
+      "ota_data_initial.bin": "0xf000",
+      "rotorknob.bin": "0x20000"
+    },
+    "preserved": [
+      "NVS",
+      "LittleFS storage",
+      "coredump",
+      "OTA1"
+    ],
+    "flash_parameters": {
+      "flash_mode": "dio",
+      "flash_size": "keep",
+      "flash_freq": "80m"
+    }
+  },
+  "offline_verification": {
+    "visual_approval": "PENDING operator review of native boot previews",
+    "branding": "PASS full PNG source hash, exact 46,656 settled RGB565 pixels in normal and inverted 360 x 360 host renders, old logo symbol absent from signed application",
+    "splash": "48/48 native checks, actual production splash through ui_init, both rotations, update takeover and repeat cleanup",
+    "memory": "Native LVGL peak 68,208 bytes, after handover 55,512 bytes, repeat free 982,152 bytes before/after, identical to baseline splash. Device heap NOT MEASURED.",
+    "physical_rotor_lvgl_checks": 8593,
+    "physical_rotor_lvgl_failed": 0,
+    "clockface_checks": 11665,
+    "clockface_failed": 0,
+    "host_component_tests": "10/10 PASS",
+    "udp_simulator_tests": "6/6 PASS",
+    "nvs_udp": "PASS production settings, favorites, 100 simulated loss/recovery cycles with no extra commands",
+    "stability_host": "PASS 200 CONFIG/editor cycles and 12,800 encoder detents, unchanged free LVGL bytes, allocations and fragmentation",
+    "http_permissions": "PASS 20 administrative guards and existing anonymous/protected API boundary, credential omission and Wi-Fi preservation",
+    "browser": "PASS native 800x480 dashboard on fresh loopback Edge with two sessions, reconnect and no replay",
+    "web_configuration_js": "PASS",
+    "linked_web_resources": "PASS exact production resources, dashboard and configuration unchanged, portal title/h1 branding only",
+    "sdk_layout": "PASS generated SDK, partition table, initial OTA data and earlier release/recovery files unchanged. Previous layout binaries retained.",
+    "preservation": "PASS 167 original package, recovery, archived build, configuration and Flasher hashes",
+    "windows_flasher_unit_tests": "36/36 PASS",
+    "windows_flasher_package_validator": "PASS v0.1.13 non-erase plan",
+    "windows_flasher_source_gui": "PASS v0.1.13 offline simulation",
+    "windows_flasher_exe_simulation": "PASS v0.1.13 ordinary Windows temp and workspace temp offline simulation. Initial restricted temp Tcl load failure recovered.",
+    "hardware_acceptance": "PENDING, no hardware access or flashing"
+  },
+  "package_files": [
+    {
+      "file": "bootloader.bin",
+      "size": 22416,
+      "sha256": "DF3295C2D2D344AD4D0727AC6E507E2F2D7D6234EC8FF42228F040B576783403"
+    },
+    {
+      "file": "partition-table.bin",
+      "size": 3072,
+      "sha256": "AE6B95BE9B3159FD4778EAAC70D36FD1EF01E5FE4BC469AA90D5A5AE17DB3D8B"
+    },
+    {
+      "file": "ota_data_initial.bin",
+      "size": 8192,
+      "sha256": "7D2C7AC4888BFD75CD5F56E8D61F69595121183AFC81556C876732FD3782C62F"
+    },
+    {
+      "file": "rotorknob.bin",
+      "size": 1839104,
+      "sha256": "10A1A67E1B2E15B7F1A22B0F54213C593DE75C2C0F403210E97583462363FB19"
+    }
+  ],
+  "resources": {
+    "logo_width": 216,
+    "logo_height": 216,
+    "logo_rgb565_bytes": 93312,
+    "logo_previous_rgb565a8_bytes": 43200,
+    "web_html_bytes": 29179,
+    "web_gzip_bytes": 9570,
+    "config_html_bytes": 11353,
+    "portal_html_bytes": 5968,
+    "signed_app_bytes": 1839104,
+    "app_partition_bytes": 3145728,
+    "app_partition_remaining_bytes": 1306624,
+    "runtime_heap_and_device_response": "NOT MEASURED on v0.1.13. Native host results are recorded in the verification report."
+  }
+}

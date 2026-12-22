@@ -970,7 +970,7 @@ static esp_err_t ota_upload_run(httpd_req_t *r)
     if (err != ESP_OK) {
         httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST,
                             "image rejected -- wrong signature or not a "
-                            "VFO-Knob build");
+                            "Rotor-Knob build");
         goto failed_sent;
     }
 

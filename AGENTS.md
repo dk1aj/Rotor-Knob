@@ -14,6 +14,22 @@ These rules apply to the entire repository `D:\DOKU\GURU\Rotor-Knob`. More speci
 
 Inspect the existing state, describe files, commands, risks and verification, execute the authorized scope, verify the result and maintain STATUS.md and DECISIONS.md. When an order grants end-to-end approval, proceed through its authorized phases without additional intermediate approval. Otherwise obtain explicit approval before mutations and hardware operations. Record exactly one next step upon completion.
 
+### ORDER #025.1 — v0.1.15 installed release and GitHub synchronization
+
+The operator confirmed installation of v0.1.15 and authorized current README previews, documentation, complete source review, commit, annotated `v0.1.15` tag and push only on `rotorknob`. Preserve `main`, every existing tag, accepted images, firmware code, original artwork, signing key and device backups. The screenshots use verified offline native LVGL, production HTML and the actual Windows Flasher GUI with simulated inputs. No further firmware changes, hardware flashing or force-push are authorized. Verify the remote branch, tag and rendered README.
+
+### ORDER #025 — full-size DK1AJ boot logo
+
+The operator selects v0.1.14 as baseline and authorizes enlarging the visible circular logo to the inner edge of the animated ring, trimming transparent margins from the generated image, preserving the original PNG and previous builds, native previews and tests, signed v0.1.15 local installation package and affected documentation. The operator separately approved removing both existing splash text labels. Preserve original logo proportions and alpha, ring geometry, logo and ring animation timing, screen transition, normal operating UI and all other firmware functionality. Flashing, commit and push require separate approval.
+
+### ORDER #024 — transparent circular DK1AJ boot logo
+
+The operator accepts v0.1.13 and authorizes replacing the active DK1AJ PNG with the supplied transparent circular image, preserving the previous source and accepted build, verifying native previews, running affected regressions, building and signing v0.1.14, preparing its local installation package and updating documentation. Preserve the existing splash logic and all other firmware functionality. Stop after the deliverables for operator visual acceptance. No firmware upload, Git commit or push is authorized before acceptance.
+
+### ORDER #023 — DK1AJ branding
+
+The operator authorizes scoped v0.1.13 boot branding, original DK1AJ PNG source preservation, generated LVGL logo, visible product-name updates, native splash and relevant offline regressions, pinned ESP-IDF 5.5.5 signed build, local non-erase package and documentation. Preserve the accepted v0.1.12 package, boot animation and timing, LVGL lock and cleanup, physical rotor operating screen, web behavior, rotor control, drivers, settings, hardware protections and applicable copyright notices. Physical installation, Git commit and push require separate approval.
+
 ### ORDER #022 — verified Rotor-Knob-only cleanup
 
 The operator authorizes a complete dated local backup outside the project, verified Git bundle, removal of confirmed unused upstream components and artifacts, Rotor-Knob-only build and documentation consolidation, workspace Git configuration, ESP-IDF 5.5.5 clean compilation, relevant offline regressions and the named Git commit/push on `rotorknob`. Verify the backup before any removal. Preserve the accepted v0.1.12 functionality and signed packages, original signing key, device recovery backups, remote `main`, all existing tags and controller. Preserve linked/shared code and validate code/data equivalence with the accepted image. Do not merge upstream, force-push, flash or command the rotor. Keep private backup data outside Git.

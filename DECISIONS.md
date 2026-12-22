@@ -287,3 +287,34 @@ Decision status: PROPOSED, APPROVED, REJECTED, SUPERSEDED. ORDER #014 closes ear
 - Decision: restrict the CMake product variant to `rotorknob`, remove unused component directories and unlinked source objects, retain shared headers and linked code, preserve SDK configuration and lock, and retain relevant host tests. Archive original documents and old build outputs in the verified complete local backup. Keep all existing firmware and recovery packages. The original signed app and accepted ELF/map remain comparison references.
 - Verification: the ordinary clean signed image has a different archive order. The retained compiled objects and allocated symbol set were checked, and the audit using the accepted archive order reproduced every application segment byte except known build descriptor metadata. All retained tests passed and the removed files matched the complete backup. This supports functional equivalence of the cleanup; the original signed package remains the hardware-accepted reference. Publish only on `rotorknob`, preserving all tags and remote main.
 - Result: the named cleanup commit `8934d119bac9c04a552f8a4e0fca9c86e418c3b3` is published on `rotorknob`. GitHub default branch, main and all existing tag references were verified, with all other remote ref entries unchanged. The follow-up records the evidence in project documentation.
+
+## DEC-043 — DK1AJ boot mark and product name
+
+- Status: APPROVED within ORDER #023. Visual and physical acceptance remain separate from the offline build.
+- Context: The operator supplied an opaque 1024 × 1024 grayscale logo. The existing RF.Guru image animates during boot, then frees the entire splash while the already built rotor face becomes visible.
+- Decision: Preserve the original PNG as a source asset and convert the full image to 216 × 216 RGB565 using the existing workflow adapted to Pillow. Center the complete square, keep the 332 px arc and original timing, use charcoal and silver, replace the two visible branding labels and update the surviving screensaver, portal and diagnostic product names. Retain the technical image project name, HTTP authentication realm, mDNS hostname and network identifiers for compatibility.
+- Rationale: A 216 px square fits inside the circular sweep even at animation overshoot. Its 93,312 bytes are static flash data. The source and historical copyright notices remain available. Native host rendering demonstrates exact quantized logo pixels and identical LVGL memory use to the prior splash.
+- Risks and verification: Native host results establish geometry, transitions and allocator cleanup. Actual device measurements and physical installation require separate approval. The operating rotor face, protocol, hardware and protection settings are unchanged.
+
+The operator confirmed acceptance of firmware v0.1.13 in ORDER #024.
+
+## DEC-044 — Preserve original transparency in the DK1AJ boot artwork
+
+- Status: Scope approved by ORDER #024. Visual acceptance of v0.1.14 is pending.
+- Context: The replacement image is the operator's 1254 × 1254 RGBA artwork. The accepted v0.1.13 converter removes alpha because its previous source was opaque.
+- Decision: Preserve the old PNG under its versioned filename and the new PNG at the active asset path. Use the existing 216 × 216 image extent with little-endian RGB565 color and an 8-bit alpha plane. Retain the complete source canvas and production splash source byte-for-byte. Archive the accepted source/build before any changes.
+- Verification: Exact source and alpha-plane comparison, native normal and inverted captures, transition and repeat cleanup passed. The host allocator measurements match v0.1.13. The original source and build snapshot remain exact. The only changed compiled objects are the generated logo and version descriptor. Signed package and compatibility checks passed. No upload or publication is authorized before acceptance.
+
+## DEC-045 — Full-size circular logo within the existing animated ring
+
+- Status: Scope approved by ORDER #025. The operator explicitly approved removing both separate splash text labels in response to the layout question. Visual acceptance of v0.1.15 is pending.
+- Context: The source PNG has a broad transparent margin. The previous version retained the entire canvas at 216 × 216, resulting in a much smaller visible disk than the ring's 324 px inner diameter.
+- Decision: Compute the scale from source alpha greater than LVGL's transparent threshold, then resize the complete image proportionally with Lanczos. Center on the solid contour and trim only visually transparent padding from the generated RGB565A8 image. Retain the unchanged source PNG. Draw the existing ring above the enlarged logo to protect its visibility through the measured zoom overshoot. Remove the two label objects and their own fades as approved. Maintain the logo zoom and opacity, ring animation, splash timer and handover unchanged.
+- Verification: The generated 322 × 322 color/alpha image and native 360 × 360 captures reproduce the scaled source. Measured visible radius at maximum overshoot is 161.60 px, below the 162 px inner ring radius. The 4,104 native ring-region pixels match the backdrop in each orientation at rest and maximum zoom. Native host peak decreases to 67,496 bytes and repeated cleanup is exact. The signed package, affected regressions and original v0.1.14 source/build archive passed verification.
+
+## DEC-046 — Publish the installed v0.1.15 release
+
+- Status: APPROVED by ORDER #025.1. The operator explicitly confirmed installation of v0.1.15 and authorized commit, annotated tag and push.
+- Context: The verified signed v0.1.15 image is preserved locally. The previous offline manifest records the build-time test status. Later operator confirmation is recorded separately in `docs/rotor/releases/v0.1.15/acceptance.md`.
+- Decision: Publish the reviewed v0.1.15 source and documentation, including the original supplied PNG and verified current README images, on `rotorknob`. Create annotated tag `v0.1.15`, preserve `main` and all existing tags, and verify the remote README and references. Keep private signing keys, local firmware packages, build outputs and device backups outside Git.
+- Acceptance boundary: The operator provided an installation confirmation and publication approval. No additional live device measurement or functional acceptance checklist was supplied. No firmware change, flash or device operation is authorized in ORDER #025.1.

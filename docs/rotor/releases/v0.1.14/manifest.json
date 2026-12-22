@@ -1,0 +1,102 @@
+{
+  "project": "Rotor-Knob",
+  "release": "v0.1.14",
+  "order": "024",
+  "build": {
+    "idf": "ESP-IDF v5.5.5",
+    "target": "esp32s3",
+    "variant": "rotorknob",
+    "version": "v0.1.14",
+    "image_version": 1,
+    "entry_point": "0x403761d0",
+    "segments": 7,
+    "image_checksum_valid": true,
+    "image_validation_hash_valid": true,
+    "signature": "RSA-3072 Secure Boot v2; signature block 0 verified using the persistent project key",
+    "hardware_tested": false,
+    "private_key_in_package": false,
+    "inherited_rf_guru_ota": "disabled in Rotor-Knob variant",
+    "automatic_companion_updates": "excluded; bt_link_init absent from ELF",
+    "lvgl": "9.3.0"
+  },
+  "device_preflight": {
+    "mac": "44:BD:8D:6E:43:E0",
+    "chip": "ESP32-S3",
+    "flash_size": "16MB",
+    "usb_mode": "USB-Serial/JTAG",
+    "identity_source": "ORDER #024 retains the operator-accepted v0.1.13 non-erase plan. Verify live primary ESP32-S3 chip, MAC, flash size, security state and partition table before separately authorized installation."
+  },
+  "installation_plan": {
+    "erase_all": false,
+    "partition_table_write": false,
+    "writes": {
+      "bootloader.bin": "0x0",
+      "ota_data_initial.bin": "0xf000",
+      "rotorknob.bin": "0x20000"
+    },
+    "preserved": [
+      "NVS",
+      "LittleFS storage",
+      "coredump",
+      "OTA1"
+    ],
+    "flash_parameters": {
+      "flash_mode": "dio",
+      "flash_size": "keep",
+      "flash_freq": "80m"
+    }
+  },
+  "offline_verification": {
+    "visual_approval": "PENDING operator acceptance",
+    "accepted_baseline": "Operator accepted v0.1.13 explicitly in ORDER #024",
+    "branding": "PASS byte-exact new and prior source PNGs, generated RGB565A8 color and alpha planes, 23,315 fully transparent backdrop-matching pixels per orientation",
+    "splash": "54/54 native checks, normal and inverted rotation, interruption, transition and repeat cleanup",
+    "memory": "Native LVGL peak 68,208 bytes, 55,512 after handover and repeat free 982,152 bytes before/after, identical to v0.1.13",
+    "binary_scope": "PASS 1,879 object files byte-identical to accepted build. Only app descriptor and logo object changed. All other firmware sources unchanged.",
+    "preservation": "PASS 314 archived source files, 2,348 archived build files and 170 existing release/recovery files remain exact. Generated SDK, layout and dashboard gzip unchanged.",
+    "udp_nvs_http_browser": "PASS six UDP simulator tests, production NVS/UDP incl. 100 recovery cycles, HTTP access checks, web configuration JS, fresh 800x480 loopback browser, and exact linked signed web resources",
+    "flasher_unit_tests": "36/36 PASS",
+    "flasher_package": "PASS manifest validator, source GUI and portable Windows EXE offline simulation using the actual v0.1.14 package. The EXE hash is unchanged.",
+    "previous_full_regression": "The accepted v0.1.13 full native operating UI and clockface suites are retained evidence. Their compiled production objects are unchanged. ORDER #024 re-exercises the real splash, orientations, cleanup and transition with v0.1.14.",
+    "hardware_acceptance": "PENDING; no hardware access or upload"
+  },
+  "package_files": [
+    {
+      "file": "bootloader.bin",
+      "size": 22416,
+      "sha256": "DF3295C2D2D344AD4D0727AC6E507E2F2D7D6234EC8FF42228F040B576783403"
+    },
+    {
+      "file": "partition-table.bin",
+      "size": 3072,
+      "sha256": "AE6B95BE9B3159FD4778EAAC70D36FD1EF01E5FE4BC469AA90D5A5AE17DB3D8B"
+    },
+    {
+      "file": "ota_data_initial.bin",
+      "size": 8192,
+      "sha256": "7D2C7AC4888BFD75CD5F56E8D61F69595121183AFC81556C876732FD3782C62F"
+    },
+    {
+      "file": "rotorknob.bin",
+      "size": 1904640,
+      "sha256": "D4381CF94053CBC300839DBAD315B5C639300A0F4BA7CAE70D4CD5CDA3F2A408"
+    }
+  ],
+  "resources": {
+    "logo_width": 216,
+    "logo_height": 216,
+    "logo_rgb565a8_bytes": 139968,
+    "logo_color_bytes": 93312,
+    "logo_alpha_bytes": 46656,
+    "logo_previous_rgb565_bytes": 93312,
+    "logo_source_sha256": "A99580A5AA18FD07243E259FF0C462BE9503118D1841EBC436E538C4E8BC6FD3",
+    "logo_fully_transparent_pixels": 23315,
+    "web_gzip_bytes": 9570,
+    "config_html_bytes": 11354,
+    "portal_html_bytes": 5969,
+    "signed_app_bytes": 1904640,
+    "app_partition_bytes": 3145728,
+    "app_partition_remaining_bytes": 1241088,
+    "runtime_heap_and_device_response": "NOT MEASURED on v0.1.14. Native host results are recorded in verification evidence."
+  }
+}

@@ -1,6 +1,6 @@
 # Rotor-Knob maintenance priorities
 
-The operator-accepted firmware baseline is v0.1.12. Project cleanup is governed by ORDER #022. The previous firmware packages, Git tags and recovery images are preserved.
+The operator confirmed installation of v0.1.15 and authorized its GitHub publication in ORDER #025.1. The previous firmware packages, Git tags and recovery images are preserved.
 
 | Priority | Genuine outstanding work |
 | --- | --- |

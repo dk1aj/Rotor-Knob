@@ -8,8 +8,13 @@ This product includes the SH8601 display initialisation sequence from
 Waveshare Electronics' demo code for the ESP32-S3-Knob-Touch-LCD-1.8,
 used under the Apache License, Version 2.0.
 
-The RF.Guru boot logo is © RF.Guru and is used as product branding with
-permission of the project owner. See components/ui/rfguru_logo.c.
+The RF.Guru boot logo in earlier firmware releases is © RF.Guru and was
+used as product branding with permission of the project owner. Original
+source: https://rfguru.app/rfguru-logo.png. The generated source is preserved
+in the v0.1.12 Git history. The v0.1.13 DK1AJ source image is preserved as
+components/ui/assets/dk1aj_2_inverted-v0.1.13.png. The v0.1.14 boot splash uses
+the operator-provided Freigestelltes rundes DK1AJ-Logo.png, preserved byte-for-byte
+as components/ui/assets/dk1aj_2_inverted.png.
 
 Third-party components distributed with, or built into, the firmware are
 listed in THIRD_PARTY_LICENSES.

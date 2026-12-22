@@ -1,0 +1,107 @@
+{
+  "project": "Rotor-Knob",
+  "release": "v0.1.15",
+  "order": "025",
+  "build": {
+    "idf": "ESP-IDF v5.5.5",
+    "target": "esp32s3",
+    "variant": "rotorknob",
+    "version": "v0.1.15",
+    "image_version": 1,
+    "entry_point": "0x403761d0",
+    "segments": 7,
+    "image_checksum_valid": true,
+    "image_validation_hash_valid": true,
+    "signature": "RSA-3072 Secure Boot v2; signature block 0 verified using the persistent project key",
+    "hardware_tested": false,
+    "private_key_in_package": false,
+    "inherited_rf_guru_ota": "disabled in Rotor-Knob variant",
+    "automatic_companion_updates": "excluded; bt_link_init absent from ELF",
+    "lvgl": "9.3.0"
+  },
+  "device_preflight": {
+    "mac": "44:BD:8D:6E:43:E0",
+    "chip": "ESP32-S3",
+    "flash_size": "16MB",
+    "usb_mode": "USB-Serial/JTAG",
+    "identity_source": "ORDER #025 retains the v0.1.14 non-erase plan. Verify live primary ESP32-S3 chip, MAC, flash size, security state and partition table before separately authorized installation."
+  },
+  "installation_plan": {
+    "erase_all": false,
+    "partition_table_write": false,
+    "writes": {
+      "bootloader.bin": "0x0",
+      "ota_data_initial.bin": "0xf000",
+      "rotorknob.bin": "0x20000"
+    },
+    "preserved": [
+      "NVS",
+      "LittleFS storage",
+      "coredump",
+      "OTA1"
+    ],
+    "flash_parameters": {
+      "flash_mode": "dio",
+      "flash_size": "keep",
+      "flash_freq": "80m"
+    }
+  },
+  "offline_verification": {
+    "visual_approval": "PENDING operator acceptance",
+    "baseline": "Operator selected v0.1.14 as ORDER #025 baseline. Both prior splash text labels removed by explicit operator approval.",
+    "branding": "PASS original PNG byte-identical; 322 x 322 RGB565A8 trimmed only visually transparent padding from 400 x 400 scaled canvas. Original complete visible image, centered at (180,180).",
+    "splash": "66/66 native checks, normal and inverted rotation, maximum zoom, ring preserved, interruption, transition and repeat cleanup",
+    "ring": "PASS 4,104 ring pixels identical to backdrop in each orientation at rest and max zoom 258; maximum visible extent 161.60px less than 162px ring inner radius",
+    "memory": "Native LVGL peak 67,496 bytes (previous 68,208), after handover 55,512, repeat free 982,152 bytes unchanged. Device heap NOT MEASURED.",
+    "binary_scope": "PASS 1,878 object files byte-identical to v0.1.14. Only logo, splash (approved labels/z-order) and app descriptor objects differ. All other firmware sources unchanged.",
+    "preservation": "PASS 321 archived source files, 2,677 archived build files and 181 existing release/recovery files remain exact. Generated SDK, layout and dashboard gzip unchanged.",
+    "udp_nvs_http_browser": "PASS six UDP simulator tests, production NVS/UDP incl. 100 recovery cycles, HTTP access checks, web configuration JS, fresh 800x480 loopback browser, and exact linked signed web resources",
+    "flasher_unit_tests": "36/36 PASS",
+    "flasher_package": "PASS manifest validator, source GUI and portable Windows EXE offline simulation using the actual v0.1.15 package. The EXE hash is unchanged.",
+    "previous_full_regression": "The accepted v0.1.13 full native operating UI and clockface suites are retained evidence. Their production objects are unchanged. ORDER #025 re-exercises the real splash, orientations, cleanup and transition with v0.1.15.",
+    "hardware_acceptance": "PENDING, no hardware access or upload"
+  },
+  "package_files": [
+    {
+      "file": "bootloader.bin",
+      "size": 22416,
+      "sha256": "DF3295C2D2D344AD4D0727AC6E507E2F2D7D6234EC8FF42228F040B576783403"
+    },
+    {
+      "file": "partition-table.bin",
+      "size": 3072,
+      "sha256": "AE6B95BE9B3159FD4778EAAC70D36FD1EF01E5FE4BC469AA90D5A5AE17DB3D8B"
+    },
+    {
+      "file": "ota_data_initial.bin",
+      "size": 8192,
+      "sha256": "7D2C7AC4888BFD75CD5F56E8D61F69595121183AFC81556C876732FD3782C62F"
+    },
+    {
+      "file": "rotorknob.bin",
+      "size": 2035712,
+      "sha256": "1D8DC9C6278B4A0B55C399D13CA763BE7BEF942E7111DD839E8F580C0E1D3359"
+    }
+  ],
+  "resources": {
+    "logo_width": 322,
+    "logo_height": 322,
+    "logo_rgb565a8_bytes": 311052,
+    "logo_color_bytes": 207368,
+    "logo_alpha_bytes": 103684,
+    "logo_previous_rgb565a8_bytes": 139968,
+    "transparent_padding_bytes_saved": 168948,
+    "logo_visible_width_alpha_128": 312,
+    "logo_visible_height_alpha_128": 316,
+    "minimum_solid_edge_gap_px": 3.92,
+    "max_visible_radius_at_overshoot_px": 161.6,
+    "logo_source_sha256": "A99580A5AA18FD07243E259FF0C462BE9503118D1841EBC436E538C4E8BC6FD3",
+    "web_gzip_bytes": 9570,
+    "config_html_bytes": 11354,
+    "portal_html_bytes": 5969,
+    "signed_app_bytes": 2035712,
+    "app_partition_bytes": 3145728,
+    "app_partition_remaining_bytes": 1110016,
+    "runtime_heap_and_device_response": "NOT MEASURED on v0.1.15. Native host results recorded in verification evidence."
+  }
+}

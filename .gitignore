@@ -58,6 +58,7 @@ __pycache__/
 
 # Generated host output and local Flasher executable; preserve sources and build scripts.
 /tools/lvhost/slab_rotorknob.exe
+/tools/lvhost/splash_rotorknob.exe
 /tools/lvhost/clockfaces.exe
 /tools/Rotor-Knob-Flasher/Rotor-Knob-Flasher.exe
 /tools/Rotor-Knob-Flasher/*-smoke*.txt
@@ -92,3 +93,10 @@ __pycache__/
 !/docs/rotor/previews/v0.1.12/web-state-*.png
 !/docs/rotor/previews/v0.1.12/web-config-passwordless.png
 !/docs/rotor/previews/v0.1.12/rotor-needle-foreground.png
+!/docs/rotor/previews/v0.1.13/boot-*.png
+!/docs/rotor/previews/v0.1.14/boot-*.png
+!/docs/rotor/previews/v0.1.15/boot-*.png
+!/docs/rotor/previews/v0.1.15/rotor-operating.png
+!/docs/rotor/previews/v0.1.15/rotor-config-home.png
+!/docs/rotor/previews/v0.1.15/web-800x480-en-dark.png
+!/docs/rotor/previews/v0.1.15/flasher-windows.png
