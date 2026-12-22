@@ -273,8 +273,8 @@ Final build uses ESP-IDF v5.5.5, target `esp32s3`, variant `rotorknob`, build id
 - CONFIRMED — DONE: Supplementary verified private GitHub mirror and all-refs bundle preserve 14 remote branches and 78 tags. SHA-256 `506E7EB9EF43EE49A2F5C11ABC43CE16A836C6ABDCF033D8D831BAF54B5BF8A4`.
 - CONFIRMED — DONE: Clean ESP-IDF 5.5.5 / LVGL 9.3.0 v0.1.12 build, image checksum, validation hash and RSA-3072 signature passed. Re-link audit of the retained objects in the accepted archive order reproduces all seven application payload segments except the permitted app descriptor metadata. The ordinary signed build has a 28-byte IROM layout difference due to archive order and linker relaxation. All 159 existing release/recovery files, partition and OTA data remain exact. Details in `docs/rotor/order022-cleanup.md` and `build_order022/reference-link-order-audit.log`.
 - CONFIRMED — DONE: 8,593 native UI checks, 11,665 clockface checks, ten shared host tests, six UDP tests, 100 simulated UDP loss/recovery cycles, production HTTP/NVS/JavaScript, fresh 800 × 480 loopback browser, linked web resources and 36 Flasher tests plus source/EXE simulation passed. CPU remains NOT MEASURED. VS Code Source Control and diff verified in the correct workspace on `rotorknob`.
-- CONFIRMED — IN_PROGRESS: Final Git review and authorized publication.
+- CONFIRMED — DONE: Reviewed and published cleanup commit `8934d119bac9c04a552f8a4e0fca9c86e418c3b3` on `rotorknob`. All 814 staged deletions match the verified backup inventory. No credential, key, device backup or build output added. The remote branch SHA matched the local commit, GitHub default remains `rotorknob`, and all 169 other remote ref entries including `main` and the existing tags were unchanged. Remote README, screenshot, license inventory, cleanup report and release manifest blob hashes match. The publication evidence is recorded in a documentation-only follow-up.
 
 ## Exactly one next step
 
-Publish the verified ORDER #022 cleanup on `rotorknob` and confirm all preserved remote references.
+Maintain the accepted v0.1.12 baseline until the next approved order.

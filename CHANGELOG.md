@@ -4,6 +4,7 @@
 
 - Verified a complete dated project backup and local/remote all-refs Git bundles before removing unused upstream components, variants, assets, test suites and old build outputs. Retained all linked Rotor-Knob code and shared dependencies, release and recovery packages, and third-party credits.
 - Enabled workspace Git integration and verified the live Source Control view and diffs. The clean signed v0.1.12 build passed all retained regressions. Re-linking the retained objects in the accepted archive order reproduces the original application payload outside build metadata. The ordinary candidate has a different linker layout; the accepted release package remains unchanged. See `docs/rotor/order022-cleanup.md`.
+- Published the named cleanup commit `8934d119bac9c04a552f8a4e0fca9c86e418c3b3` and verified GitHub default `rotorknob`, preserved `main` and all existing tags, and matched README, credits, preview and release metadata against GitHub.
 
 ## 2026-12-22 — v0.1.12 hardware acceptance and pre-ORDER #021 verification
 
