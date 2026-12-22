@@ -20,4 +20,10 @@ The capture logs are `build_order0251/native-capture.log` and `flasher-capture.l
 
 ## Publication scope
 
-Publish the verified source, documentation and curated previews on the existing `rotorknob` branch with annotated tag `v0.1.15`. Preserve the remote `main`, every prior tag, the current signed package, original source artwork, recovery files and private signing key. GitHub synchronization evidence follows the remote verification.
+The verified 56-path source, documentation and curated preview commit `70450e821cc4dc51a48c9139ae8089d65c9275ac` was published atomically with annotated tag `v0.1.15` (tag object `1cc381d899e5e8b42d8632a2b439c4a5c86fba14`) on the existing `rotorknob` branch. The tag resolves to the release commit. Remote `main` remains `c9337ea51a8f6313bc167c52fb056c573422aca3`. All 169 other existing remote reference entries, including the previous tags and peeled tag entries, match the pre-push inventory. GitHub reports `rotorknob` as the default branch. The current signed package, original artwork, recovery files and signing key remain preserved.
+
+## Verified GitHub README
+
+GitHub returned identical Git blob hashes for README, the five embedded images, third-party inventory, NOTICE, manifest and this acceptance record at the release tag. The GitHub Markdown HTML response and the public branch HTML contained all five image elements. Each published PNG returned HTTP 200 and matched the local file bytes and expected native dimensions. The fresh unauthenticated Edge browser loaded the actual GitHub branch page and confirmed all five images were complete and rendered with nonzero display dimensions. The three round previews retain their 360 × 360 intrinsic dimensions, the web dashboard is 800 × 480 and the Flasher is 940 × 750. The initial restricted browser invocation encountered a GPU-process failure, resolved using a fresh normally sandboxed Edge profile. No existing browser profile or device was accessed.
+
+Verification evidence: `build_order0251/github-refs-release.txt`, `github-readme-rendered.html`, `github-readme-images.json` and `github-browser-images.json`. The documentation-only follow-up on `rotorknob` records this result while retaining the annotated release tag at the original reviewed source commit. The firmware and signed package were not changed during publication.

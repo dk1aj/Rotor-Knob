@@ -4,6 +4,7 @@
 
 - The operator confirmed installation of v0.1.15 and authorized GitHub release publication. Recorded the operator confirmation separately from the original signed-package build manifest and prior offline verification. Device CPU and actual heap remain NOT MEASURED.
 - Updated the active README with current native 360 × 360 DK1AJ boot, rotor operating and CONFIG previews, the 800 × 480 production web dashboard with simulated telemetry, and an actual Windows Flasher GUI capture using the verified v0.1.15 package and offline simulator. The original source, accepted packages, signing reference and third-party credits are retained.
+- Published the reviewed source and documentation in release commit `70450e821cc4dc51a48c9139ae8089d65c9275ac` with the annotated `v0.1.15` tag. Verified GitHub default `rotorknob`, preserved main and prior tags, exact remote artifact hashes and all five rendered README images in a fresh browser.
 
 ## 2026-12-22 — ORDER #025, v0.1.15 full-size DK1AJ boot logo
 

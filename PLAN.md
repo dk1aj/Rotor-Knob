@@ -283,4 +283,4 @@ Status: DONE. Operator acceptance of the corrected CONFIG baseline was recorded 
 ## ORDER #025.1 — v0.1.15 GitHub release and README
 
 - DONE: Document operator installation confirmation and publication approval. Capture verified current native boot, operating screen and CONFIG previews, 800 × 480 dashboard and actual Windows Flasher GUI in simulation. Update README and affected records in English.
-- IN_PROGRESS: Review all source and documentation changes, verify the existing signed package and image paths, commit the reviewed source, annotate `v0.1.15`, push `rotorknob` and the new tag, verify the remote rendered README and preserve all previous references.
+- DONE: Reviewed source and documentation, verified existing signed package and five README images, published release commit `70450e821cc4dc51a48c9139ae8089d65c9275ac` and annotated `v0.1.15`, verified remote refs, GitHub-rendered README and all five actual image loads in a fresh browser. All previous refs and remote main are preserved. Record the evidence in a documentation-only follow-up.
