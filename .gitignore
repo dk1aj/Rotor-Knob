@@ -4,10 +4,10 @@ build_host/
 sdkconfig
 sdkconfig.old
 
-# Local credentials — NEVER COMMIT. WiFi PSK and AetherSDR host live here.
+# Local credentials — NEVER COMMIT.
 sdkconfig.defaults.local
 
-# Managed components are fetched from the registry; dependencies.lock IS committed.
+# Managed components are fetched from the registry; dependencies.rotorknob.lock IS committed.
 managed_components/
 
 # Editors / OS
@@ -58,6 +58,7 @@ __pycache__/
 
 # Generated host output and local Flasher executable; preserve sources and build scripts.
 /tools/lvhost/slab_rotorknob.exe
+/tools/lvhost/clockfaces.exe
 /tools/Rotor-Knob-Flasher/Rotor-Knob-Flasher.exe
 /tools/Rotor-Knob-Flasher/*-smoke*.txt
 /rotor-*.ppm
@@ -90,3 +91,4 @@ __pycache__/
 !/docs/rotor/previews/v0.1.12/web-800x480-*.png
 !/docs/rotor/previews/v0.1.12/web-state-*.png
 !/docs/rotor/previews/v0.1.12/web-config-passwordless.png
+!/docs/rotor/previews/v0.1.12/rotor-needle-foreground.png

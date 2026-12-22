@@ -251,3 +251,10 @@ Status: DONE. Operator acceptance of the corrected CONFIG baseline was recorded 
 
 - DONE: Check original order requirements and all operator approvals; repeat offline regressions and explicitly authorized read-only real-device checks. All agreed implementation and acceptance gates for #018, #019 and #020 are complete. Preserve the signed v0.1.11/v0.1.12 packages, accepted v0.1.12 source, preview images and third-party credits.
 - DONE: Published the accepted source, tests, curated previews and release metadata on the separately approved GitHub `rotorknob` branch with the v0.1.12 annotated tag at `625a4752f89a1ded23f8724ec56314f6d158a6cf`. Verified remote `main` remains at `c9337ea51a8f6313bc167c52fb056c573422aca3`, GitHub default is `rotorknob`, and the remote README, native dashboard image and release metadata match the local Git objects. Excluded local keys, device backups, build artifacts and the uncompleted stability-monitor tool.
+
+## ORDER #022 — project cleanup and synchronization
+
+- DONE: Complete dated project backup and all-refs Git bundle outside the active repository, independently verified before any deletion. Preserve original release and recovery artifacts.
+- DONE: Analyze CMake, Kconfig, SDK lock, compiler depfiles and allocated sections in the accepted ELF/map. Remove excluded clients and unlinked components, unused assets and obsolete variant configurations, tests and docs. Preserve the actual linked and shared source, relevant regressions and recovery tooling.
+- DONE: Clean ESP-IDF 5.5.5 signed build, retained regression suites, and exact normalized payload comparison using the accepted archive order. Investigated the ordinary linker layout change. VS Code Source Control and diffs verified. Preserve v0.1.12 version, original package and hardware acceptance.
+- IN_PROGRESS: Review all changes and verified recovery inventory, update documentation, create the approved cleanup commit and push only to `rotorknob` while retaining remote `main` and existing tags.

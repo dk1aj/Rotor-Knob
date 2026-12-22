@@ -266,6 +266,15 @@ Final build uses ESP-IDF v5.5.5, target `esp32s3`, variant `rotorknob`, build id
 - CONFIRMED — DONE: README links to the curated native screenshots, release metadata and complete component attribution. The Rotor-Knob README document/asset links exist; 800 × 480 screenshot dimensions verified. Only exact release manifests and checksum lists copied into repository documentation.
 - CONFIRMED — DONE: The approved 75-path commit `625a4752f89a1ded23f8724ec56314f6d158a6cf` was published on GitHub's `rotorknob` branch with annotated `v0.1.12` tag. The original `main` remains `c9337ea51a8f6313bc167c52fb056c573422aca3`. GitHub repository metadata and remote HEAD confirm `rotorknob` as default. The tag resolves to the local accepted source commit. Remote README, native dashboard preview and release manifest Git blob hashes match the local source. The user-approved publication contains no keys, device backups, local build outputs or the cancelled-order monitor tool.
 
+## ORDER #022 — verified project cleanup
+
+- CONFIRMED — DONE: Complete private backup at `D:\DOKU\GURU\Rotor-Knob-Backup-ORDER022-20261222-145017\`, 37,836 files and 2,301,380,015 bytes with matching SHA-256. All-refs Git bundle verification succeeded; its SHA-256 is `2e78a1b6097cdee40ddcf0104ed0f908891d4d6d89946161c6cd394b1eb1dfc5`. Restoration instructions and full inventory are in the private backup.
+- CONFIRMED — DONE: Baseline compiler dependency and allocated map review, 26,151 removal files checked against verified backup before deletion. Retain the accepted runtime code and recovery packages; remove unused applications, unlinked components and obsolete build/test/assets. Details in `docs/rotor/order022-cleanup.md`. The generated SDK configuration, partition CSV and dependency lock match the accepted baseline.
+- CONFIRMED — DONE: Supplementary verified private GitHub mirror and all-refs bundle preserve 14 remote branches and 78 tags. SHA-256 `506E7EB9EF43EE49A2F5C11ABC43CE16A836C6ABDCF033D8D831BAF54B5BF8A4`.
+- CONFIRMED — DONE: Clean ESP-IDF 5.5.5 / LVGL 9.3.0 v0.1.12 build, image checksum, validation hash and RSA-3072 signature passed. Re-link audit of the retained objects in the accepted archive order reproduces all seven application payload segments except the permitted app descriptor metadata. The ordinary signed build has a 28-byte IROM layout difference due to archive order and linker relaxation. All 159 existing release/recovery files, partition and OTA data remain exact. Details in `docs/rotor/order022-cleanup.md` and `build_order022/reference-link-order-audit.log`.
+- CONFIRMED — DONE: 8,593 native UI checks, 11,665 clockface checks, ten shared host tests, six UDP tests, 100 simulated UDP loss/recovery cycles, production HTTP/NVS/JavaScript, fresh 800 × 480 loopback browser, linked web resources and 36 Flasher tests plus source/EXE simulation passed. CPU remains NOT MEASURED. VS Code Source Control and diff verified in the correct workspace on `rotorknob`.
+- CONFIRMED — IN_PROGRESS: Final Git review and authorized publication.
+
 ## Exactly one next step
 
-Confirm independent recovery copies of the accepted v0.1.12 source, signed release, device backup and original key under a separate approved maintenance order.
+Publish the verified ORDER #022 cleanup on `rotorknob` and confirm all preserved remote references.

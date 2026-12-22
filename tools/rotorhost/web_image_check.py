@@ -52,7 +52,7 @@ def main():
         for name in ('radio_html', 'index_html'):
             assert not symbols('_binary_' + name + '_start')
             assert not symbols('_binary_' + name + '_end')
-            assert (web / (name.removesuffix('_html') + '.html')).read_bytes() not in binary
+            assert not (web / (name.removesuffix('_html') + '.html')).exists()
         for name in ('root_get', 'config_page', 'rotor_get', 'rotor_post'):
             assert symbols(name), f'missing production handler {name}'
         for name in ('radio_page', 'radio_get', 'radio_set'):

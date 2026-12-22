@@ -51,15 +51,16 @@ def main():
     routes += source[source.index('static esp_err_t root_get('):]
     (build / 'web_routes.inc').write_text(routes, encoding='utf-8')
 
-    # Use the actual build's gzip bytes and the original embedded text files.
-    # The legacy pages are included in this host fixture to make any old
-    # fallback immediately identifiable, even after excluding them from IDF.
+    # Use the actual build's gzip bytes and retained embedded text files.
+    # Test-only sentinels detect the removed legacy page fallback.
     www = root / 'components/webcfg/www'
     packed = (build / 'esp-idf/webcfg/dashboard.html.gz').read_bytes()
     assert gzip.decompress(packed) == (www / 'dashboard.html').read_bytes()
     assets = {'dashboard_html_gz': packed}
-    for name in ('rotor', 'radio', 'index', 'portal'):
+    for name in ('rotor', 'portal'):
         assets[name + '_html'] = (www / (name + '.html')).read_bytes() + b'\0'
+    assets['radio_html'] = b'LEGACY RADIO PAGE\0'
+    assets['index_html'] = b'LEGACY INDEX PAGE\0'
     version = re.search(r'set\(PROJECT_VER "(v[0-9.]+)"\)', (root / 'CMakeLists.txt').read_text()).group(1)
     resources = [f'#define ROTOR_TEST_VERSION "{version}"']
     for name, data in assets.items():

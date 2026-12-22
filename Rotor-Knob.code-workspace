@@ -21,6 +21,8 @@
                 "IDF_COMPONENT_CACHE_PATH": "D:/DOKU/GURU/Rotor-Knob/build_rotorknob/component_cache",
                 "IDF_COMPONENT_LOCAL_STORAGE_URL": "file://C:\\Espressif\\tools"
             },
-            "C_Cpp.default.compileCommands": "${workspaceFolder}/build_rotorknob/compile_commands.json"
+            "C_Cpp.default.compileCommands": "${workspaceFolder}/build_rotorknob/compile_commands.json",
+            "git.enabled": true,
+            "git.autoRepositoryDetection": true
         }
 }

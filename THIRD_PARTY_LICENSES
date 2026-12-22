@@ -1,7 +1,33 @@
 # Third-party components
 
-The firmware links or embeds the following. All are redistributable under
-permissive terms, with one exception noted at the end.
+## Retained Rotor-Knob firmware and build dependencies
+
+The accepted Rotor-Knob variant retains the following firmware components
+and build inputs. The pinned versions of managed dependencies are recorded
+in `dependencies.rotorknob.lock`.
+
+| Component | Licence / attribution |
+|---|---|
+| VFO-Knob (Joeri Van Dooren / Guru-RF) | Apache-2.0 |
+| ESP-IDF 5.5.5 (Espressif), ESP-IDF display/touch drivers and LVGL port, CMake utilities, mDNS | Apache-2.0 |
+| RotorControl (stefan-wr/esp-rotor-control), rev. 5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44 | Apache-2.0; see `docs/rotor/web-upstream.md` and the prototype LICENSE/NOTICE |
+| LVGL 9.3.0 | MIT |
+| FreeRTOS | MIT |
+| lwIP | BSD-3-Clause |
+| Mbed TLS | Apache-2.0 |
+| TinyUSB (the existing USB networking build dependency) | MIT |
+| Waveshare SH8601 display initialization sequence | Apache-2.0; original notice below |
+| Hack 3.003 (Source Foundry), `font_hack_46.c`, `font_hack_96.c` | MIT / Bitstream Vera License; `components/ui/fonts/Hack-LICENSE.md` |
+| Noto Sans CJK JP 2.004 (Adobe), `font_matrix_18.c` | SIL OFL 1.1; `components/ui/fonts/NotoSansCJK-LICENSE.txt` |
+| tzdata, embedded `components/webcfg/www/tz.txt` | public domain |
+| RF.Guru boot logo, generated from the RF.Guru logo source | © RF.Guru, used as product branding with project-owner permission; retain the notice in `components/ui/rfguru_logo.c` |
+
+## Historical upstream attribution
+
+The following inventory is preserved to credit the inherited project and
+its earlier variants. ORDER #022 archives the unrelated applications,
+protocols and assets outside the active Rotor-Knob tree. Their attribution
+and licence history remain available in the verified backup and Git history.
 
 | Component | Licence |
 |---|---|

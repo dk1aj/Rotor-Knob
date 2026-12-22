@@ -1,5 +1,10 @@
 # Rotor-Knob Changelog
 
+## 2026-12-22 — ORDER #022, Rotor-Knob project cleanup
+
+- Verified a complete dated project backup and local/remote all-refs Git bundles before removing unused upstream components, variants, assets, test suites and old build outputs. Retained all linked Rotor-Knob code and shared dependencies, release and recovery packages, and third-party credits.
+- Enabled workspace Git integration and verified the live Source Control view and diffs. The clean signed v0.1.12 build passed all retained regressions. Re-linking the retained objects in the accepted archive order reproduces the original application payload outside build metadata. The ordinary candidate has a different linker layout; the accepted release package remains unchanged. See `docs/rotor/order022-cleanup.md`.
+
 ## 2026-12-22 — v0.1.12 hardware acceptance and pre-ORDER #021 verification
 
 - Operator confirmed installed v0.1.12 and physical acceptance. Authorized real-device read-only HTTP confirms passwordless access, exact production HTML, protected administrative routes, two independent 800 × 480 browser sessions and client-only reconnect. Internal heap returned to its pre-session value. CPU utilization is **NOT MEASURED**; the operator expressly approved Option 2 and accepted this limitation without additional instrumentation, credential access or firmware changes.

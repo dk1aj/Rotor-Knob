@@ -16,7 +16,8 @@
         "IDF_COMPONENT_LOCAL_STORAGE_URL": "file://C:\\Espressif\\tools"
     },
     "C_Cpp.default.compileCommands": "${workspaceFolder}/build_rotorknob/compile_commands.json",
-    "git.enabled": false,
+    "git.enabled": true,
+    "git.autoRepositoryDetection": true,
     "clangd.path": "C:\\Espressif\\tools\\esp-clang\\esp-19.1.2_20250312\\esp-clang\\bin\\clangd.exe",
     "clangd.arguments": [
       "--background-index",

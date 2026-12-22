@@ -4,6 +4,8 @@
 
 The operator confirmed hardware acceptance of Rotor-Knob v0.1.12 on 2026-12-22. This is the current supported firmware baseline, with the verified package in `dist/Rotor-Knob-v0.1.12/`, ESP-IDF 5.5.5, ESP32-S3, `VFO_RADIO=rotorknob`, LVGL 9.3.0 and the established RSA-3072 signing key. The accepted v0.1.9 LVGL Pro XML defines the physical layout, with the approved needle-foreground update from ORDER #016. ORDER #018 provides passwordless ordinary web configuration with protected commands and sensitive operations; ORDER #019 provides the approved 800 × 480 web dashboard. See `docs/rotor/order019-integration.md` for direct device observations and remaining measurement limits. Earlier order-specific sections preserve release history.
 
+ORDER #022 confines the active project and build entry point to `VFO_RADIO=rotorknob`. The accepted board, settings schema, diagnostic interfaces, protocol and application behavior are retained. The shared no-radio interface and common code used by the accepted firmware remain dependencies. Previous firmware packages, Git tags and original recovery files are preserved. Cleanup verification compares the executable application segments against the accepted signed v0.1.12 image. See `docs/rotor/order022-cleanup.md`.
+
 **Antenna Bearing — CANCELLED / NOT PLANNED.** The proposed DX locator feed, geographic bearing calculation, Short Path, Long Path and Distance functionality are removed from the development roadmap by ORDER #014. Existing station callsign, optional Maidenhead locator and stored path preference remain part of the accepted configuration schema. The controller's existing independent WSJT-X behavior remains in force.
 
 

@@ -14,6 +14,10 @@ These rules apply to the entire repository `D:\DOKU\GURU\Rotor-Knob`. More speci
 
 Inspect the existing state, describe files, commands, risks and verification, execute the authorized scope, verify the result and maintain STATUS.md and DECISIONS.md. When an order grants end-to-end approval, proceed through its authorized phases without additional intermediate approval. Otherwise obtain explicit approval before mutations and hardware operations. Record exactly one next step upon completion.
 
+### ORDER #022 — verified Rotor-Knob-only cleanup
+
+The operator authorizes a complete dated local backup outside the project, verified Git bundle, removal of confirmed unused upstream components and artifacts, Rotor-Knob-only build and documentation consolidation, workspace Git configuration, ESP-IDF 5.5.5 clean compilation, relevant offline regressions and the named Git commit/push on `rotorknob`. Verify the backup before any removal. Preserve the accepted v0.1.12 functionality and signed packages, original signing key, device recovery backups, remote `main`, all existing tags and controller. Preserve linked/shared code and validate code/data equivalence with the accepted image. Do not merge upstream, force-push, flash or command the rotor. Keep private backup data outside Git.
+
 ### Pre-ORDER #021 review and approved GitHub synchronization
 
 On 2026-12-22 the operator confirmed installed v0.1.12 and successful hardware acceptance, separately approved read-only HTTP GET diagnostics, and expressly approved Option 2. CPU utilization is **NOT MEASURED**. The operator accepted this measurement limitation; additional CPU instrumentation, credential access and firmware changes for the acceptance are excluded. After all ORDER #018, #019 and #020 acceptance gates passed, the operator approved publishing the reviewed accepted source, tests, documentation, release metadata and curated previews as a new `rotorknob` GitHub branch with an annotated `v0.1.12` tag and setting that branch as the default. Preserve remote `main` and private keys, backups and local build artifacts. No additional flash, hardware writes, force push or upstream merge is approved.

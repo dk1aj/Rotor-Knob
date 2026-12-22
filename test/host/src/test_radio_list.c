@@ -1,8 +1,5 @@
-/* radio.h's radio_list_item(): a name out of a radio's list of antennas, as
- * the page, the log and the clients read them -- and in step with
- * flex_parse.c's counting and finding, which place the same names. */
+/* radio.h's radio_list_item(): names in the shared diagnostics interface. */
 #include "tiny.h"
-#include "flex_parse.h"
 #include "radio.h"
 
 T_MAIN({
@@ -28,14 +25,17 @@ T_MAIN({
     CHECK(radio_list_item("LONGNAME,B", 1, s, sizeof s));
     CHECK_STR(s, "B");
 
-    CASE("empty names skipped, as flex_list_* skip them");
+    CASE("empty names skipped");
     const char *e = ",ANT1,,ANT2,";
-    CHECK_EQ(flex_list_count(e), 2);
+    CHECK(radio_list_item(e, 0, v, sizeof v));
+    CHECK_STR(v, "ANT1");
     CHECK(radio_list_item(e, 1, v, sizeof v));
     CHECK_STR(v, "ANT2");
-    CHECK_EQ(flex_list_find(e, "ANT2"), 1);
-    for (int i = 0; i < flex_list_count(l); i++) {
-        CHECK(radio_list_item(l, i, v, sizeof v));
-        CHECK_EQ(flex_list_find(l, v), i);
-    }
+    CHECK(!radio_list_item(e, 2, v, sizeof v));
+    CHECK(radio_list_item(l, 1, v, sizeof v));
+    CHECK_STR(v, "ANT2");
+    CHECK(radio_list_item(l, 3, v, sizeof v));
+    CHECK_STR(v, "RX_B");
+    CHECK(radio_list_item(l, 4, v, sizeof v));
+    CHECK_STR(v, "XVTA");
 })
