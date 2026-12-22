@@ -16,7 +16,7 @@ Inspect the existing state, describe files, commands, risks and verification, ex
 
 ### Pre-ORDER #021 review and approved GitHub synchronization
 
-On 2026-12-22 the operator confirmed installed v0.1.12 and successful hardware acceptance, separately approved read-only HTTP GET diagnostics, and accepted the CPU measurement limitation without further firmware instrumentation. After all ORDER #018, #019 and #020 acceptance gates passed, the operator approved publishing the reviewed accepted source, tests, documentation, release metadata and curated previews as a new `rotorknob` GitHub branch with an annotated `v0.1.12` tag and setting that branch as the default. Preserve remote `main` and private keys, backups and local build artifacts. No additional flash, hardware writes, force push or upstream merge is approved.
+On 2026-12-22 the operator confirmed installed v0.1.12 and successful hardware acceptance, separately approved read-only HTTP GET diagnostics, and expressly approved Option 2. CPU utilization is **NOT MEASURED**. The operator accepted this measurement limitation; additional CPU instrumentation, credential access and firmware changes for the acceptance are excluded. After all ORDER #018, #019 and #020 acceptance gates passed, the operator approved publishing the reviewed accepted source, tests, documentation, release metadata and curated previews as a new `rotorknob` GitHub branch with an annotated `v0.1.12` tag and setting that branch as the default. Preserve remote `main` and private keys, backups and local build artifacts. No additional flash, hardware writes, force push or upstream merge is approved.
 
 ### ORDER #020 — Windows Flasher simplification
 

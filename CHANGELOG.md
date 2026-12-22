@@ -2,7 +2,7 @@
 
 ## 2026-12-22 — v0.1.12 hardware acceptance and pre-ORDER #021 verification
 
-- Operator confirmed installed v0.1.12 and physical acceptance. Authorized real-device read-only HTTP confirms passwordless access, exact production HTML, protected administrative routes, two independent 800 × 480 browser sessions and client-only reconnect. Internal heap returned to its pre-session value. The operator accepted the unmeasured CPU metric without additional instrumentation.
+- Operator confirmed installed v0.1.12 and physical acceptance. Authorized real-device read-only HTTP confirms passwordless access, exact production HTML, protected administrative routes, two independent 800 × 480 browser sessions and client-only reconnect. Internal heap returned to its pre-session value. CPU utilization is **NOT MEASURED**; the operator expressly approved Option 2 and accepted this limitation without additional instrumentation, credential access or firmware changes.
 - Repeated the full affected offline test suites, corrected two asynchronous test-harness waits, and independently verified the original v0.1.11 and v0.1.12 signed release images. Updated README with native gallery and complete project attribution. The operator approved a dedicated `rotorknob` GitHub branch, v0.1.12 tag and default-branch setting while retaining the upstream main.
 - Published the accepted v0.1.12 source, native previews and release metadata at the annotated `v0.1.12` tag on GitHub's new default `rotorknob` branch. Verified the remote main commit was retained and published README and release files match the local Git objects.
 
