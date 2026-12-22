@@ -22,6 +22,24 @@ def main():
     handlers += part('static esp_err_t rotor_json(', '\n#endif')
     (build / 'web_handlers.inc').write_text(handlers, encoding='utf-8')
 
+    # Verify the original entry guard for each administrative route. Execute
+    # that guard in the mock, with the hardware/NVS operation body omitted.
+    protected = ('status_get', 'config_get', 'config_post', 'ota_get', 'ota_post',
+                 'reboot_post', 'card_post', 'coredump_get', 'report_get', 'screenshot_get',
+                 'tz_get', 'bt_get_h', 'bt_post_h', 'bt_update_h', 'wifi_get_h',
+                 'wifi_post_h', 'radios_get_h', 'radios_post_h', 'radios_switch_h',
+                 'ota_upload_run')
+    guards = []
+    for name in protected:
+        guard = re.search(rf'static esp_err_t {name}\(httpd_req_t \*r\)\s*\{{\s*REQUIRE_AUTH\(r\);', source)
+        assert guard, f'missing administrative entry guard: {name}'
+        guards.append(guard.group() + '\n    return ESP_OK;\n}')
+    assert 'ota_upload_run(r)' in part('static esp_err_t ota_upload_post(', '\n}')
+    guards.append('static esp_err_t ota_upload_post(httpd_req_t *r) { return ota_upload_run(r); }')
+    for name in ('scan_get', 'join_post', 'join_get'):
+        assert re.search(rf'static esp_err_t {name}\(httpd_req_t \*r\)\s*\{{\s*if \(!net_prov_ap_active\(\)\) return httpd_resp_send_404\(r\);', source)
+    (build / 'web_guard_routes.inc').write_text('\n'.join(guards), encoding='utf-8')
+
     # Compile the actual page selection and registration, including the
     # production variant predicate. The v0.1.5 API-only test omitted these.
     routes = part('#define RADIO_PAGE ', '\n\n') + '\n'

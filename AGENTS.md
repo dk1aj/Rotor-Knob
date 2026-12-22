@@ -14,7 +14,27 @@ These rules apply to the entire repository `D:\DOKU\GURU\Rotor-Knob`. More speci
 
 Inspect the existing state, describe files, commands, risks and verification, execute the authorized scope, verify the result and maintain STATUS.md and DECISIONS.md. When an order grants end-to-end approval, proceed through its authorized phases without additional intermediate approval. Otherwise obtain explicit approval before mutations and hardware operations. Record exactly one next step upon completion.
 
-### ORDER #015 — current baseline preservation authorization
+### Pre-ORDER #021 review and approved GitHub synchronization
+
+On 2026-12-22 the operator confirmed installed v0.1.12 and successful hardware acceptance, separately approved read-only HTTP GET diagnostics, and accepted the CPU measurement limitation without further firmware instrumentation. After all ORDER #018, #019 and #020 acceptance gates passed, the operator approved publishing the reviewed accepted source, tests, documentation, release metadata and curated previews as a new `rotorknob` GitHub branch with an annotated `v0.1.12` tag and setting that branch as the default. Preserve remote `main` and private keys, backups and local build artifacts. No additional flash, hardware writes, force push or upstream merge is approved.
+
+### ORDER #020 — Windows Flasher simplification
+
+ORDER #020 authorizes the scoped Windows Flasher source changes, simulator and offline tests, portable EXE rebuild using the existing pinned dependencies and documentation updates. Firmware installation requires explicit confirmation, live device/MAC/ESP32-S3/flash capacity/security checks, validated manifest and SHA-256, partition layout validation, non-erase writes and native esptool integrity/error handling. A new backup and independent final readback are manual options for firmware installation. Existing full-backup restoration retains its verified pre-restore safety backup and readback. Transfer rates are 115200, 230400, 460800 (default) and 921600. Firmware changes, real hardware operations, flash, commit and push require separate approval.
+
+### ORDER #019 — RotorControl web interface, approved integration and offline verification
+
+ORDER #019 Phase A produced an isolated HTML/CSS/SVG visual prototype with simulated data only. The operator explicitly granted visual approval on 2026-12-22 (“freigabe”). Phase B integration of the approved design and the subsequent ORDER #019 offline Phase C regression tests, ESP-IDF 5.5.5 signed build and local non-erase release preparation are authorized. Preserve ORDER #018 authentication boundaries, the 360 × 360 physical display, hardware, controller, earlier releases and approved protocol. Hardware diagnostics, installation, flash, real movement, commit and push require separate authorization.
+
+### ORDER #018 — previous passwordless web configuration authorization
+
+ORDER #018 authorizes investigation and scoped Rotor-Knob v0.1.11 HTTP/UI configuration changes, offline and fresh-browser regression checks, ESP-IDF 5.5.5 signed build, local non-erase package preparation and configuration documentation. Ordinary configuration and nonsecret read/export access are passwordless. Retain the existing login and request validation for sensitive operations, credentials, controller/transport configuration and all web rotor commands. Preserve Wi-Fi authentication, stored settings and previous releases. Hardware access, flashing, commit and push require separate approval.
+
+### ORDER #016 — previous needle-foreground authorization
+
+ORDER #016 authorizes the scoped v0.1.10 firmware change that displays both ACTUAL and TARGET needles above the existing command buttons, with unchanged needle geometry, colors, movement, non-clickable input behavior, button hit areas, callbacks and remaining layout. Native and offline regression tests, ESP-IDF 5.5.5 signed build, preview and local non-erase release package preparation are authorized. The operator-accepted v0.1.9 baseline and all previous packages remain preserved. Hardware access, flash, commit and push require separate approval.
+
+### ORDER #015 — baseline preservation authorization (closed)
 
 ORDER #015 authorized repository inventory, exclusion of local/private artifacts, preparation of the versioned source and documentation, and verification through an isolated rebuild of the accepted v0.1.9 source. The operator separately approved staging the reviewed 130 paths, the named local commit and the annotated local `v0.1.9` tag. Preserve existing source functionality, accepted release images, device backups, signing key and both ESP-IDF versions. Firmware changes, flashing, deletion of backups and pushing are outside this approval. Any subsequent Git write requires separate authorization.
 
@@ -72,7 +92,7 @@ ESP-IDF builds, installations, dependency updates and tool configuration changes
 
 COM numbers are dynamic. Select the primary ESP32-S3 using USB VID/PID (native USB Serial/JTAG `303A:1001`), interface description, chip type and MAC `44:BD:8D:6E:43:E0`. Verify the live chip, MAC, flash size, security state and partition layout before an authorized installation. The secondary ESP32 companion was reported on COM11 (informational); leave it untouched regardless of assignment. A CH340 or other UART bridge is not the primary interface.
 
-Read-only diagnostics approved in the current order may use the identified primary device and verified endpoint. Flash, restore, OTA installation, reset or other hardware writes require separate authorization. Before writing confirm target identity, addresses, hashes, flash command, backup and recovery path. Preserve existing backups. Do not send real rotor movement commands under ORDER #011.
+Read-only diagnostics approved in the current order may use the identified primary device and verified endpoint. Flash, restore, OTA installation, reset or other hardware writes require separate authorization. Before writing confirm target identity, addresses, hashes, flash command and recovery path. Follow ORDER #020 for optional manual firmware-installation backup and the existing verified pre-restore safety backup. Preserve existing backups. Do not send real rotor movement commands under ORDER #011.
 
 ## MAC addresses and protections
 

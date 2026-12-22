@@ -34,11 +34,11 @@ class RotorSimulatorTests(unittest.TestCase):
         self.assertEqual(self.sim.snapshot(), ())
 
     def test_explicit_commands_and_authorized_source(self):
-        for packet in (b"<PST><AZIMUTH>128</AZIMUTH></PST>",
-                       b"<PST><STOP>1</STOP></PST>",
-                       b"<PST><PARK>1</PARK></PST>"):
+        for count, packet in enumerate((b"<PST><AZIMUTH>128</AZIMUTH></PST>",
+                                       b"<PST><STOP>1</STOP></PST>",
+                                       b"<PST><PARK>1</PARK></PST>"), 1):
             self.knob.sendto(packet, self.sim.address)
-        self._wait_commands(3)
+            self._wait_commands(count)
         self.assertEqual([x.name for x in self.sim.snapshot()], ["GO", "STOP", "PARK"])
         self.assertTrue(all(x.peer[1] == 12001 for x in self.sim.snapshot()))
 
@@ -49,7 +49,7 @@ class RotorSimulatorTests(unittest.TestCase):
         other.sendto(b"<PST><PARK>1</PARK></PST>", self.sim.address)
         other.sendto(b"<PST><STOP>1</STOP></PST>", self.sim.address)
         other.close()
-        self._wait_commands(1)
+        self._wait_commands(1, refused=2)
         self.assertEqual([x.name for x in self.sim.snapshot()], ["STOP"])
         self.assertEqual(len(self.sim.refused), 2)
 
@@ -69,10 +69,10 @@ class RotorSimulatorTests(unittest.TestCase):
             self.assertIsNone(parse_az_reply(packet), packet)
         self.assertEqual(parse_az_reply(b"AZ:359.9\r\n"), 359.9)
 
-    def _wait_commands(self, count):
+    def _wait_commands(self, count, refused=0):
         import time
-        deadline = time.monotonic() + 0.5
-        while time.monotonic() < deadline and len(self.sim.snapshot()) < count:
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline and (len(self.sim.snapshot()) < count or len(self.sim.refused) < refused):
             time.sleep(0.005)
 
 

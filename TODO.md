@@ -2,13 +2,13 @@
 
 ## Rotor-Knob maintenance priorities — ORDER #014
 
-**Accepted baseline v0.1.9.** Operator hardware acceptance is complete. There are no outstanding release-blocking defects or approved firmware feature requirements. The following items are future maintenance proposals and require their own authorization.
+**Accepted baseline v0.1.12.** Operator hardware acceptance is complete. The earlier v0.1.9 recovery baseline remains preserved. There are no outstanding release-blocking defects or approved firmware feature requirements. The following items are future maintenance proposals and require their own authorization.
 
 | Priority | Genuine outstanding work | Evidence and scope |
 | --- | --- | --- |
 | P1 | Confirm independent recovery copies of the accepted baseline | ORDER #015 verified the source-only rebuild with byte-identical executable payload and layout, and the operator approved the local source commit and `v0.1.9` tag. Confirm independent recovery copies of the versioned source, signed release, device backup and original key. Keep private material outside Git. |
-| P2 | Make Flasher regression fixtures reproducible | `tools/Rotor-Knob-Flasher/test_flasher.py` refers to historical directories `dist/rotorknob-v0.1.0-order008` and `dist/rotorknob-order007`, both absent. The unchanged 31 tests passed with isolated reconstructed plan fixtures over v0.1.9 images. A future test-only change can provide self-contained, correctly identified fixtures without touching release packages or hardware. |
-| P3 | Optional long-duration reliability measurement | No 24-hour Rotor-Knob soak or measured long-duration heap/PSRAM, network reconnect and dashboard responsiveness record is documented. Adapt the inherited endurance-soak idea to the accepted v0.1.9 baseline, using passive diagnostics and DEMO or read-only feedback under separate authorization. Hardware acceptance remains complete. |
+| Closed | Make Flasher regression fixtures reproducible | ORDER #020 uses the verified `dist/Rotor-Knob-v0.1.12/` package and generates the historical erase-plan fixture only in temporary test storage. All 36 tests pass independently of the missing old package directories. |
+| Closed | Long-duration reliability measurement | Cancelled by the operator on 2026-12-22. Partial ORDER #017 records and completed offline checks are retained. |
 
 **Antenna Bearing — CANCELLED / NOT PLANNED.** The proposed DX locator feed, geographic bearing calculation, Short Path/Long Path and Distance functions are removed from the roadmap. The existing station locator and path preference remain persisted configuration fields.
 

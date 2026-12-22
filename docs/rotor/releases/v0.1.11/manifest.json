@@ -1,0 +1,101 @@
+{
+  "project": "Rotor-Knob",
+  "release": "v0.1.11",
+  "order": "018",
+  "build": {
+    "idf": "ESP-IDF v5.5.5",
+    "target": "esp32s3",
+    "variant": "rotorknob",
+    "version": "v0.1.11",
+    "image_version": 1,
+    "entry_point": "0x403761d0",
+    "segments": 7,
+    "image_checksum_valid": true,
+    "image_validation_hash_valid": true,
+    "signature": "RSA-3072 Secure Boot v2; signature block 0 verified using the persistent project key",
+    "hardware_tested": false,
+    "private_key_in_package": false,
+    "inherited_rf_guru_ota": "disabled in Rotor-Knob variant",
+    "automatic_companion_updates": "excluded; bt_link_init absent from ELF",
+    "lvgl": "9.3.0"
+  },
+  "device_preflight": {
+    "mac": "44:BD:8D:6E:43:E0",
+    "chip": "ESP32-S3",
+    "flash_size": "16MB",
+    "usb_mode": "USB-Serial/JTAG",
+    "identity_source": "ORDER #018 reuses the verified v0.1.10 non-erase plan. Verify live primary ESP32-S3 chip, MAC, flash size, security state and partition table before separately authorized installation."
+  },
+  "installation_plan": {
+    "erase_all": false,
+    "partition_table_write": false,
+    "writes": {
+      "bootloader.bin": "0x0",
+      "ota_data_initial.bin": "0xf000",
+      "rotorknob.bin": "0x20000"
+    },
+    "preserved": [
+      "NVS",
+      "LittleFS storage",
+      "coredump",
+      "OTA1"
+    ],
+    "flash_parameters": {
+      "flash_mode": "dio",
+      "flash_size": "keep",
+      "flash_freq": "80m"
+    }
+  },
+  "offline_verification": {
+    "http_permissions": "PASS: actual Rotor handlers, route registration and 20 source-verified shared administrative method guards; public GET pages/status, test/export and allowlisted saves; existing Basic auth/default gate, CSRF, mixed save rejection, replay/bounds and no anonymous commands",
+    "credential_redaction": "PASS: stored fixture Wi-Fi passwords and web login absent from anonymous status/export; protected Wi-Fi profile preservation, authenticated save and restore",
+    "browser": "PASS: fresh Edge profile with no Authorization header and no credential endpoint request, public dashboard/config, anonymous brightness save, two authenticated simulated dashboard sessions, responsive layout and no replay",
+    "web_configuration_js": "PASS: no automatic login, explicit password setup, changed fields only, generation and locator validation",
+    "lvgl_checks": 8593,
+    "lvgl_failed": 0,
+    "udp_simulator_tests": 6,
+    "firmware_nvs_udp_mock_tests": "PASS including 100 loss/recovery cycles without extra movement commands",
+    "production_elf_and_signed_resource_check": "PASS: linked dashboard, configuration and portal equal original sources/gzip; legacy radio/index pages and radio control routes absent",
+    "sdk_configuration": "PASS: SDK configuration, dependency lock, partition CSV and portal input unchanged",
+    "layout_images": "PASS: partition and OTA data match generated images; bootloader differs only in six timestamp bytes; all three package layout images copied byte-for-byte from v0.1.10",
+    "prior_packages": "PASS: all 110 existing distribution files retain SHA-256",
+    "windows_flasher_package_validator": "PASS",
+    "windows_flasher_exe_simulation": "PASS",
+    "windows_flasher_unit_tests": "31/31 PASS using isolated reconstructed historical plan fixtures with the verified v0.1.11 images"
+  },
+  "package_files": [
+    {
+      "file": "bootloader.bin",
+      "size": 22416,
+      "sha256": "DF3295C2D2D344AD4D0727AC6E507E2F2D7D6234EC8FF42228F040B576783403"
+    },
+    {
+      "file": "partition-table.bin",
+      "size": 3072,
+      "sha256": "AE6B95BE9B3159FD4778EAAC70D36FD1EF01E5FE4BC469AA90D5A5AE17DB3D8B"
+    },
+    {
+      "file": "ota_data_initial.bin",
+      "size": 8192,
+      "sha256": "7D2C7AC4888BFD75CD5F56E8D61F69595121183AFC81556C876732FD3782C62F"
+    },
+    {
+      "file": "rotorknob.bin",
+      "size": 1773568,
+      "sha256": "D587A263C21BBE81AF009C79065BE4F66BD1F70106C364407A258806D204EB8D"
+    }
+  ],
+  "resources": {
+    "web_html_bytes": 27637,
+    "web_gzip_bytes": 8681,
+    "signed_app_bytes": 1773568,
+    "app_partition_bytes": 3145728,
+    "app_partition_remaining_bytes": 1372160,
+    "static_internal_iram_bytes": 16384,
+    "static_internal_d_iram_bytes": 207018,
+    "static_external_ram_bss_bytes": 84116,
+    "runtime_heap_and_device_response": "Pending separately authorized physical v0.1.11 acceptance",
+    "upstream_revision": "5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44",
+    "config_html_bytes": 11354
+  }
+}

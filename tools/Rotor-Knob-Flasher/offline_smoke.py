@@ -16,7 +16,7 @@ from serial.tools import list_ports_windows
 import tkinter as tk
 
 from flasher_app import FlasherApp, Settings
-from flasher_core import load_package, require
+from flasher_core import DEFAULT_BAUD, TRANSFER_RATES, load_package, require
 from simulator import Simulator, simulated_ports
 
 
@@ -33,7 +33,6 @@ def run(report, package_path):
         lines.append("PASS Windows x64, esptool, pyserial, ESP32-S3 RAM stub resources")
         package = load_package(package_path)
         simulator = Simulator(package.partition_table)
-        original = bytes(simulator.memory)
 
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)
@@ -42,20 +41,20 @@ def run(report, package_path):
             root.withdraw()
             app = FlasherApp(root, simulator, simulated_ports, Settings(folder / "settings.json"))
 
-            def wait():
+            def wait(expected_status="Abgeschlossen"):
                 deadline = time.monotonic() + 30
                 while time.monotonic() < deadline:
                     root.update()
                     if not app.busy:
                         root.update()
                         if not app.busy:
-                            require(app.status.get() != "Fehlgeschlagen", "GUI operation failed.")
+                            require(app.status.get() == expected_status, f"Unexpected GUI status: {app.status.get()}")
                             return
                     time.sleep(0.01)
                 raise TimeoutError("GUI worker did not finish.")
 
             # Every dialog is substituted; no real COM enumeration or serial opening is allowed.
-            with patch("flasher_app.filedialog.askdirectory", return_value=str(folder)), \
+            with patch("flasher_app.filedialog.askdirectory", return_value=str(folder)) as choose_directory, \
                  patch("flasher_app.filedialog.askopenfilename") as open_file, \
                  patch("flasher_app.filedialog.asksaveasfilename", return_value=str(log_path)), \
                  patch("flasher_app.messagebox.askyesno", return_value=True) as confirm, \
@@ -88,32 +87,72 @@ def run(report, package_path):
                 require(app.package == package, "ZIP package verification failed.")
                 lines.append("PASS GUI directory and ZIP selection, manifest and hashes")
 
-                app.backup_button.invoke()
-                wait()
-                backup, = folder.glob("*.bin")
-                require(backup.read_bytes() == original, "Backup bytes mismatch.")
+                require(int(app.baud.get()) == DEFAULT_BAUD, "Incorrect default transfer rate.")
+                require(tuple(map(int, app.baud_box["values"])) == TRANSFER_RATES, "Incorrect baud options.")
+                require(app.baud_box.instate(["readonly"]), "Baud selector must be readonly.")
+                # Installation must work before any backup exists, and must never ask for a backup directory.
+                directory_calls = choose_directory.call_count
                 confirm.return_value = False
                 app.flash_button.invoke()
                 require(simulator.writes == [], "Cancelled flash proceeded.")
                 confirm.return_value = True
+                app.baud_box.set("921600")
                 app.flash_button.invoke()
+                require(app.baud_box.instate(["disabled"]), "Baud selection enabled during transfer.")
                 wait()
+                require(choose_directory.call_count == directory_calls, "Flash requested backup directory.")
+                require(simulator.reads == [(0x8000, 4096)] and not simulator.verifications,
+                        "Unexpected automatic backup or independent flash readback.")
+                require(not list(folder.glob("*.bin")), "Unexpected automatic backup file.")
+                require(simulator.transfer_rates == [921600], "Selected flash rate not used.")
+                require(len(simulator.writes) == len(package.segments), "Incorrect flash plan.")
+                lines.append("PASS independent flash without backup or readback, baud selector and confirmation")
+
+                app.baud_box.set("115200")
                 app.verify_button.invoke()
                 wait()
-                require(len(simulator.writes) == len(package.segments), "Incorrect flash plan.")
+                require(simulator.verifications == [(s.address, len(s.data)) for s in package.segments],
+                        "Manual verification did not read all segments.")
+                require(not list(folder.glob("*.bin")), "Manual verification created a backup.")
+                app.baud_box.set("230400")
+                app.backup_button.invoke()
+                wait()
+                backup, = folder.glob("*.bin")
+                flashed = bytes(simulator.memory)
+                require(backup.read_bytes() == flashed, "Manual backup bytes mismatch.")
+                require(simulator.transfer_rates == [921600, 115200, 230400], "Manual transfer rates not used.")
+                require(len(simulator.writes) == len(package.segments), "Manual reads wrote flash.")
+                # Restore the actual manual backup after simulating a changed flash byte.
+                simulator.memory[0x9000] ^= 1
+                app.baud_box.set("460800")
                 open_file.return_value = str(backup)
                 app.restore_button.invoke()
                 wait()
-                require(bytes(simulator.memory) == original, "Restore mismatch.")
-                require(len(list(folder.glob("*.bin"))) == 3, "Fresh backups missing.")
+                require(bytes(simulator.memory) == flashed, "Restore mismatch.")
+                require(len(list(folder.glob("*.bin"))) == 2, "Pre-restore backup missing.")
+                require(simulator.transfer_rates[-1] == 460800, "Restore rate not used.")
                 app.restart_button.invoke()
                 wait()
                 require(simulator.resets == 1, "Restart failed.")
-                lines.append("PASS GUI full backup, cancel/confirm, manifest flash, verify, restore, restart")
+                require(app.percent.get() == 100, "Progress did not complete.")
+                lines.append("PASS GUI independent backup and verification, restore with safety backup, restart")
+
+                simulator.fail_write = True
+                log_start = len(app.log_lines)
+                with patch("flasher_app.messagebox.showerror") as showerror:
+                    app.flash_button.invoke()
+                    wait("Fehlgeschlagen")
+                    require(showerror.call_count == 1, "Transfer error dialog missing.")
+                failed_log = "".join(app.log_lines[log_start:])
+                require("FEHLER" in failed_log and "Manifest writes completed" not in failed_log
+                        and "Operation abgeschlossen." not in failed_log,
+                        "Failed flash reported success.")
+                require(simulator.resets == 1, "Failed flash triggered a restart.")
+                require(choose_directory.call_count == directory_calls + 2, "Unexpected directory request.")
+                lines.append("PASS GUI transfer failure displayed, no false success, no automatic restart")
 
                 app.export_button.invoke()
                 require("Verified backup" in log_path.read_text(encoding="utf-8"), "Log export failed.")
-                require(app.percent.get() == 100, "Progress did not complete.")
                 require(Settings(folder / "settings.json").directory == str(folder), "Directory not persisted.")
                 require(simulator.opened == simulator.closed, "Simulated connection leaked.")
                 lines.append("PASS GUI live progress and log export, persistent last directory, closed connections")

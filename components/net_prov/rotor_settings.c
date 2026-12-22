@@ -176,11 +176,11 @@ static void wifi_list(rotor_backup_t *out)
 
 /* Commit the versioned config after the existing profile store accepts a new
  * network. Restore the profile list if the config commit fails. */
-static esp_err_t commit_locked(const rotor_config_t *cfg, const rotor_backup_t *restore)
+static esp_err_t commit_locked(const rotor_config_t *cfg, const rotor_backup_t *restore, bool update_wifi)
 {
     rotor_backup_t old = { .cfg = s_cfg };
-    wifi_list(&old);
-    bool wifi_changed = restore || strcmp(old.cfg.ssid, cfg->ssid) || strcmp(old.cfg.password, cfg->password);
+    if (update_wifi || restore) wifi_list(&old);
+    bool wifi_changed = restore || (update_wifi && (strcmp(old.cfg.ssid, cfg->ssid) || strcmp(old.cfg.password, cfg->password)));
     esp_err_t err = ESP_OK;
     if (restore) err = net_prov_wifis_save(restore->wifi, restore->count);
     else if (wifi_changed) err = cfg->ssid[0] ? net_prov_wifi_add(cfg->ssid, cfg->password) : net_prov_wifis_save(NULL, 0);
@@ -189,6 +189,8 @@ static esp_err_t commit_locked(const rotor_config_t *cfg, const rotor_backup_t *
      * carry them; a settings read gets the current preferred network. */
     memset(stored.ssid, 0, sizeof stored.ssid);
     memset(stored.password, 0, sizeof stored.password);
+    /* A repeated ordinary save must not invalidate an in-flight command. */
+    if (!update_wifi && !restore && !memcmp(&stored, &s_cfg, sizeof stored)) return ESP_OK;
     if (err == ESP_OK && memcmp(&stored, &s_cfg, sizeof stored)) err = write_blob("active", &stored, sizeof stored);
     if (err != ESP_OK) {
         if (wifi_changed && net_prov_wifis_save(old.wifi, old.count) != ESP_OK)
@@ -200,13 +202,23 @@ static esp_err_t commit_locked(const rotor_config_t *cfg, const rotor_backup_t *
     return ESP_OK;
 }
 
-esp_err_t rotor_settings_save(const rotor_config_t *cfg, uint32_t generation)
+static esp_err_t save(const rotor_config_t *cfg, uint32_t generation, bool update_wifi)
 {
     if (!s_lock || !rotor_config_valid(cfg)) return ESP_ERR_INVALID_ARG;
     xSemaphoreTake(s_lock, portMAX_DELAY);
-    esp_err_t err = generation == s_generation ? commit_locked(cfg, NULL) : ESP_ERR_INVALID_STATE;
+    esp_err_t err = generation == s_generation ? commit_locked(cfg, NULL, update_wifi) : ESP_ERR_INVALID_STATE;
     xSemaphoreGive(s_lock);
     return err;
+}
+
+esp_err_t rotor_settings_save(const rotor_config_t *cfg, uint32_t generation)
+{
+    return save(cfg, generation, true);
+}
+
+esp_err_t rotor_settings_save_preserving_wifi(const rotor_config_t *cfg, uint32_t generation)
+{
+    return save(cfg, generation, false);
 }
 
 esp_err_t rotor_settings_backup(void)
@@ -234,7 +246,7 @@ esp_err_t rotor_settings_restore(uint32_t generation)
             !backup.wifi[i].ssid[0] || !rotor_config_set(&c, RC_SSID, backup.wifi[i].ssid) ||
             !rotor_config_set(&c, RC_WIFI_PASS, backup.wifi[i].pass)) err = ESP_ERR_INVALID_ARG;
     }
-    if (err == ESP_OK) err = commit_locked(&backup.cfg, &backup);
+    if (err == ESP_OK) err = commit_locked(&backup.cfg, &backup, true);
     xSemaphoreGive(s_lock);
     return err;
 }

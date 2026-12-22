@@ -132,8 +132,8 @@ static esp_err_t deny_pw(httpd_req_t *r);
 
 /* A custom request header cannot be set by a cross-origin HTML form.
  * Browsers require a successful CORS preflight to send it cross-origin.
- * This HTTP server grants no CORS permissions. Apply to all authenticated
- * POST routes on the Rotor-Knob, including login changes and reboot. */
+ * This HTTP server grants no CORS permissions. Apply to all Rotor-Knob
+ * configuration/command POSTs, including anonymous saves and login changes. */
 static bool rotor_csrf_ok(httpd_req_t *r)
 {
 #if VFO_RADIO_ROTORKNOB
@@ -243,7 +243,11 @@ static esp_err_t deny_pw(httpd_req_t *r)
     }
     httpd_resp_set_status(r, "403 Forbidden");
     httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+#if VFO_RADIO_ROTORKNOB
+    return httpd_resp_sendstr(r, "Set a web password via Configuration > Sign in for protected actions");
+#else
     return httpd_resp_sendstr(r, "the knob's own password first: its page asks for one");
+#endif
 }
 
 /* A receiver's name on the pages (kiwi_rx_label, sdr_rx_label): what the
@@ -2104,7 +2108,7 @@ static esp_err_t sdr_test_h(httpd_req_t *r)
  * all while the radio is on the air. Not for the setup firmware, which has
  * no radio, nor svxconnect's reflector, nor the clock, the weather, the WiFi
  * Test or TailChaser. Rotor-Knob uses clock_client's always-ready no-radio
- * interface, but owns its own authenticated dashboard and API. */
+ * interface, but owns its own dashboard and API with protected commands. */
 #define RADIO_PAGE (!VFO_RADIO_SETUP && !VFO_RADIO_SVXCONNECT && !VFO_RADIO_PHONE && !VFO_RADIO_CLOCK && \
                     !VFO_RADIO_WEATHER && !VFO_RADIO_WIFITEST && !VFO_RADIO_TAILCHASER && !VFO_RADIO_TCTAG && \
                     !VFO_RADIO_ROTORKNOB)
@@ -2615,10 +2619,14 @@ static esp_err_t tz_get(httpd_req_t *r)
 
 static esp_err_t config_page(httpd_req_t *r)
 {
-    REQUIRE_AUTH(r);
 #if VFO_RADIO_ROTORKNOB
+    /* Explicit navigation lets the browser establish Basic credentials for
+     * protected operations. Ordinary page loads never challenge for them. */
+    const char *query = strchr(r->uri, '?');
+    if (query && !strcmp(query, "?login=1")) REQUIRE_AUTH(r);
     return send_page(r, rotor_html_start, rotor_html_end);
 #else
+    REQUIRE_AUTH(r);
     return send_page(r, index_html_start, index_html_end);
 #endif
 }
@@ -2635,7 +2643,7 @@ static esp_err_t rotor_json(httpd_req_t *r, bool export_config)
     cJSON_AddNumberToObject(object, "schema", ROTOR_CONFIG_VERSION);
     cJSON_AddNumberToObject(object, "generation", generation);
     for (unsigned i = 0; i < RC_FIELD_COUNT; ++i) {
-        if (i == RC_WIFI_PASS) continue;
+        if (rotor_fields[i].kind == RC_PASSWORD) continue;
         char value[65]; rotor_config_text(&cfg, i, value, sizeof value);
         cJSON_AddStringToObject(fields, rotor_fields[i].key, value);
     }
@@ -2694,8 +2702,33 @@ static esp_err_t rotor_json(httpd_req_t *r, bool export_config)
 
 static esp_err_t rotor_get(httpd_req_t *r)
 {
-    REQUIRE_AUTH(r);
     return rotor_json(r, false);
+}
+
+static unsigned rotor_field_id(const char *key)
+{
+    unsigned id = 0;
+    while (id < RC_FIELD_COUNT && strcmp(key, rotor_fields[id].key)) ++id;
+    return id;
+}
+
+/* Explicit allowlist. Changes to transport, operating mode and credentials
+ * require the existing web login even when combined with ordinary fields. */
+static bool rotor_public_save(const cJSON *fields)
+{
+    if (!cJSON_IsObject(fields)) return false;
+    for (const cJSON *item = fields->child; item; item = item->next) {
+        switch (rotor_field_id(item->string)) {
+        case RC_ENCODER_STEP:
+        case RC_BRIGHTNESS: case RC_ROTATION: case RC_SAVER: case RC_IDLE:
+        case RC_RING: case RC_OPACITY:
+        case RC_CALLSIGN: case RC_LOCATOR: case RC_PATH: case RC_HAPTIC:
+            break;
+        default:
+            return false;
+        }
+    }
+    return true;
 }
 
 static bool rotor_uint(const cJSON *json, const char *key, uint32_t maximum, uint32_t *out)
@@ -2709,7 +2742,10 @@ static bool rotor_uint(const cJSON *json, const char *key, uint32_t maximum, uin
 
 static esp_err_t rotor_post(httpd_req_t *r)
 {
-    REQUIRE_AUTH(r);
+    if (!rotor_csrf_ok(r)) {
+        httpd_resp_set_status(r, "403 Forbidden");
+        return httpd_resp_sendstr(r, "Missing request header");
+    }
     if (!r->content_len || r->content_len > 4096) return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Invalid body size");
     char *body = malloc(r->content_len + 1);
     if (!body) return httpd_resp_send_500(r);
@@ -2747,6 +2783,12 @@ static esp_err_t rotor_post(httpd_req_t *r)
     bool valid_generation = rotor_uint(json, "generation", UINT32_MAX, &gen);
     bool confirmed = cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(json, "confirm"));
     const char *name = cJSON_IsString(action) ? action->valuestring : "";
+    const cJSON *fields = cJSON_GetObjectItemCaseSensitive(json, "fields");
+    bool public_save = !strcmp(name, "save") && rotor_public_save(fields);
+    if (!public_save && strcmp(name, "test") && strcmp(name, "export")) {
+        if (!authorized(r)) { cJSON_Delete(json); return deny(r); }
+        if (pw_forced(r)) { cJSON_Delete(json); return deny_pw(r); }
+    }
     esp_err_t err = ESP_ERR_INVALID_ARG;
     bool export = false;
     if (!strcmp(name, "test")) { rotor_client_test(); err = ESP_OK; }
@@ -2776,17 +2818,15 @@ static esp_err_t rotor_post(httpd_req_t *r)
         if (!strcmp(name, "restore") && confirmed) err = rotor_settings_restore(gen);
         else if (!strcmp(name, "save")) {
             rotor_config_t cfg; rotor_settings_get(&cfg);
-            cJSON *fields = cJSON_GetObjectItemCaseSensitive(json, "fields");
             if (cJSON_IsObject(fields)) {
                 err = ESP_OK; uint32_t seen = 0;
                 for (const cJSON *item = fields->child; item; item = item->next) {
-                    unsigned id = 0;
-                    while (id < RC_FIELD_COUNT && strcmp(item->string, rotor_fields[id].key)) ++id;
+                    unsigned id = rotor_field_id(item->string);
                     if (id == RC_FIELD_COUNT || !cJSON_IsString(item) || (seen & (1u << id)) ||
                         !rotor_config_set(&cfg, id, item->valuestring)) { err = ESP_ERR_INVALID_ARG; break; }
                     seen |= 1u << id;
                 }
-                if (err == ESP_OK) err = rotor_settings_save(&cfg, gen);
+                if (err == ESP_OK) err = public_save ? rotor_settings_save_preserving_wifi(&cfg, gen) : rotor_settings_save(&cfg, gen);
             }
         }
     }
@@ -3271,9 +3311,7 @@ static esp_err_t root_get(httpd_req_t *r)
         httpd_resp_set_hdr(r, "Cache-Control", "no-store");
         return httpd_resp_send(r, portal_html_start, portal_html_end - portal_html_start - 1);
     }
-    REQUIRE_AUTH(r);
 #if VFO_RADIO_ROTORKNOB
-    if (pw_forced(r)) return send_page(r, rotor_html_start, rotor_html_end);
     httpd_resp_set_type(r, "text/html; charset=utf-8");
     httpd_resp_set_hdr(r, "Content-Encoding", "gzip");
     httpd_resp_set_hdr(r, "Cache-Control", "no-store");
@@ -3281,6 +3319,7 @@ static esp_err_t root_get(httpd_req_t *r)
     httpd_resp_set_hdr(r, "Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     return httpd_resp_send(r, dashboard_html_gz_start, dashboard_html_gz_end - dashboard_html_gz_start);
 #else
+    REQUIRE_AUTH(r);
 #if RADIO_PAGE
     /* The radio's controls while it is connected; the configuration page,
      * at /config, a button away -- and first of all while it asks for a

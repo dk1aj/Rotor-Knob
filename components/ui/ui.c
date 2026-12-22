@@ -3441,10 +3441,6 @@ static void rotor_face_build(void)
     lv_obj_set_style_bg_opa(circle, LV_OPA_TRANSP, 0); lv_obj_remove_flag(circle, LV_OBJ_FLAG_CLICKABLE);
     rotor_needle_create(&s_rotor_actual, 0xFFFFFF);
     rotor_needle_create(&s_rotor_target, 0xFFB84D);
-    /* Keep compass glyphs legible even when a thin shaft crosses them.
-     * The filled heads use their measured label bounds as exclusions. */
-    for (unsigned i = 0; i < 12; ++i) lv_obj_move_foreground(s_rotor_obstacles[i].obj);
-    for (unsigned i = 0; i < 4; ++i) lv_obj_move_foreground(s_rotor_readout[i]);
     /* Preserve the common needle pivot at the center of the dial. */
     lv_obj_t *pivot=lv_obj_create(s_rotor_root); lv_obj_remove_style_all(pivot); lv_obj_set_size(pivot,12,12);
     lv_obj_center(pivot); lv_obj_set_style_radius(pivot,LV_RADIUS_CIRCLE,0);
@@ -3498,10 +3494,14 @@ static void rotor_face_build(void)
         lv_obj_set_style_text_color(l,lv_color_hex(buttons[i].text),0);
         lv_obj_align(l,LV_ALIGN_CENTER,buttons[i].label_x,buttons[i].label_y);
     }
-    /* Heads occupy free space outside all control faces. Draw them above
-     * the theme's control shadows so a valid corner tip is never obscured
-     * by that shadow. Shafts remain below the controls. Both widgets are
-     * non-clickable, including in the CONFIG button's extended hit area. */
+    /* Draw both shafts above the controls, retaining the existing label and
+     * pivot layers above the shafts. All needle widgets remain non-clickable. */
+    lv_obj_move_foreground(s_rotor_actual.obj);
+    lv_obj_move_foreground(s_rotor_target.obj);
+    for (unsigned i = 0; i < 12; ++i) lv_obj_move_foreground(s_rotor_obstacles[i].obj);
+    for (unsigned i = 0; i < 4; ++i) lv_obj_move_foreground(s_rotor_readout[i]);
+    lv_obj_move_foreground(pivot);
+    /* Heads retain their measured clearances and remain above the shadows. */
     s_rotor_actual.head_obj = rotor_needle_widget(&s_rotor_actual, rotor_needle_head_cb);
     s_rotor_target.head_obj = rotor_needle_widget(&s_rotor_target, rotor_needle_head_cb);
     /* Centered beneath the connection status and above the needles, with a

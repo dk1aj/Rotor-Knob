@@ -14,6 +14,8 @@ FLASH_SIZE = 16 * 1024 * 1024
 TARGET_MAC = "44:BD:8D:6E:43:E0"
 TARGET_USB = (0x303A, 0x1001)
 SECTOR_SIZE = 4096
+TRANSFER_RATES = (115200, 230400, 460800, 921600)
+DEFAULT_BAUD = 460800
 # Verified ORDER #007/#008 layout, including the partition table itself.
 LAYOUT = {
     "bootloader.bin": (0x0, 0x8000),
@@ -252,15 +254,17 @@ class Operations:
         self.progress = progress
 
     @contextmanager
-    def connected(self, port, raw=False):
+    def connected(self, port, raw=False, *, baud=DEFAULT_BAUD):
         require(port.eligible, "Only native Espressif USB Serial/JTAG is permitted (303A:1001).")
+        require(baud in TRANSFER_RATES, "Unsupported transfer rate.")
         with self.backend.connect(port, self.log, self.progress) as device:
             info = device.info()
             self.log(info.summary())
             info.check_target()
             if raw:
                 info.check_writable()
-                device.prepare_flash()
+                self.log(f"Transfer rate: {baud} baud")
+                device.prepare_flash(baud)
             yield device, info
 
     def inspect(self, port):
@@ -283,8 +287,8 @@ class Operations:
         self.log(f"Verified backup: {path}\nSHA-256 {sha256(data)}")
         return path
 
-    def backup(self, port, directory):
-        with self.connected(port, raw=True) as (device, info):
+    def backup(self, port, directory, *, baud=DEFAULT_BAUD):
+        with self.connected(port, raw=True, baud=baud) as (device, info):
             return self.backup_connected(device, info, directory)
 
     def check_table(self, device, package):
@@ -293,17 +297,15 @@ class Operations:
             require(device.read(0x8000, SECTOR_SIZE) == expected,
                     "Installed partition table differs from package.")
 
-    def flash(self, port, package, backup_dir, confirmed=False):
+    def flash(self, port, package, *, confirmed=False, baud=DEFAULT_BAUD):
         require(confirmed, "Explicit confirmation is required.")
         require(not package.erase_all, "Full erase requested by manifest; installation blocked.")
-        with self.connected(port, raw=True) as (device, info):
+        with self.connected(port, raw=True, baud=baud) as (device, _):
             self.check_table(device, package)
-            self.backup_connected(device, info, backup_dir)
             device.info().check_writable()
             self.log("Writing manifest segments...")
             device.write(package.segments)
-            self.verify_connected(device, package.segments)
-            self.log("All manifest writes verified. Restart when ready.")
+            self.log("Manifest writes completed with esptool integrity checks. Manual readback verification available. Restart when ready.")
 
     def verify_connected(self, device, segments):
         for segment in segments:
@@ -311,15 +313,15 @@ class Operations:
             device.verify(segment.address, segment.data)
             self.log(f"Verified {segment.name}: SHA-256 {sha256(segment.data)}")
 
-    def verify_package(self, port, package):
-        with self.connected(port, raw=True) as (device, _):
+    def verify_package(self, port, package, *, baud=DEFAULT_BAUD):
+        with self.connected(port, raw=True, baud=baud) as (device, _):
             self.check_table(device, package)
             self.verify_connected(device, package.segments)
 
-    def restore(self, port, data, backup_dir, confirmed=False):
+    def restore(self, port, data, backup_dir, confirmed=False, *, baud=DEFAULT_BAUD):
         require(confirmed, "Explicit confirmation is required.")
         require(len(data) == FLASH_SIZE, "Backup must be exactly 16 MiB.")
-        with self.connected(port, raw=True) as (device, info):
+        with self.connected(port, raw=True, baud=baud) as (device, info):
             self.backup_connected(device, info, backup_dir)
             device.info().check_writable()
             segment = Segment("full flash backup", 0, data)

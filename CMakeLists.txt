@@ -197,6 +197,6 @@ if(VFO_KV_TEST)
 endif()
 if(VFO_RADIO STREQUAL "rotorknob")
     # Keep the independent product version out of the inherited repository tag.
-    set(PROJECT_VER "v0.1.9")
+    set(PROJECT_VER "v0.1.12")
 endif()
 project(vfo-knob-${VFO_RADIO})

@@ -1,0 +1,2107 @@
+{
+  "scenarios": {
+    "normal": {
+      "viewport": [
+        800,
+        480
+      ],
+      "document": [
+        800,
+        480
+      ],
+      "controls": [
+        {
+          "id": "controller",
+          "width": 65.1875,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "settings",
+          "width": 84.625,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "go",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "stop",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "park",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "manualTarget",
+          "width": 72,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "W\u00e4hlen",
+          "width": 84,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Nord \u00b7 0\u00b0",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 1",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Ost \u00b7 90\u00b0",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 2",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "S\u00fcd \u00b7 180\u00b0",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 3",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "West \u00b7 270\u00b0",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 4",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 5",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 6",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 7",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 8",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 9",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 10",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        }
+      ],
+      "texts": [
+        {
+          "text": "Rotor-Knobv0.1.11",
+          "clipped": false
+        },
+        {
+          "text": "Verbunden",
+          "clipped": false
+        },
+        {
+          "text": "SIMULATION",
+          "clipped": false
+        },
+        {
+          "text": "ACTUAL",
+          "clipped": false
+        },
+        {
+          "text": "72.0\u00b0",
+          "clipped": false
+        },
+        {
+          "text": "TARGET",
+          "clipped": false
+        },
+        {
+          "text": "72\u00b0",
+          "clipped": false
+        },
+        {
+          "text": "Differenz \u00b7 geo.",
+          "clipped": false
+        },
+        {
+          "text": "0.0\u00b0",
+          "clipped": false
+        },
+        {
+          "text": "Rotorsteuerung",
+          "clipped": false
+        },
+        {
+          "text": "Zielwahl startet keine Bewegung",
+          "clipped": false
+        },
+        {
+          "text": "Favoriten",
+          "clipped": false
+        },
+        {
+          "text": "Ziel w\u00e4hlen \u2192 GO",
+          "clipped": false
+        }
+      ],
+      "panels": [
+        {
+          "name": "layout",
+          "width": 800,
+          "height": 440
+        },
+        {
+          "name": "panel instrument",
+          "width": 434.546875,
+          "height": 424
+        },
+        {
+          "name": "controls-column",
+          "width": 341.453125,
+          "height": 424
+        },
+        {
+          "name": "panel control-panel",
+          "width": 341.453125,
+          "height": 146
+        },
+        {
+          "name": "panel favorites-panel",
+          "width": 341.453125,
+          "height": 270
+        }
+      ],
+      "svg": [
+        418.546875,
+        349
+      ],
+      "compassDiameter": 321.55056179775283,
+      "actual": "72.0\u00b0",
+      "target": "72\u00b0",
+      "needleVisible": true,
+      "goDisabled": false,
+      "parkDisabled": false,
+      "stopDisabled": false,
+      "overlaps": []
+    },
+    "different": {
+      "viewport": [
+        800,
+        480
+      ],
+      "document": [
+        800,
+        480
+      ],
+      "controls": [
+        {
+          "id": "controller",
+          "width": 65.1875,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "settings",
+          "width": 84.625,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "go",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "stop",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "park",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "manualTarget",
+          "width": 72,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "W\u00e4hlen",
+          "width": 84,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Nord \u00b7 0\u00b0",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 1",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Ost \u00b7 90\u00b0",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 2",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "S\u00fcd \u00b7 180\u00b0",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 3",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "West \u00b7 270\u00b0",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 4",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 5",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 6",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 7",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 8",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 9",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 10",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        }
+      ],
+      "texts": [
+        {
+          "text": "Rotor-Knobv0.1.11",
+          "clipped": false
+        },
+        {
+          "text": "Verbunden",
+          "clipped": false
+        },
+        {
+          "text": "SIMULATION",
+          "clipped": false
+        },
+        {
+          "text": "ACTUAL",
+          "clipped": false
+        },
+        {
+          "text": "72.0\u00b0",
+          "clipped": false
+        },
+        {
+          "text": "TARGET",
+          "clipped": false
+        },
+        {
+          "text": "128\u00b0",
+          "clipped": false
+        },
+        {
+          "text": "Differenz \u00b7 geo.",
+          "clipped": false
+        },
+        {
+          "text": "56.0\u00b0",
+          "clipped": false
+        },
+        {
+          "text": "Rotorsteuerung",
+          "clipped": false
+        },
+        {
+          "text": "Zielwahl startet keine Bewegung",
+          "clipped": false
+        },
+        {
+          "text": "Favoriten",
+          "clipped": false
+        },
+        {
+          "text": "Ziel w\u00e4hlen \u2192 GO",
+          "clipped": false
+        }
+      ],
+      "panels": [
+        {
+          "name": "layout",
+          "width": 800,
+          "height": 440
+        },
+        {
+          "name": "panel instrument",
+          "width": 434.546875,
+          "height": 424
+        },
+        {
+          "name": "controls-column",
+          "width": 341.453125,
+          "height": 424
+        },
+        {
+          "name": "panel control-panel",
+          "width": 341.453125,
+          "height": 146
+        },
+        {
+          "name": "panel favorites-panel",
+          "width": 341.453125,
+          "height": 270
+        }
+      ],
+      "svg": [
+        418.546875,
+        349
+      ],
+      "compassDiameter": 321.55056179775283,
+      "actual": "72.0\u00b0",
+      "target": "128\u00b0",
+      "needleVisible": true,
+      "goDisabled": false,
+      "parkDisabled": false,
+      "stopDisabled": false,
+      "overlaps": []
+    },
+    "moving": {
+      "viewport": [
+        800,
+        480
+      ],
+      "document": [
+        800,
+        480
+      ],
+      "controls": [
+        {
+          "id": "controller",
+          "width": 65.1875,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "settings",
+          "width": 84.625,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "go",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "stop",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "park",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "manualTarget",
+          "width": 72,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "W\u00e4hlen",
+          "width": 84,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Nord \u00b7 0\u00b0",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 1",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Ost \u00b7 90\u00b0",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 2",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "S\u00fcd \u00b7 180\u00b0",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 3",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "West \u00b7 270\u00b0",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 4",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 5",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 6",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 7",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 8",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 9",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 10",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        }
+      ],
+      "texts": [
+        {
+          "text": "Rotor-Knobv0.1.11",
+          "clipped": false
+        },
+        {
+          "text": "Verbunden",
+          "clipped": false
+        },
+        {
+          "text": "SIMULATION",
+          "clipped": false
+        },
+        {
+          "text": "ACTUAL",
+          "clipped": false
+        },
+        {
+          "text": "218.4\u00b0",
+          "clipped": false
+        },
+        {
+          "text": "TARGET",
+          "clipped": false
+        },
+        {
+          "text": "248\u00b0",
+          "clipped": false
+        },
+        {
+          "text": "Differenz \u00b7 geo.",
+          "clipped": false
+        },
+        {
+          "text": "29.6\u00b0",
+          "clipped": false
+        },
+        {
+          "text": "Rotorsteuerung",
+          "clipped": false
+        },
+        {
+          "text": "Demo: Befehl simuliert",
+          "clipped": false
+        },
+        {
+          "text": "Favoriten",
+          "clipped": false
+        },
+        {
+          "text": "Ziel w\u00e4hlen \u2192 GO",
+          "clipped": false
+        }
+      ],
+      "panels": [
+        {
+          "name": "layout",
+          "width": 800,
+          "height": 440
+        },
+        {
+          "name": "panel instrument",
+          "width": 434.546875,
+          "height": 424
+        },
+        {
+          "name": "controls-column",
+          "width": 341.453125,
+          "height": 424
+        },
+        {
+          "name": "panel control-panel",
+          "width": 341.453125,
+          "height": 146
+        },
+        {
+          "name": "panel favorites-panel",
+          "width": 341.453125,
+          "height": 270
+        }
+      ],
+      "svg": [
+        418.546875,
+        349
+      ],
+      "compassDiameter": 321.55056179775283,
+      "actual": "218.4\u00b0",
+      "target": "248\u00b0",
+      "needleVisible": true,
+      "goDisabled": false,
+      "parkDisabled": false,
+      "stopDisabled": false,
+      "overlaps": []
+    },
+    "reached": {
+      "viewport": [
+        800,
+        480
+      ],
+      "document": [
+        800,
+        480
+      ],
+      "controls": [
+        {
+          "id": "controller",
+          "width": 65.1875,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "settings",
+          "width": 84.625,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "go",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "stop",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "park",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "manualTarget",
+          "width": 72,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "W\u00e4hlen",
+          "width": 84,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Nord \u00b7 0\u00b0",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 1",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Ost \u00b7 90\u00b0",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 2",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "S\u00fcd \u00b7 180\u00b0",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 3",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "West \u00b7 270\u00b0",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 4",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 5",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 6",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 7",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 8",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 9",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 10",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        }
+      ],
+      "texts": [
+        {
+          "text": "Rotor-Knobv0.1.11",
+          "clipped": false
+        },
+        {
+          "text": "Verbunden",
+          "clipped": false
+        },
+        {
+          "text": "SIMULATION",
+          "clipped": false
+        },
+        {
+          "text": "ACTUAL",
+          "clipped": false
+        },
+        {
+          "text": "128.0\u00b0",
+          "clipped": false
+        },
+        {
+          "text": "TARGET",
+          "clipped": false
+        },
+        {
+          "text": "128\u00b0",
+          "clipped": false
+        },
+        {
+          "text": "Differenz \u00b7 geo.",
+          "clipped": false
+        },
+        {
+          "text": "0.0\u00b0",
+          "clipped": false
+        },
+        {
+          "text": "Rotorsteuerung",
+          "clipped": false
+        },
+        {
+          "text": "Demo: geografischer Zielwinkel erreicht",
+          "clipped": false
+        },
+        {
+          "text": "Favoriten",
+          "clipped": false
+        },
+        {
+          "text": "Ziel w\u00e4hlen \u2192 GO",
+          "clipped": false
+        }
+      ],
+      "panels": [
+        {
+          "name": "layout",
+          "width": 800,
+          "height": 440
+        },
+        {
+          "name": "panel instrument",
+          "width": 434.546875,
+          "height": 424
+        },
+        {
+          "name": "controls-column",
+          "width": 341.453125,
+          "height": 424
+        },
+        {
+          "name": "panel control-panel",
+          "width": 341.453125,
+          "height": 146
+        },
+        {
+          "name": "panel favorites-panel",
+          "width": 341.453125,
+          "height": 270
+        }
+      ],
+      "svg": [
+        418.546875,
+        349
+      ],
+      "compassDiameter": 321.55056179775283,
+      "actual": "128.0\u00b0",
+      "target": "128\u00b0",
+      "needleVisible": true,
+      "goDisabled": false,
+      "parkDisabled": false,
+      "stopDisabled": false,
+      "overlaps": []
+    },
+    "offline": {
+      "viewport": [
+        800,
+        480
+      ],
+      "document": [
+        800,
+        480
+      ],
+      "controls": [
+        {
+          "id": "controller",
+          "width": 65.1875,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "settings",
+          "width": 84.625,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "go",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "stop",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "park",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "manualTarget",
+          "width": 72,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "W\u00e4hlen",
+          "width": 84,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Nord \u00b7 0\u00b0",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 1",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Ost \u00b7 90\u00b0",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 2",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "S\u00fcd \u00b7 180\u00b0",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 3",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "West \u00b7 270\u00b0",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 4",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 5",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 6",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 7",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 8",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 9",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 10",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        }
+      ],
+      "texts": [
+        {
+          "text": "Rotor-Knobv0.1.11",
+          "clipped": false
+        },
+        {
+          "text": "Verbindung getrennt",
+          "clipped": false
+        },
+        {
+          "text": "SIMULATION",
+          "clipped": false
+        },
+        {
+          "text": "ACTUAL",
+          "clipped": false
+        },
+        {
+          "text": "---",
+          "clipped": false
+        },
+        {
+          "text": "LETZTER TARGET",
+          "clipped": false
+        },
+        {
+          "text": "128\u00b0",
+          "clipped": false
+        },
+        {
+          "text": "Differenz \u00b7 geo.",
+          "clipped": false
+        },
+        {
+          "text": "---",
+          "clipped": false
+        },
+        {
+          "text": "Rotorsteuerung",
+          "clipped": false
+        },
+        {
+          "text": "Zielwahl startet keine Bewegung",
+          "clipped": false
+        },
+        {
+          "text": "Favoriten",
+          "clipped": false
+        },
+        {
+          "text": "Ziel w\u00e4hlen \u2192 GO",
+          "clipped": false
+        }
+      ],
+      "panels": [
+        {
+          "name": "layout",
+          "width": 800,
+          "height": 440
+        },
+        {
+          "name": "panel instrument",
+          "width": 434.546875,
+          "height": 424
+        },
+        {
+          "name": "controls-column",
+          "width": 341.453125,
+          "height": 424
+        },
+        {
+          "name": "panel control-panel",
+          "width": 341.453125,
+          "height": 146
+        },
+        {
+          "name": "panel favorites-panel",
+          "width": 341.453125,
+          "height": 270
+        }
+      ],
+      "svg": [
+        418.546875,
+        349
+      ],
+      "compassDiameter": 321.55056179775283,
+      "actual": "---",
+      "target": "128\u00b0",
+      "needleVisible": false,
+      "goDisabled": true,
+      "parkDisabled": true,
+      "stopDisabled": false,
+      "overlaps": []
+    },
+    "stale": {
+      "viewport": [
+        800,
+        480
+      ],
+      "document": [
+        800,
+        480
+      ],
+      "controls": [
+        {
+          "id": "controller",
+          "width": 65.1875,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "settings",
+          "width": 84.625,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "go",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "stop",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "park",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "manualTarget",
+          "width": 72,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "W\u00e4hlen",
+          "width": 84,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Nord \u00b7 0\u00b0",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 1",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Ost \u00b7 90\u00b0",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 2",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "S\u00fcd \u00b7 180\u00b0",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 3",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "West \u00b7 270\u00b0",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 4",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 5",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 6",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 7",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 8",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 9",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 10",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        }
+      ],
+      "texts": [
+        {
+          "text": "Rotor-Knobv0.1.11",
+          "clipped": false
+        },
+        {
+          "text": "Telemetrie veraltet",
+          "clipped": false
+        },
+        {
+          "text": "SIMULATION",
+          "clipped": false
+        },
+        {
+          "text": "ACTUAL",
+          "clipped": false
+        },
+        {
+          "text": "---",
+          "clipped": false
+        },
+        {
+          "text": "TARGET",
+          "clipped": false
+        },
+        {
+          "text": "128\u00b0",
+          "clipped": false
+        },
+        {
+          "text": "Differenz \u00b7 geo.",
+          "clipped": false
+        },
+        {
+          "text": "---",
+          "clipped": false
+        },
+        {
+          "text": "Rotorsteuerung",
+          "clipped": false
+        },
+        {
+          "text": "Zielwahl startet keine Bewegung",
+          "clipped": false
+        },
+        {
+          "text": "Favoriten",
+          "clipped": false
+        },
+        {
+          "text": "Ziel w\u00e4hlen \u2192 GO",
+          "clipped": false
+        }
+      ],
+      "panels": [
+        {
+          "name": "layout",
+          "width": 800,
+          "height": 440
+        },
+        {
+          "name": "panel instrument",
+          "width": 434.546875,
+          "height": 424
+        },
+        {
+          "name": "controls-column",
+          "width": 341.453125,
+          "height": 424
+        },
+        {
+          "name": "panel control-panel",
+          "width": 341.453125,
+          "height": 146
+        },
+        {
+          "name": "panel favorites-panel",
+          "width": 341.453125,
+          "height": 270
+        }
+      ],
+      "svg": [
+        418.546875,
+        349
+      ],
+      "compassDiameter": 321.55056179775283,
+      "actual": "---",
+      "target": "128\u00b0",
+      "needleVisible": false,
+      "goDisabled": true,
+      "parkDisabled": true,
+      "stopDisabled": false,
+      "overlaps": []
+    },
+    "missing": {
+      "viewport": [
+        800,
+        480
+      ],
+      "document": [
+        800,
+        480
+      ],
+      "controls": [
+        {
+          "id": "controller",
+          "width": 65.1875,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "settings",
+          "width": 84.625,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "go",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "stop",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "park",
+          "width": 104.484375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "manualTarget",
+          "width": 72,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "W\u00e4hlen",
+          "width": 84,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Nord \u00b7 0\u00b0",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 1",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Ost \u00b7 90\u00b0",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 2",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "S\u00fcd \u00b7 180\u00b0",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 3",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "West \u00b7 270\u00b0",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 4",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 5",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 6",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 7",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 8",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.21875,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 9",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Frei",
+          "width": 116.234375,
+          "height": 42,
+          "onScreen": true,
+          "hit": true
+        },
+        {
+          "id": "Bearbeiten 10",
+          "width": 40,
+          "height": 40,
+          "onScreen": true,
+          "hit": true
+        }
+      ],
+      "texts": [
+        {
+          "text": "Rotor-Knobv0.1.11",
+          "clipped": false
+        },
+        {
+          "text": "Telemetrie fehlt",
+          "clipped": false
+        },
+        {
+          "text": "SIMULATION",
+          "clipped": false
+        },
+        {
+          "text": "ACTUAL",
+          "clipped": false
+        },
+        {
+          "text": "---",
+          "clipped": false
+        },
+        {
+          "text": "TARGET",
+          "clipped": false
+        },
+        {
+          "text": "128\u00b0",
+          "clipped": false
+        },
+        {
+          "text": "Differenz \u00b7 geo.",
+          "clipped": false
+        },
+        {
+          "text": "---",
+          "clipped": false
+        },
+        {
+          "text": "Rotorsteuerung",
+          "clipped": false
+        },
+        {
+          "text": "Zielwahl startet keine Bewegung",
+          "clipped": false
+        },
+        {
+          "text": "Favoriten",
+          "clipped": false
+        },
+        {
+          "text": "Ziel w\u00e4hlen \u2192 GO",
+          "clipped": false
+        }
+      ],
+      "panels": [
+        {
+          "name": "layout",
+          "width": 800,
+          "height": 440
+        },
+        {
+          "name": "panel instrument",
+          "width": 434.546875,
+          "height": 424
+        },
+        {
+          "name": "controls-column",
+          "width": 341.453125,
+          "height": 424
+        },
+        {
+          "name": "panel control-panel",
+          "width": 341.453125,
+          "height": 146
+        },
+        {
+          "name": "panel favorites-panel",
+          "width": 341.453125,
+          "height": 270
+        }
+      ],
+      "svg": [
+        418.546875,
+        349
+      ],
+      "compassDiameter": 321.55056179775283,
+      "actual": "---",
+      "target": "128\u00b0",
+      "needleVisible": false,
+      "goDisabled": true,
+      "parkDisabled": true,
+      "stopDisabled": false,
+      "overlaps": []
+    }
+  },
+  "load_median_ms": 101.4106500001617,
+  "render_100_ms": 4.099999999627471,
+  "renderer_task_ms": 4.727999999999996,
+  "browser_metrics": {
+    "Timestamp": 5539.978867,
+    "AudioHandlers": 0,
+    "AudioWorkletProcessors": 0,
+    "Documents": 26,
+    "Frames": 37,
+    "JSEventListeners": 408,
+    "LayoutObjects": 4180,
+    "MediaKeySessions": 0,
+    "MediaKeys": 0,
+    "Nodes": 6885,
+    "Resources": 0,
+    "ContextLifecycleStateObservers": 26,
+    "V8PerContextDatas": 13,
+    "WorkerGlobalScopes": 0,
+    "UACSSResources": 0,
+    "RTCPeerConnections": 0,
+    "ResourceFetchers": 26,
+    "AdSubframes": 0,
+    "DetachedScriptStates": 12,
+    "ArrayBufferContents": 0,
+    "LayoutCount": 1,
+    "RecalcStyleCount": 3,
+    "LayoutDuration": 0.012391,
+    "RecalcStyleDuration": 0.002772,
+    "DevToolsCommandDuration": 0.004829,
+    "ScriptDuration": 0.007802,
+    "V8CompileDuration": 3.5e-05,
+    "TaskDuration": 0.051779,
+    "TaskOtherDuration": 0.02395,
+    "ThreadTime": 0.037242,
+    "ProcessTime": 0.896883,
+    "JSHeapUsedSize": 4647216,
+    "JSHeapTotalSize": 6029312,
+    "FirstMeaningfulPaint": 0,
+    "DomContentLoaded": 5539.892736,
+    "NavigationStart": 5539.857839
+  },
+  "wide_layout": "PASS",
+  "portrait_layout": "PASS",
+  "network_requests": 0,
+  "hardware_tested": false
+}

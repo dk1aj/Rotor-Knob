@@ -1,12 +1,24 @@
 # Rotor-Knob Runbook
 
+## Current Windows installation procedure — ORDER #020
+
+Use the portable `tools/Rotor-Knob-Flasher/Rotor-Knob-Flasher.exe` after separate installation authorization. The current signed package is `dist/Rotor-Knob-v0.1.12/`; the operator confirmed its hardware acceptance on 2026-12-22. The following workflow supersedes the automatic backup and post-write readback steps in the historical installation sections:
+
+1. Select the live native USB Serial/JTAG interface (VID/PID `303A:1001`). Confirm ESP32-S3, MAC `44:BD:8D:6E:43:E0`, 16 MiB flash and permitted security state. Select the approved package after manifest, SHA-256 and partition layout validation.
+2. Select 115200, 230400, 460800 (default) or 921600 baud. Identification starts at 115200 baud. The selected rate applies to flash data transfers.
+3. **Backup erstellen** is optional for firmware installation. It independently reads and verifies the entire 16 MiB image and saves the BIN/JSON pair when requested.
+4. Confirm **Firmware flashen**. The Flasher repeats the live checks on one connection, compares the partition table at `0x8000` and uses the existing non-erase writes at `0x0`, `0xf000` and `0x20000`. Native esptool integrity checks and error handling remain active. A failed transfer stops the operation and is reported as failed. There is no automatic full-flash backup or independent post-write readback.
+5. **Flash verifizieren** is an independent manual readback of the manifest segments. **Neu starten** is the explicit manual reset. **Backup wiederherstellen** retains its verified safety backup before the full restore and its full post-restore readback.
+
+All existing recovery files must be retained. No full-chip erase, companion operation or eFuse change is part of firmware installation. A physical install and acceptance require separate approval.
+
 ## Accepted v0.1.9 operating baseline — ORDER #014
 
 The operator confirms successful hardware acceptance of v0.1.9. The accepted package is `dist/Rotor-Knob-v0.1.9/`, generated under ORDER #012.2 from the existing signed ESP32-S3 / ESP-IDF 5.5.5 / LVGL 9.3.0 build. Its application SHA-256 is `E39D87C2E9051F7B59E97B295801B4619DCFDE132185538FCE0FE3F6FC320181`. All four package file sizes and hashes and the associated 16 MiB recovery backup were rechecked under ORDER #014. Keep the backup and JSON sidecar together. See STATUS.md for the recovery artifact and proof of integrity.
 
 The operating dial uses the final XML layout and native preview in `docs/rotor/previews/v0.1.9/rotor-layout-preview.png`. The physical encoder changes TARGET through 0–450 degrees. Deliberate GO/STOP/PARK taps use disjoint effective hit areas. CONFIG navigation uses Back and the web dashboard retains target and favorites selection. ACTUAL continues to be fresh geographic AZ? feedback. Antenna Bearing, including the proposed DX locator, Short Path/Long Path and Distance functions, is CANCELLED / NOT PLANNED. The existing station metadata and controller-side WSJT-X behavior remain in the accepted baseline.
 
-Earlier order-specific sections document the release history. Their acceptance plans are closed. For any separately authorized future installation or recovery, use the existing Rotor-Knob-Flasher with fresh live device identity/security checks, unique verified backup, partition comparison at `0x8000`, non-erase writes at `0x0`, `0xf000`, `0x20000` and readback. A partition mismatch blocks this installation plan. Preserve all earlier release packages, both IDF installations, the persistent configuration and signing key. ORDER #015 authorizes source-baseline preparation and an isolated rebuild only, with separate approval for Git commit, tag or push.
+Earlier order-specific sections document the release history. Their acceptance plans are closed. Follow the current ORDER #020 workflow for any separately authorized future installation or recovery. A partition mismatch blocks the non-erase installation plan. Preserve all earlier release packages, both IDF installations, the persistent configuration and signing key. ORDER #015 authorizes source-baseline preparation and an isolated rebuild only, with separate approval for Git commit, tag or push.
 
 ## ORDER #008 resume — v0.1.0 installed (2026-12-20)
 
@@ -24,7 +36,7 @@ Historical preflight note: the initial ORDER #008 attempt could not open COM12. 
 
 Windows PnP listed two unknown COM12 interfaces. One parent ID contained the expected ESP32-S3 MAC `44:BD:8D:6E:43:E0`; the other belonged to `68:EE:8F:4B:4D:A8` and was not selected. A read-only `esptool.py --chip esp32s3 --port COM12 --before no_reset chip_id` then failed with `Could not open COM12` / `FileNotFoundError` (port busy or absent). Stop here until the expected device exposes an openable serial port.
 
-No backup or flash operation was run during that historical initial attempt. Later ORDER #008 resolved the connection. For any future authorized installation, repeat MAC/chip/flash/security checks and compare the installed partition table against the verified package. Create a fresh unique 16 MiB backup and verify its size and SHA-256 before writes. A layout mismatch blocks the non-erase plan. Keep companion, SD card, eFuses and the real rotor out of this installation procedure.
+No backup or flash operation was run during that historical initial attempt. Later ORDER #008 resolved the connection. For any future authorized installation, follow the current ORDER #020 workflow. A layout mismatch blocks the non-erase plan. Keep companion, SD card, eFuses and the real rotor out of this installation procedure.
 
 ## Scope and safeguards
 
@@ -218,4 +230,32 @@ The verified package is `dist/Rotor-Knob-v0.1.9/`. It uses the unchanged signed 
    The script checks the reference signature, regenerates the SDK and CMake configuration and compiles/signs the application in `build_rotorknob`. The new app must identify v0.1.9, ESP32-S3 and ESP-IDF 5.5.5 and pass checksum, validation hash and RSA-3072 signature verification. Check the generated SDK and layout hashes and compare the rebuilt image's segments with the accepted release. Build metadata and RSA-PSS signatures can change during compilation.
 
    ORDER #015 verified this workflow from `build_preserve/source/` containing only the reviewed source candidate. The rebuilt app is 1,773,568 bytes, SHA-256 `58A60AF976BBA9D83DAD5C895824FA204117B2BAE9B029A14225169A3557BA7D`. All executable payload bytes match the accepted app except 36 bytes of application descriptor metadata. The bootloader differs in seven timestamp bytes, while partition table, OTA data, SDK and dependency lock are byte-identical. Preserve the accepted release binary for installation. Evidence is in `build_preserve/clean-build.log`, `verification.log` and `web-image.log`.
-5. To recover the installation tool, use the saved verified `Rotor-Knob-Flasher.exe` or the retained tool sources, `requirements.txt` and `build.ps1` in `tools/Rotor-Knob-Flasher/` with an approved local Python/Tk setup. Preserve the non-erase manifest. Any physical restore/install requires separate operator approval, live target checks, a new verified backup and readback as defined above.
+5. To recover the installation tool, use the saved verified `Rotor-Knob-Flasher.exe` or the retained tool sources, `requirements.txt` and `build.ps1` in `tools/Rotor-Knob-Flasher/` with an approved local Python/Tk setup. Preserve the non-erase manifest. Any physical restore/install requires separate operator approval and the live checks in the current ORDER #020 workflow.
+
+## ORDER #016 — v0.1.10 needle foreground
+
+The v0.1.10 candidate uses the accepted v0.1.9 XML geometry with both non-clickable shafts now visible over the command faces. All other control positions, dimensions, callbacks, needle geometry/colors, compass/readout/pivot layers and encoder-only local TARGET remain as approved. The existing STOP touch area is accessible through the rendered needle. Review the native 360 × 360 `docs/rotor/previews/v0.1.10/rotor-needle-foreground.png` and its inverted logical capture using the simulated 215° ACTUAL / 145° TARGET example.
+
+Run the existing native LVGL command from `tools/lvhost` with `make -j8 rotorknob-check OUT=../../docs/rotor/previews/v0.1.10`. The 4,297 checks include the foreground framebuffer pixels, transformed direct taps and STOP input search at three points for 360 coincident bearings in both rotations. The existing six UDP simulator and production NVS/UDP/web checks also passed. Build with `.\tools\build-rotorknob.ps1 -ReferenceImage 'dist/Rotor-Knob-v0.1.9/rotorknob.bin'`. The verified v0.1.10 package uses the original non-erase layout files and is available at `dist/Rotor-Knob-v0.1.10/`. Installation and hardware acceptance require separate authorization.
+## ORDER #017 — Read-only stability measurements
+
+Historical procedure. The operator cancelled further stability testing on 2026-12-22; the measurement is no longer an open task.
+
+Use the established v0.1.10 signed image, ESP-IDF 5.5.5 Python environment and LVGL 9.3 native harness. For physical interactions, the operator selects DEMO and leaves the primary device, USB cable, Wi-Fi and monitoring PC powered. The monitor never sends a rotor command or changes settings.
+
+1. Verify the currently installed version using the primary native USB VID/PID `303A:1001` and MAC `44:BD:8D:6E:43:E0`. The monitor opens only this matched interface, with DTR and RTS deasserted, and issues the existing read-only `@wifi hello` command.
+2. From the repository root, activate the pinned Python environment or run its interpreter directly:
+
+   ```powershell
+   & 'C:/Espressif/tools/python/v5.5.5/venv/Scripts/python.exe' tools/rotorhost/stability_monitor.py --version v0.1.10 --output build_rotorknob/order017-stability-24h.jsonl --seconds 86400 --interval 30
+   ```
+
+   Use a new output filename for each run. Enter the existing Web UI username and password in the local dialog. Credentials are held in memory and omitted from the JSONL. The monitor uses only authenticated GET requests to the IP reported by the verified primary device. USB-only measurements begin independently of login, and the authenticated 24-hour interval begins on the first successful combined API sample.
+3. Use `make -j8 rotorknob-check OUT=../../build_rotorknob/order017-previews` from `tools/lvhost` with the established MSYS2 UCRT64 environment. The native harness includes repeated CONFIG/editor/Back cycles, encoder detents, simulated feedback loss/recovery, `lv_mem_test()` and `lv_mem_monitor()`. Its simulated time is offline evidence. Repeat the UDP simulator and linked firmware NVS/UDP and web regressions.
+4. Evaluate the JSONL only after the `complete` event. Check elapsed seconds, all identity, response timeout, disconnection, authentication, web error and serial fault events, uptime monotonicity and boot counter, DEMO flag, free/minimum free internal and PSRAM memory and UDP status. Compare initial, minimum, final and post-interaction values. Record any missing intervals and operator-confirmed CONFIG/BACK, encoder and display responsiveness. The existing API does not expose live per-task stack high-water marks or the largest free heap block. The native LVGL pool and ELF stack frames are complementary evidence.
+
+Do not flash, reset, change network settings or send GO/PARK/STOP during this measurement. A real Wi-Fi interruption requires an operator-controlled test in the agreed safe setup. A firmware version change requires a confirmed source defect and a reproducible regression.
+
+## ORDER #019 — Phase A browser prototype
+
+Open `docs/rotor/order019-phase-a/prototype.html` as a local file. The settings dialog selects simulated scenarios, language and theme. All controls use in-memory fixtures; CSP forbids network connections. The reproducible offline capture/check command from the repository root is `python docs/rotor/order019-phase-a/capture.py` (existing Edge, websocket-client and Pillow). It creates seven 800 × 480 screenshots and `verification.json`; the German `report.md` records reference attribution, API mapping, resource baseline and limits. Obtain explicit operator visual approval before any production HTML integration; Phase C build/verification is separately authorized.

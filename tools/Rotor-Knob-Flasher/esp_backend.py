@@ -8,7 +8,8 @@ from types import SimpleNamespace
 import serial
 from esptool import cmds
 
-from flasher_core import DeviceInfo, FLASH_SIZE, discover_ports, require, sha256
+from flasher_core import (DEFAULT_BAUD, TRANSFER_RATES, DeviceInfo, FLASH_SIZE,
+                          discover_ports, require, sha256)
 
 
 class LogStream(io.TextIOBase):
@@ -107,7 +108,8 @@ class EspDevice:
         return DeviceInfo(esp.CHIP_NAME, description, mac, size, secure_boot, encryption,
                           bool(esp.secure_download_mode), self.security_details)
 
-    def prepare_flash(self):
+    def prepare_flash(self, baud=DEFAULT_BAUD):
+        require(baud in TRANSFER_RATES, "Unsupported transfer rate.")
         self.info().check_writable()
         require(not getattr(self.esp, "stub_is_disabled", False), "This device prohibits the RAM flash stub.")
         if not self.esp.IS_STUB:
@@ -115,7 +117,8 @@ class EspDevice:
         # esptool otherwise reopens the COM port on a failed write, bypassing our
         # identity check. A disconnected operation must fail and be retried explicitly.
         self.esp.WRITE_FLASH_ATTEMPTS = 1
-        self.esp.change_baud(921600)
+        if baud != self.esp._port.baudrate:
+            self.esp.change_baud(baud)
         self.esp.flash_set_parameters(FLASH_SIZE)
         self.prepared = True
 

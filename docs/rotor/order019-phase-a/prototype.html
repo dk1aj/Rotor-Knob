@@ -1,0 +1,392 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0
+  Rotor-Knob ORDER #019 Phase A visual prototype.
+  Palette, panel layout, compass instrument styling, polar-coordinate and
+  cardinal-direction methods adapted from stefan-wr/esp-rotor-control,
+  revision 5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44 (Apache-2.0).
+  SVG geometry and controls adapted for Rotor-Knob geographic telemetry and
+  explicit target/command semantics. See report.md and LICENSE.
+  This file runs only against an in-memory simulation. -->
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Rotor-Knob · Phase A</title>
+<style>
+:root {
+  color-scheme: dark;
+  --header:#1a3a42; --body:#214752; --panel:#285562; --inner:#306676;
+  --text:#f7f7f7; --muted:#a7b9be; --dim:#7fa8b3; --yellow:#f5d33c;
+  --button-text:#162f36; --ring:#f7f7f7; --actual:#f7f7f7; --target:#f5d33c;
+  --ok:#06ac51; --alert:#ff657b; --line:#214752; --cross:#306676;
+  font: 14px Inter, "Segoe UI", Arial, sans-serif;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --header:#244750; --body:#dce7e9; --panel:#eaf1f2; --inner:#cadde1;
+  --text:#17313a; --muted:#47636a; --dim:#536f77; --ring:#254852;
+  --actual:#214752; --target:#a47200; --line:#a7b9be; --cross:#afc8cf;
+  --ok:#067d40; --alert:#b81d3b;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--body); color:var(--text); min-width:300px; }
+button,input,select { font:inherit; }
+button { cursor:pointer; }
+button:disabled { cursor:default; opacity:.5; }
+button:focus-visible,input:focus-visible,select:focus-visible,svg:focus-visible { outline:2px solid var(--yellow); outline-offset:2px; }
+button,input,select { border:0; border-radius:6px; min-width:0; }
+button { background:var(--yellow); color:var(--button-text); font-weight:700; }
+button:not(:disabled):active { filter:brightness(.91); }
+input,select { background:#f7f7f7; color:#162f36; padding:6px 9px; }
+[hidden] { display:none !important; }
+.header { display:flex; align-items:center; gap:9px; min-height:40px; padding:0 12px; background:var(--header); color:#f7f7f7; }
+.brand { display:flex; align-items:center; gap:7px; white-space:nowrap; }
+.brand strong { font-size:15px; }
+.version { font-size:11px; color:#a7b9be; font-variant-numeric:tabular-nums; }
+.dot { width:10px; height:10px; border-radius:50%; background:var(--ok); flex:none; box-shadow:0 0 7px var(--ok); }
+.dot[data-status="stale"] { background:#f5d33c; box-shadow:0 0 6px #f5d33c; }
+.dot[data-status="offline"] { background:#f04d69; box-shadow:0 0 5px #f04d69; }
+.connection { color:#d5e0e2; font-size:12px; white-space:nowrap; }
+.simulation { border:1px solid #dcbf40; color:#f5d33c; border-radius:4px; padding:3px 6px; font-size:10px; font-weight:700; letter-spacing:.03em; white-space:nowrap; }
+nav { display:flex; margin-left:auto; gap:12px; white-space:nowrap; }
+nav button { background:none; color:#f7f7f7; border-radius:0; font-size:13px; font-weight:400; min-height:40px; padding:0 4px; position:relative; }
+nav button[aria-current="page"]::after { content:""; position:absolute; height:1px; bottom:6px; left:4px; right:4px; background:#a7b9be; }
+.layout { display:grid; grid-template-columns:minmax(0,56fr) minmax(0,44fr); gap:8px; padding:8px; }
+.panel { background:var(--panel); border-radius:13px; min-width:0; padding:8px; }
+.instrument { display:grid; grid-template-rows:minmax(0,1fr) 54px; gap:5px; }
+.compass-wrap { position:relative; min-height:0; }
+#compass { display:block; width:100%; height:100%; aspect-ratio:420/356; touch-action:manipulation; cursor:crosshair; }
+.instrument-state,.telemetry-state { position:absolute; top:1px; z-index:1; pointer-events:none; font-size:11px; font-weight:700; border:1.5px solid var(--text); border-radius:6px; padding:4px 6px; background:var(--panel); line-height:1.1; }
+.instrument-state { left:3px; }
+.telemetry-state { right:3px; color:var(--muted); border-color:var(--dim); }
+.instrument-state[data-kind="moving"] { color:var(--yellow); border-color:var(--yellow); }
+.instrument-state[data-kind="reached"] { color:#a3edb8; border-color:#a3edb8; }
+.telemetry-state[data-kind="bad"] { color:var(--alert); border-color:var(--alert); }
+.compass-background { fill:var(--body); stroke:var(--body); stroke-width:9; }
+.compass-cross { fill:none; stroke:var(--cross); stroke-width:1.3; }
+.outer-ring { fill:none; stroke:var(--ring); stroke-width:9; }
+.tick { stroke:var(--ring); stroke-width:1.25; stroke-linecap:butt; }
+.tick.major { stroke-width:3; }
+.ring-marker { fill:var(--ring); }
+.degree { font-size:14px; fill:var(--muted); font-variant-numeric:tabular-nums; }
+.cardinal { font-size:21px; font-weight:700; fill:var(--dim); }
+#compass text { text-anchor:middle; dominant-baseline:central; user-select:none; pointer-events:none; }
+#compass g { pointer-events:none; }
+.target-needle { fill:var(--target); opacity:.65; stroke:var(--target); stroke-width:1.3; stroke-linejoin:round; }
+.actual-needle { fill:var(--actual); }
+.hub { fill:var(--inner); stroke:var(--body); stroke-width:3; }
+.hub-value { fill:var(--text); font-size:25px; font-weight:700; font-variant-numeric:tabular-nums; }
+.hub-direction { fill:var(--muted); font-size:15px; font-weight:500; }
+.favorite-dot circle { fill:var(--yellow); }
+.favorite-dot text { fill:var(--button-text); font-size:11px; font-weight:700; }
+.readouts { background:var(--inner); border-radius:8px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:center; padding:4px 3px; text-align:center; }
+.reading { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.reading span { color:var(--muted); font-size:11px; white-space:nowrap; }
+.reading strong { font-size:23px; line-height:1; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.reading.target strong { color:var(--target); }
+.controls-column { display:grid; grid-template-rows:auto minmax(0,1fr); gap:8px; min-width:0; }
+.control-panel { display:grid; gap:4px; align-content:start; }
+.panel-heading { display:flex; align-items:center; gap:7px; font-size:16px; line-height:20px; font-weight:700; margin:0; }
+.panel-heading svg { width:16px; height:16px; flex:none; fill:currentColor; }
+.command-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.command-row button { min-height:42px; font-size:17px; }
+#stop { box-shadow:inset 0 -3px 0 #b33a32; }
+.manual { display:grid; grid-template-columns:1fr 72px 84px; gap:6px; align-items:center; }
+.manual label { font-size:12px; color:var(--text); line-height:1.15; }
+.manual input,.manual button { height:42px; width:100%; }
+.manual input { text-align:center; font-size:17px; font-variant-numeric:tabular-nums; }
+.feedback { margin:0; height:16px; font-size:11px; line-height:16px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.favorites-panel { display:flex; flex-direction:column; gap:5px; }
+.favorite-title { display:flex; justify-content:space-between; align-items:center; gap:4px; }
+.favorite-title small { font-size:11px; color:var(--muted); white-space:nowrap; }
+.favorites { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(5,minmax(42px,1fr)); column-gap:7px; row-gap:1px; flex:1; }
+.favorite { display:grid; grid-template-columns:minmax(0,1fr) 40px; height:100%; align-items:center; gap:3px; border-bottom:1px solid var(--line); min-width:0; }
+.favorite:nth-last-child(-n+2) { border-bottom-color:transparent; }
+.favorite-select { display:grid; grid-template-columns:12px minmax(0,1fr); column-gap:3px; align-content:center; text-align:left; height:42px; background:none; color:var(--text); font-weight:400; padding:2px 3px; }
+.favorite-select:not(:disabled):hover { background:var(--body); }
+.favorite-select .slot { grid-row:1 / 3; align-self:center; font-size:11px; color:var(--muted); }
+.favorite-select .name { font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.favorite-select .angle { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.favorite-select.selected { color:var(--yellow); }
+.favorite-edit { display:grid; place-items:center; width:40px; height:40px; font-size:18px; }
+.favorite-edit svg { width:16px; height:16px; fill:currentColor; }
+.favorite-editor { display:grid; align-content:start; gap:8px; flex:1; }
+.favorite-editor label { display:grid; gap:4px; color:var(--muted); font-size:12px; }
+.favorite-editor input { min-height:42px; }
+.editor-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.editor-actions button { min-height:42px; font-size:13px; }
+dialog { background:var(--panel); color:var(--text); border:1px solid var(--dim); border-radius:12px; width:min(440px,calc(100% - 24px)); padding:18px; }
+dialog::backdrop { background:#12262ccc; }
+dialog h2 { margin:0 0 10px; font-size:19px; }
+dialog p { color:var(--muted); line-height:1.4; margin:8px 0 14px; }
+dialog label { display:grid; gap:4px; margin:9px 0; }
+dialog select,dialog button { min-height:42px; }
+dialog button { width:100%; margin-top:7px; }
+@media (min-width:720px) and (min-height:440px) and (max-height:700px) {
+  body { display:grid; grid-template-rows:40px minmax(0,1fr); height:100dvh; }
+  .layout { grid-template-columns:minmax(0,56fr) minmax(0,44fr); grid-template-rows:minmax(0,1fr); min-height:0; }
+  .panel,.controls-column { min-height:0; }
+  .controls-column { grid-template-rows:146px minmax(0,1fr); }
+}
+@media (min-width:1050px) and (min-height:701px) {
+  .layout { max-width:1100px; margin:auto; }
+  .compass-wrap { max-height:530px; }
+}
+@media (max-width:719px) {
+  .header { flex-wrap:wrap; padding:5px 8px; gap:5px; }
+  nav { gap:8px; margin-left:0; }
+  .layout { display:flex; flex-direction:column; }
+  .controls-column { display:contents; }
+  .instrument { grid-template-rows:auto 58px; }
+  .compass-wrap { max-height:420px; }
+  .favorites { grid-template-rows:repeat(5,44px); }
+  .control-panel { order:-1; position:sticky; top:0; z-index:3; }
+}
+@media (prefers-reduced-motion:reduce) { * { scroll-behavior:auto !important; } }
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="brand"><span class="dot" id="dot" aria-hidden="true"></span><strong>Rotor-Knob</strong><span class="version">v0.1.11</span></div>
+  <span class="connection" id="connection" role="status">—</span>
+  <span class="simulation" data-i="simulation">SIMULATION</span>
+  <nav aria-label="Navigation"><button id="controller" type="button" aria-current="page">Controller</button><button id="settings" type="button" data-i="settings">Einstellungen</button></nav>
+</header>
+<main class="layout">
+  <section class="panel instrument" aria-label="Kompassinstrument">
+    <div class="compass-wrap">
+      <span class="instrument-state" id="instrumentState">—</span>
+      <span class="telemetry-state" id="telemetryState">—</span>
+      <svg id="compass" viewBox="0 0 420 356" role="img" aria-label="Geografischer Kompass, Zielwahl auf der Skala">
+        <circle class="compass-background" cx="210" cy="178" r="163"/>
+        <path class="compass-cross" d="M210 48 V308 M80 178 H340"/>
+        <circle class="compass-cross" cx="210" cy="178" r="99"/>
+        <circle class="outer-ring" cx="210" cy="178" r="156"/>
+        <g id="scale"></g><g id="directions"></g><g id="favoriteDots"></g>
+        <g id="targetNeedle"><path class="target-needle" d="M210 57 L231 178 L210 205 L189 178 Z"/></g>
+        <g id="actualNeedle"><path class="actual-needle" d="M210 46 L225 178 L210 205 L195 178 Z"/></g>
+        <circle class="hub" cx="210" cy="178" r="37"/>
+        <text class="hub-direction" id="hubDirection" x="210" y="166">—</text>
+        <text class="hub-value" id="hubValue" x="210" y="188">---</text>
+      </svg>
+    </div>
+    <div class="readouts" aria-label="Azimutwerte">
+      <div class="reading"><span>ACTUAL</span><strong id="actual">---</strong></div>
+      <div class="reading target"><span id="targetLabel">TARGET</span><strong id="target">---</strong></div>
+      <div class="reading"><span data-i="remaining">Differenz · geo.</span><strong id="remaining">---</strong></div>
+    </div>
+  </section>
+  <aside class="controls-column">
+    <section class="panel control-panel" aria-label="Rotorsteuerung">
+      <h2 class="panel-heading"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3a7 7 0 1 1-7 7h3a4 4 0 1 0 4-4v3L4 4l6-4z"/></svg><span data-i="control">Rotorsteuerung</span></h2>
+      <div class="command-row"><button type="button" id="go">GO</button><button type="button" id="stop">STOP</button><button type="button" id="park">PARK</button></div>
+      <form class="manual" id="manual"><label for="manualTarget"><span data-i="target">Zielwinkel</span><br>0–450°</label><input id="manualTarget" type="number" min="0" max="450" step="1" inputmode="numeric" required><button data-i="select">Wählen</button></form>
+      <p class="feedback" id="message" role="status" aria-live="polite"></p>
+    </section>
+    <section class="panel favorites-panel" aria-label="Favoriten">
+      <div class="favorite-title"><h2 class="panel-heading"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 1h12v18l-6-4-6 4z"/></svg><span data-i="favorites">Favoriten</span></h2><small data-i="favoriteHint">Ziel wählen → GO</small></div>
+      <div class="favorites" id="favorites"></div>
+      <form class="favorite-editor" id="editor" hidden>
+        <strong id="editTitle"></strong><label><span data-i="name">Name</span><input id="favName" maxlength="30" required></label>
+        <label><span data-i="angle">Zielwinkel (0–450°)</span><input id="favTarget" type="number" min="0" max="450" step="1" required></label>
+        <div class="editor-actions"><button data-i="save">Speichern</button><button type="button" id="delete" data-i="delete">Löschen</button><button type="button" id="cancel" data-i="cancel">Abbruch</button></div>
+      </form>
+    </section>
+  </aside>
+</main>
+<dialog id="settingsDialog">
+  <h2 data-i="previewSettings">Vorschau-Einstellungen</h2>
+  <p data-i="previewNote">Nur lokale Simulation. In der späteren Firmware bleibt die bestehende Konfigurationsseite erreichbar.</p>
+  <label><span data-i="scenario">Simulationszustand</span><select id="scenario">
+    <option value="normal" data-i="normal">Verbunden · bereit</option><option value="different" data-i="different">Unterschiedliche Winkel</option><option value="moving" data-i="moving">Azimut ändert sich</option><option value="reached" data-i="reached">Geografischer Zielwinkel</option><option value="offline" data-i="offline">Verbindung getrennt</option><option value="stale" data-i="stale">Telemetrie veraltet</option><option value="missing" data-i="missing">Telemetrie fehlt</option>
+  </select></label>
+  <label><span data-i="language">Sprache</span><select id="language"><option value="de">Deutsch</option><option value="en">English</option></select></label>
+  <label><span data-i="theme">Design</span><select id="theme"><option value="dark" data-i="dark">Petrol (dunkel)</option><option value="light" data-i="light">Hell</option></select></label>
+  <button type="button" id="closeSettings" data-i="back">Zum Controller</button>
+</dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const words = {
+  de:{simulation:'SIMULATION',settings:'Einstellungen',remaining:'Differenz · geo.',control:'Rotorsteuerung',target:'Zielwinkel',select:'Wählen',favorites:'Favoriten',favoriteHint:'Ziel wählen → GO',name:'Name',angle:'Zielwinkel (0–450°)',save:'Speichern',delete:'Löschen',cancel:'Abbruch',previewSettings:'Vorschau-Einstellungen',previewNote:'Nur lokale Simulation. In der späteren Firmware bleibt die bestehende Konfigurationsseite erreichbar.',scenario:'Simulationszustand',normal:'Verbunden · bereit',different:'Unterschiedliche Winkel',moving:'Azimut ändert sich',reached:'Geografischer Zielwinkel',offline:'Verbindung getrennt',stale:'Telemetrie veraltet',missing:'Telemetrie fehlt',language:'Sprache',theme:'Design',dark:'Petrol (dunkel)',light:'Hell',back:'Zum Controller',connected:'Verbunden',ready:'BEREIT',changing:'AZ-ÄNDERUNG',geoReached:'GEO. ZIEL',unavailable:'AZIMUT —',fresh:'AZ? GÜLTIG',old:'AZ? VERALTET',absent:'AZ? FEHLT',lastTarget:'LETZTER TARGET',empty:'Frei',edit:'Bearbeiten',selected:'Ziel gewählt · GO erforderlich',requested:'Demo: Befehl simuliert',stopped:'Demo: STOP simuliert',notSent:'Demo: keine Verbindung',saved:'Demo: Favorit gespeichert',invalid:'Ungültiger Wert (0–450°)',geoNote:'Demo: geografischer Zielwinkel erreicht',finished:'Demo: Positionsänderung beendet',initial:'Zielwahl startet keine Bewegung'},
+  en:{simulation:'SIMULATION',settings:'Settings',remaining:'Difference · geo.',control:'Rotor control',target:'Target angle',select:'Select',favorites:'Favorites',favoriteHint:'Select target → GO',name:'Name',angle:'Target angle (0–450°)',save:'Save',delete:'Delete',cancel:'Cancel',previewSettings:'Preview settings',previewNote:'Local simulation only. The existing firmware configuration page remains available after integration.',scenario:'Simulation state',normal:'Connected · ready',different:'Different angles',moving:'Azimuth changing',reached:'Geographic target',offline:'Disconnected',stale:'Stale telemetry',missing:'Missing telemetry',language:'Language',theme:'Theme',dark:'Petrol (dark)',light:'Light',back:'Back to controller',connected:'Connected',ready:'READY',changing:'AZ CHANGING',geoReached:'GEO. TARGET',unavailable:'AZIMUTH —',fresh:'AZ? FRESH',old:'AZ? STALE',absent:'AZ? MISSING',lastTarget:'LAST TARGET',empty:'Empty',edit:'Edit',selected:'Target selected · GO required',requested:'Demo: command simulated',stopped:'Demo: STOP simulated',notSent:'Demo: disconnected',saved:'Demo: favorite saved',invalid:'Invalid value (0–450°)',geoNote:'Demo: geographic target reached',finished:'Demo: position change completed',initial:'Selecting a target does not move the rotor'}
+};
+let language='de', messageKey='initial', editSlot=-1, destination=null;
+const tr=key=>words[language][key];
+const namespace='http://www.w3.org/2000/svg';
+const center={x:210,y:178};
+function svg(tag, attributes, parent) {
+  const node=document.createElementNS(namespace,tag);
+  for(const [key,value] of Object.entries(attributes)) node.setAttribute(key,value);
+  parent.append(node);
+  return node;
+}
+function point(deg,r) {
+  const a=deg*Math.PI/180;
+  return [center.x+Math.sin(a)*r,center.y-Math.cos(a)*r];
+}
+function geo(angle) { return ((angle%360)+360)%360; }
+function difference(actual,target) { return ((geo(target)-geo(actual)+540)%360)-180; }
+const directions=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+function direction(angle) { return directions[Math.round(geo(angle)/22.5)%16]; }
+for(let deg=0;deg<360;deg+=5) {
+  const major=deg%30===0, from=point(deg,major?140:148), to=point(deg,155);
+  svg('line',{x1:from[0],y1:from[1],x2:to[0],y2:to[1],class:major?'tick major':'tick'},$('scale'));
+  if(major) {
+    const a=deg*Math.PI/180,label=svg('text',{x:center.x+Math.sin(a)*187,y:center.y-Math.cos(a)*171,class:'degree','font-size':deg%180===0?12:14},$('scale'));
+    label.textContent=deg+'°';
+  }
+}
+for(let i=0;i<8;i++) {
+  const deg=i*45,points=[point(deg-1.6,158),point(deg,164),point(deg+1.6,158)];
+  svg('polygon',{points:points.map(p=>p.join(',')).join(' '),class:'ring-marker'},$('scale'));
+  const p=point(deg,127),label=svg('text',{x:p[0],y:p[1],class:'cardinal'},$('directions'));
+  label.textContent=directions[i*2];
+  if(i%2) label.setAttribute('transform',`rotate(${i===1||i===5?45:-45} ${p[0]} ${p[1]})`);
+}
+const favorites=[{name:'Nord',target:0},{name:'Ost',target:90},{name:'Süd',target:180},{name:'West',target:270},...Array.from({length:6},()=>({name:'',target:0}))];
+const scenarios={
+  normal:{connected:true,position_tenths:720,position_valid:true,feedback_age_ms:100,link_ok:true,target:72},
+  different:{connected:true,position_tenths:720,position_valid:true,feedback_age_ms:100,link_ok:true,target:128},
+  moving:{connected:true,position_tenths:2184,previous_tenths:2169,position_valid:true,feedback_age_ms:100,link_ok:true,target:248,moving:true},
+  reached:{connected:true,position_tenths:1280,position_valid:true,feedback_age_ms:100,link_ok:true,target:128,reached:true},
+  offline:{connected:false,position_tenths:null,position_valid:false,feedback_age_ms:Infinity,link_ok:false,target:128},
+  stale:{connected:true,position_tenths:720,position_valid:true,feedback_age_ms:4200,link_ok:false,target:128},
+  missing:{connected:true,position_tenths:null,position_valid:false,feedback_age_ms:0,link_ok:false,target:128}
+};
+const params=new URLSearchParams(location.search);
+const capture=params.get('capture')==='1';
+const simCommands=[];
+let state;
+function valid() { return state.connected&&state.position_valid&&Number.isFinite(state.position_tenths)&&state.feedback_age_ms<3000; }
+function tell(key) { messageKey=key; $('message').textContent=tr(key); $('message').title=tr(key); }
+function render() {
+  const fresh=valid(),actual=fresh?state.position_tenths/10:null,target=state.target;
+  const stale=state.connected&&state.position_valid&&!fresh;
+  $('connection').textContent=tr(!state.connected?'offline':fresh?'connected':stale?'stale':'missing');
+  $('dot').dataset.status=!state.connected?'offline':fresh?'ok':'stale';
+  $('telemetryState').textContent=tr(fresh?'fresh':stale?'old':'absent');
+  $('telemetryState').dataset.kind=fresh?'good':'bad';
+  const reached=fresh&&state.reached&&Math.abs(difference(actual,target))<=2;
+  const changing=fresh&&Number.isFinite(state.previous_tenths)&&Math.abs(difference(state.previous_tenths/10,actual))>=.1;
+  $('instrumentState').textContent=tr(!fresh?'unavailable':changing?'changing':reached?'geoReached':'ready');
+  $('instrumentState').dataset.kind=changing?'moving':reached?'reached':'normal';
+  $('actual').textContent=fresh?actual.toFixed(1)+'°':'---';
+  $('hubValue').textContent=fresh?Math.round(actual)%360+'°':'---';
+  $('hubDirection').textContent=fresh?direction(actual):'—';
+  $('target').textContent=target+'°';
+  $('targetLabel').textContent=state.connected?'TARGET':tr('lastTarget');
+  $('remaining').textContent=fresh?Math.abs(difference(actual,target)).toFixed(1)+'°':'---';
+  $('actualNeedle').style.display=fresh?'':'none';
+  $('actualNeedle').setAttribute('transform',`rotate(${actual||0} 210 178)`);
+  $('targetNeedle').setAttribute('transform',`rotate(${geo(target)} 210 178)`);
+  $('targetNeedle').style.opacity=state.connected?'1':'.5';
+  $('go').disabled=$('park').disabled=!fresh||!state.link_ok;
+  $('manual').querySelector('button').disabled=!state.connected;
+  $('manualTarget').disabled=!state.connected;
+  document.querySelectorAll('.favorite-select').forEach((button,i)=>{
+    button.disabled=!state.connected||!favorites[i].name;
+    button.classList.toggle('selected',!!favorites[i].name&&favorites[i].target===target);
+  });
+  document.querySelectorAll('.favorite-edit').forEach(button=>button.disabled=!state.connected);
+}
+function paintFavorites() {
+  $('favorites').replaceChildren(); $('favoriteDots').replaceChildren();
+  const marked=[];
+  favorites.forEach((fav,i)=>{
+    const row=document.createElement('div'); row.className='favorite';
+    const select=document.createElement('button'); select.type='button'; select.className='favorite-select';
+    for(const [className,value] of [['slot',i+1],['name',fav.name||tr('empty')],['angle',fav.name?fav.target+'°':'—']]) {
+      const span=document.createElement('span');span.className=className;span.textContent=value;select.append(span);
+    }
+    select.title=fav.name?`${fav.name} · ${fav.target}°`:tr('empty'); select.onclick=()=>selectTarget(fav.target);
+    const edit=document.createElement('button');edit.type='button';edit.className='favorite-edit';edit.setAttribute('aria-label',`${tr('edit')} ${i+1}`);edit.title=`${tr('edit')} ${i+1}`;
+    const icon=svg('svg',{viewBox:'0 0 20 20','aria-hidden':'true'},edit);
+    svg('path',{d:fav.name?'M2 14v4h4L17 7l-4-4L2 14zm13-13 4 4-1 1-4-4z':'M8 3h4v5h5v4h-5v5H8v-5H3V8h5z'},icon);
+    edit.onclick=()=>openEditor(i);row.append(select,edit);$('favorites').append(row);
+    const az=geo(fav.target);
+    if(fav.name&&!marked.some(heading=>Math.abs(difference(heading,az))<11)) {
+      marked.push(az);const p=point(az,99),g=svg('g',{class:'favorite-dot'},$('favoriteDots'));
+      svg('circle',{cx:p[0],cy:p[1],r:8.5},g);svg('text',{x:p[0],y:p[1]+.3},g).textContent=i+1;
+    }
+  });
+  render();
+}
+function selectTarget(target) {
+  if(!state.connected) {tell('notSent');return;}
+  if(!Number.isInteger(target)||target<0||target>450) {tell('invalid');return;}
+  state.target=target;state.reached=false;$('manualTarget').value=target;render();tell('selected');
+}
+function command(action) {
+  if(!state.connected) {tell('notSent');return;}
+  if(action!=='stop'&&(!valid()||!state.link_ok)) return;
+  simCommands.push({action,target:state.target});
+  if(action==='stop') {destination=null;state.moving=false;state.reached=false;state.previous_tenths=state.position_tenths;tell('stopped');}
+  else {destination=action==='park'?0:geo(state.target);state.moving=true;state.reached=false;tell('requested');}
+  render();
+}
+function openEditor(slot) {
+  if(!state.connected) return;
+  editSlot=slot;const fav=favorites[slot];$('editTitle').textContent=`${tr('edit')} · ${slot+1}`;
+  $('favName').value=fav.name;$('favTarget').value=fav.name?fav.target:state.target;
+  $('favorites').hidden=true;$('editor').hidden=false;$('favName').focus();
+}
+function closeEditor() {editSlot=-1;$('editor').hidden=true;$('favorites').hidden=false;}
+function saveFavorite(name,target) {
+  if(editSlot<0||!state.connected) return;
+  if(new TextEncoder().encode(name).length>30||!Number.isInteger(target)||target<0||target>450) {tell('invalid');return;}
+  favorites[editSlot]={name,target};closeEditor();paintFavorites();tell('saved');
+}
+function applyLanguage() {
+  document.documentElement.lang=language;
+  document.querySelectorAll('[data-i]').forEach(node=>node.textContent=tr(node.dataset.i));
+  $('language').value=language;paintFavorites();tell(messageKey);
+  if(editSlot>=0)$('editTitle').textContent=`${tr('edit')} · ${editSlot+1}`;
+}
+function setScenario(key) {
+  if(!Object.hasOwn(scenarios,key)) key='normal';
+  state={...scenarios[key],simulated:true};
+  if(!Object.hasOwn(state,'previous_tenths'))state.previous_tenths=state.position_tenths;
+  destination=state.moving?geo(state.target):null;
+  $('scenario').value=key;$('manualTarget').value=state.target;closeEditor();
+  tell(state.reached?'geoNote':state.moving?'requested':'initial');render();
+}
+// Every action is applied to an in-memory fixture. No HTTP, WebSocket, UDP,
+// production endpoint, or browser credential store is used by this prototype.
+$('manual').onsubmit=e=>{e.preventDefault();if($('manualTarget').value!=='')selectTarget(Number($('manualTarget').value));};
+$('compass').onclick=e=>{
+  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform($('compass').getScreenCTM().inverse());
+  const x=p.x-center.x,y=center.y-p.y,r=Math.hypot(x,y);
+  if(r<132||r>171)return;
+  selectTarget(Math.round(geo(Math.atan2(x,y)*180/Math.PI))%360);
+};
+for(const action of ['go','stop','park']) $(action).onclick=()=>command(action);
+$('editor').onsubmit=e=>{e.preventDefault();const name=$('favName').value.trim();if(name&&$('favTarget').value!=='')saveFavorite(name,Number($('favTarget').value));};
+$('delete').onclick=()=>saveFavorite('',0);$('cancel').onclick=closeEditor;
+$('settings').onclick=()=>$('settingsDialog').showModal();
+$('controller').onclick=()=>{if($('settingsDialog').open)$('settingsDialog').close();};
+$('closeSettings').onclick=()=>$('settingsDialog').close();
+$('scenario').onchange=e=>{setScenario(e.target.value);$('settingsDialog').close();};
+$('language').onchange=e=>{language=e.target.value;applyLanguage();};
+$('theme').onchange=e=>document.documentElement.dataset.theme=e.target.value;
+setScenario(params.get('state')||'normal');applyLanguage();
+// The visual movement scenario represents simulated geographic changes only.
+// Freeze only the deterministic screenshot fixture; interactive GO/PARK still
+// require explicit actions when opened normally.
+if(!capture) setInterval(()=>{
+  if(destination===null||!valid())return;
+  const actual=state.position_tenths/10,delta=difference(actual,destination);
+  if(Math.abs(delta)<=2) {
+    state.position_tenths=Math.round(destination*10);state.previous_tenths=state.position_tenths;state.reached=true;state.moving=false;destination=null;
+    tell(Math.abs(difference(state.position_tenths/10,state.target))<=2?'geoNote':'finished');
+  } else {
+    state.previous_tenths=state.position_tenths;
+    state.position_tenths=Math.round(geo(actual+Math.sign(delta)*Math.min(1.5,Math.abs(delta)))*10)%3600;
+    state.moving=true;
+  }
+  render();
+},250);
+</script>
+</body>
+</html>

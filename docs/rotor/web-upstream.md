@@ -22,3 +22,5 @@ The project-level Apache-2.0 LICENSE and NOTICE accompany the distributed app pa
 and THIRD_PARTY_LICENSES identifies the adaptation. The existing project authorship
 notices are retained. The upstream firmware, WebSocket server, mechanical telemetry,
 calibration, speed control and motor I/O were outside this integration.
+
+ORDER #019 Phase A reviewed the same pinned upstream source and original screenshot. The isolated `docs/rotor/order019-phase-a/` prototype adapts the petrol palette, header/card styling, compass scale, wedge needles and favorites markers to 800 × 480 and existing Rotor-Knob semantics. It has a separate LICENSE, NOTICE and German report with source links. The operator explicitly approved that preview on 2026-12-22. Phase B integrated the approved CSS/SVG into `components/webcfg/www/dashboard.html` while retaining the existing v0.1.11 HTTP polling and authenticated action paths. The original source attribution and Apache-2.0 license remain applicable in the v0.1.12 release; original Vue, FontAwesome, speed, lock, WebSocket and motor-control implementation are excluded.

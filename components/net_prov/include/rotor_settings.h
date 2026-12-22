@@ -10,6 +10,8 @@ uint32_t rotor_favorites_get(rotor_favorites_t *out);
 esp_err_t rotor_favorite_save(unsigned slot, const char *name, uint16_t target, uint32_t revision);
 uint32_t rotor_settings_get(rotor_config_t *out);
 esp_err_t rotor_settings_save(const rotor_config_t *cfg, uint32_t generation);
+/* Ordinary web saves must never reapply a Wi-Fi profile snapshot. */
+esp_err_t rotor_settings_save_preserving_wifi(const rotor_config_t *cfg, uint32_t generation);
 esp_err_t rotor_settings_backup(void);
 esp_err_t rotor_settings_restore(uint32_t generation);
 /* Hold the same lock used for saving across one short UDP send. A config

@@ -82,3 +82,11 @@ __pycache__/
 !/docs/rotor/previews/v0.1.8/rotor-config-locator-invalid.png
 !/docs/rotor/previews/v0.1.8/rotor-config-tolerance.png
 !/docs/rotor/previews/v0.1.9/*.png
+!/docs/rotor/previews/v0.1.10/rotor-needle-foreground.png
+!/docs/rotor/previews/v0.1.10/rotor-needle-foreground-inverted.png
+!/docs/rotor/previews/v0.1.10/rotor-approved-072-128.png
+!/docs/rotor/previews/v0.1.10/rotor-stale-feedback.png
+!/docs/rotor/previews/v0.1.11/web-config-passwordless.png
+!/docs/rotor/previews/v0.1.12/web-800x480-*.png
+!/docs/rotor/previews/v0.1.12/web-state-*.png
+!/docs/rotor/previews/v0.1.12/web-config-passwordless.png

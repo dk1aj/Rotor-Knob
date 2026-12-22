@@ -1,0 +1,15 @@
+Rotor-Knob ORDER #019 Phase A visual prototype
+
+Copyright 2026 Joeri Van Dooren / Guru-RF (existing VFO-Knob project notice).
+
+The prototype adapts the RotorControl visual palette, compass instrument
+geometry, panel arrangement, polar-coordinate and cardinal-direction methods
+from stefan-wr/esp-rotor-control, revision
+5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44, under Apache License 2.0.
+The original controller-rot.png is included as a visual reference under the
+same license. The home page is a new locally rendered HTML/CSS/SVG simulation
+adapted for Rotor-Knob, with explicit target selection and commands.
+
+See LICENSE, report.md, and the repository's existing NOTICE and
+THIRD_PARTY_LICENSES. No upstream firmware, Vue.js, third-party icon sets
+or font files are included in this prototype.

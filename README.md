@@ -10,6 +10,29 @@ over WiFi. And, with firmware of their own, SVXConnect, a talkgroup knob for
 SvxLink reflectors, a dial for UberSDR web receivers, one for KiwiSDR and
 Web-888 receivers, and a telephone.
 
+## Rotor-Knob v0.1.12 — 800 × 480 web interface
+
+The Rotor-Knob variant provides local rotor control and configuration on an ESP32-S3. Its web dashboard uses the approved RotorControl-inspired compass, petrol-blue panels and yellow GO, STOP and PARK controls. The 800 × 480 landscape view fits without scrolling. ACTUAL is geographic feedback and TARGET is the selected 0–450° mechanical request. Choosing a target or favorite requires a separate explicit GO action to request movement.
+
+![Rotor-Knob v0.1.12 dashboard at native 800 × 480 pixels, dark theme](docs/rotor/previews/v0.1.12/web-800x480-de-dark.png)
+
+| Favorite editor, light theme | Stale controller feedback |
+| --- | --- |
+| ![Favorite editor at 800 × 480](docs/rotor/previews/v0.1.12/web-800x480-de-light-editor.png) | ![Stale feedback at 800 × 480 with STOP still accessible](docs/rotor/previews/v0.1.12/web-state-stale.png) |
+
+These are captures of the integrated production HTML using a local simulated HTTP service. Further native 800 × 480 previews show [different ACTUAL/TARGET angles](docs/rotor/previews/v0.1.12/web-800x480-en-dark.png), [observed azimuth change](docs/rotor/previews/v0.1.12/web-state-azimuth-change.png), [geographic target match](docs/rotor/previews/v0.1.12/web-state-geographic-target.png), [missing telemetry](docs/rotor/previews/v0.1.12/web-state-missing.png) and [disconnection](docs/rotor/previews/v0.1.12/web-state-disconnected.png). The [passwordless configuration page](docs/rotor/previews/v0.1.12/web-config-passwordless.png) provides ordinary configuration without a web login. Network/controller settings, protected administration and rotor command requests still require authorization.
+
+The operator confirmed successful hardware acceptance of v0.1.12. See the [integration and verification report](docs/rotor/order019-integration.md), [configuration guide](docs/rotor/configuration.md), [v0.1.12 release manifest](docs/rotor/releases/v0.1.12/manifest.json) and [SHA-256 checksums](docs/rotor/releases/v0.1.12/SHA256SUMS.txt). The [portable Windows Flasher](tools/Rotor-Knob-Flasher/README.md) offers selectable transfer rates, independent manual backups and independent flash verification. The [runbook](RUNBOOK.md) describes the non-erase installation procedure.
+
+### Third-party credits
+
+- [VFO-Knob by Joeri Van Dooren / Guru-RF](https://github.com/Guru-RF/VFO-Knob), Apache-2.0, is the firmware foundation. The existing author and contributor notices are retained.
+- [RotorControl by stefan-wr and contributors](https://github.com/stefan-wr/esp-rotor-control), Apache-2.0. Rotor-Knob adapts the compass coordinate/cardinal methods, petrol-blue CSS palette, panel arrangement, compass scale, needle styling and favorite markers from [revision 5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44](https://github.com/stefan-wr/esp-rotor-control/tree/5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44). The original [reference image](docs/rotor/order019-phase-a/reference-controller.png), [prototype](docs/rotor/order019-phase-a/prototype.html), [upstream review and component attribution](docs/rotor/web-upstream.md) and [Apache-2.0 license](docs/rotor/order019-phase-a/LICENSE) document its origin. The production dashboard uses local HTML, CSS, SVG and the existing Rotor-Knob API.
+- Espressif ESP-IDF 5.5.5, LVGL 9.3.0, Waveshare's display initialization sequence and the remaining firmware components and fonts are credited in the [full third-party inventory](THIRD_PARTY_LICENSES). The [LICENSE](LICENSE) and [NOTICE](NOTICE) retain the project and upstream license notices.
+- The Windows Flasher uses Python, Tcl/Tk, esptool, pyserial and PyInstaller. The [Flasher documentation](tools/Rotor-Knob-Flasher/README.md) records the pinned tool versions and reproduction procedure.
+
+## VFO-Knob upstream features
+
 <p align="center">
   <img src="docs/display-rx.svg" width="400" alt="Receiving: the S-meter rises to S9+20 and falls back while its readout follows and the 100 Hz digit ticks; S-units marked around the blue 66 mm body">
   &nbsp;

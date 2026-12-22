@@ -16,3 +16,10 @@ functionality from RotorControl (stefan-wr/esp-rotor-control), Apache-2.0,
 revision 5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44. Modifications implement
 Rotor-Knob's shared target, explicit movement requests, local authenticated
 HTTP API and instrument design. See docs/rotor/web-upstream.md.
+
+Rotor-Knob v0.1.12 also adapts the RotorControl petrol-blue CSS palette,
+panel arrangement, compass scale/needle styling and favorite markers from
+the same Apache-2.0 revision for the approved 800 x 480 dashboard. The
+production page uses the existing Rotor-Knob HTTP request, authorization,
+geographic feedback and explicit command semantics. See
+docs/rotor/order019-phase-a/report.md and docs/rotor/web-upstream.md.

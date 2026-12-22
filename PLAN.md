@@ -2,7 +2,7 @@
 
 ## Goal
 
-Maintain the independent, operator-accepted Rotor-Knob v0.1.9 firmware for the existing ESP32-S3 round-display hardware and preserve the operator-accepted Yaesu-G1000DXC-Remote production controller. All six development phases are DONE as of ORDER #014. Antenna Bearing, including the proposed DX locator, Short Path, Long Path and Distance functions, is CANCELLED / NOT PLANNED. Existing station metadata remains supported.
+Maintain the independent, operator-accepted Rotor-Knob v0.1.12 firmware for the existing ESP32-S3 round-display hardware and preserve the operator-accepted Yaesu-G1000DXC-Remote production controller. All six original development phases are DONE as of ORDER #014. Antenna Bearing, including the proposed DX locator, Short Path, Long Path and Distance functions, is CANCELLED / NOT PLANNED. Existing station metadata remains supported.
 
 ## Principles
 
@@ -218,3 +218,36 @@ Status: DONE. Operator acceptance of the corrected CONFIG baseline was recorded 
 - DONE: Inventory tracked, untracked and ignored paths. Preserve required Rotor-Knob sources and build scripts, project configuration and documentation, plus the accepted metadata/XML reference. Exclude credentials, device backups, release binaries and disposable artifacts through repository ignore rules.
 - DONE: Independent source-only rebuild with ESP-IDF 5.5.5, locked components and existing RSA-3072 key passed. Generated SDK, layout images and executable payload reproduce the accepted release. Differences are confined to build metadata and resulting checksum/hash/signature. Production web image verification passed.
 - DONE: Operator explicitly approved the reviewed 130-path local source commit and annotated tag `v0.1.9`. No push is included in this order.
+
+## ORDER #016 — Foreground needles (v0.1.10)
+
+- DONE: Reorder the ACTUAL/TARGET shafts above existing controls, preserving all other geometry, styling, movement, button hitboxes/callbacks and display-only needle input behavior. Bump only the independent Rotor-Knob release version to v0.1.10.
+- DONE: Pass 4,297 native LVGL checks, six UDP simulator tests and linked firmware NVS/UDP/web regressions. Confirm drawn foreground pixels and actual STOP input search for all integer coincident bearings in both rotations. Generate the 360 × 360 foreground preview.
+- DONE: Build and verify signed v0.1.10 with ESP-IDF 5.5.5 and LVGL 9.3.0. Prepare the verified non-erase release using prior layout binaries. Existing Flasher validator, 31 unit tests and frozen EXE simulation pass. Preserve all earlier release files and the v0.1.9 tag.
+- PLANNED: Operator visual approval and separately authorized v0.1.10 installation and physical acceptance.
+
+## ORDER #018 — Passwordless web configuration (v0.1.11)
+
+- DONE: Investigate `authorized()`, `deny()`, `pw_forced()`, `REQUIRE_AUTH`, route registration and both embedded pages. Identify the Basic challenge and the forced default-password gate. Preserve the v0.1.10 signed package and hash all previous distribution files.
+- DONE: Gate changes by `VFO_RADIO_ROTORKNOB`; open ordinary page/read/test/export saves and keep a server-side allowlist for anonymous field edits. Preserve protected actions and reject mixed unauthenticated writes atomically. Keep Wi-Fi data in its existing store. Make browser sign-in explicit for protected operations and document the permission boundary.
+- DONE: Linked production HTTP, fresh Edge browser and dashboard regressions, 8,593 native LVGL checks, six UDP simulator tests, NVS/UDP and signed-resource verification passed with the existing ESP-IDF 5.5.5 configuration and persistent key. Prepared and independently verified `dist/Rotor-Knob-v0.1.11/` with the non-erase plan. All 110 previous distribution-file hashes, the Flasher validator, 31 unit tests and frozen EXE simulation passed.
+- DONE: The operator accepted v0.1.12, which includes v0.1.11's passwordless behavior. Real and fresh-browser GET checks verify that behavior. The standalone v0.1.11 package remains signed and verified. The operator cancelled the outstanding v0.1.10 stability measurement on 2026-12-22.
+
+## ORDER #019 — RotorControl web interface, 800 × 480
+
+- DONE: Phase A investigation. Review the current v0.1.11 signed offline baseline and operator-accepted v0.1.9 hardware baseline, actual HTTP/UDP APIs, upstream original screenshot/frontend/CSS/license, and existing resource evidence. Determine that speed and multi-user locking have no supported web command, while ten favorites are already implemented. Preserve geographic ACTUAL semantics.
+- DONE: Phase A isolated prototype in `docs/rotor/order019-phase-a/prototype.html`. Compare the petrol panels, compass SVG and yellow controls with the licensed reference. Test all seven simulated states at native 800 × 480, touch targets, stale feedback, explicit local commands, target/favorite edits, reconnect without replay, repeated loads and independent tabs. Capture screenshots and document design, resource estimates and limitations in `report.md`. Verify all 134 sampled production source/build-input and distribution file hashes matched.
+- DONE: Phase B. Operator explicitly approved the visual prototype on 2026-12-22. Integrated the approved style and SVG geometry into the existing embedded dashboard, reusing the v0.1.11 same-origin GET/POST flow, selection, authorization, command and favorite revision checks. The production config/portal, network and physical UI source remain the previous baseline.
+- DONE: Phase C passed the LVGL, UDP, HTTP, browser, resource and Flasher regressions. Signed and independently verified the v0.1.12 non-erase package using ESP-IDF 5.5.5, LVGL 9.3 and the existing RSA-3072 key. The operator subsequently confirmed physical acceptance. Authorized read-only real-device HTTP, heap, two independent browser sessions and client-only recovery passed; the operator accepted the documented CPU measurement limit. See `docs/rotor/order019-integration.md`.
+
+## ORDER #020 — Windows Flasher simplification
+
+- DONE: Examine the current `Operations.flash`, GUI, backend, pinned esptool writer and regression tests using CodeGraph and RTK. Preserve the existing EXE and hash the firmware/release baseline.
+- DONE: Remove automatic installation backup and post-write independent readback. Retain the manual actions, full restore and restart, target and manifest validation, native integrity checks and non-erase plan. Add the four selectable transfer rates and default 460800 baud.
+- DONE: Run 36 unit tests, source GUI and portable Windows EXE self-tests with simulated devices, including transfer failure and no false success. Build with the installed pinned PyInstaller environment and verify the installed executable. Confirm all 7,471 pre-existing firmware/config/release files retain their hashes.
+- DONE: Update README, RUNBOOK and project evidence. Physical installation remains separately authorized.
+
+## Pre-ORDER #021 — review and GitHub publication
+
+- DONE: Check original order requirements and all operator approvals; repeat offline regressions and explicitly authorized read-only real-device checks. All agreed implementation and acceptance gates for #018, #019 and #020 are complete. Preserve the signed v0.1.11/v0.1.12 packages, accepted v0.1.12 source, preview images and third-party credits.
+- IN_PROGRESS: Publish the accepted source, tests, curated previews and release metadata on the separately approved GitHub `rotorknob` branch with the v0.1.12 tag. Preserve remote `main` at its existing upstream history and set `rotorknob` as the default. Exclude local keys, device backups, build artifacts and the uncompleted stability-monitor tool. Verify published references and README files.

@@ -22,12 +22,16 @@ class Simulator:
         self.opened = 0
         self.closed = 0
         self.prepared = 0
+        self.transfer_rates = []
+        self.reads = []
+        self.verifications = []
         self.writes = []
         self.resets = 0
         self.fail_read = False
         self.fail_verify = False
         self.fail_write = False
         self.swap_after_backup = False
+        self.swap_after_table_read = False
 
     @contextmanager
     def connect(self, port, log, progress):
@@ -44,17 +48,22 @@ class Simulator:
     def info(self):
         return self.device_info
 
-    def prepare_flash(self):
+    def prepare_flash(self, baud):
         self.prepared += 1
+        self.transfer_rates.append(baud)
 
     def read(self, address, length):
+        self.reads.append((address, length))
         if self.fail_read:
             raise OSError("Simulated disconnected device")
+        if self.swap_after_table_read and address == 0x8000:
+            self.device_info = replace(self.device_info, mac="11:22:33:44:55:66")
         self.progress(50)
         self.progress(100)
         return bytes(self.memory[address:address + length])
 
     def verify(self, address, expected):
+        self.verifications.append((address, len(expected)))
         require(not self.fail_verify and self.read(address, len(expected)) == expected, "Simulated readback mismatch")
         if self.swap_after_backup and len(expected) == FLASH_SIZE:
             self.device_info = replace(self.device_info, mac="11:22:33:44:55:66")

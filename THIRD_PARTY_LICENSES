@@ -6,7 +6,7 @@ permissive terms, with one exception noted at the end.
 | Component | Licence |
 |---|---|
 | ESP-IDF (Espressif) | Apache-2.0 |
-| RotorControl (stefan-wr/esp-rotor-control, adapted compass logic, rev. 5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44) | Apache-2.0 |
+| RotorControl (stefan-wr/esp-rotor-control, adapted compass logic, CSS palette, panel and SVG instrument styling, rev. 5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44) | Apache-2.0 |
 | LVGL | MIT |
 | TinyUSB (via `espressif/esp_tinyusb`) | MIT |
 | Mbed TLS | Apache-2.0 |
@@ -57,3 +57,23 @@ paperwork.
 | Component | Licence |
 |---|---|
 | Waveshare ESP32-S3-Knob-Touch-LCD-1.8 demo (display init table) | Apache-2.0 |
+
+## Portable Windows Flasher
+
+The ORDER #020 PyInstaller archive contains these additional runtime
+components. Versions and licensing are recorded from the installed package
+metadata and licence files, and the archive analysis.
+
+| Component | Licence |
+|---|---|
+| [Python 3.10.11](https://www.python.org/), Python Software Foundation and contributors | PSF licence and associated notices |
+| [Tcl/Tk 8.6](https://www.tcl.tk/), Tcl/Tk contributors | Tcl/Tk licence |
+| [esptool 4.11.0](https://github.com/espressif/esptool), Fredrik Ahlberg, Angus Gratton, Espressif Systems and contributors | GPL-2.0-or-later; bundled stub assets include Apache-2.0 and MIT licence texts |
+| [IntelHex 2.3.0](https://github.com/python-intelhex/intelhex), Alexander Belchenko and contributors | BSD |
+| [pyserial 3.5](https://github.com/pyserial/pyserial), Chris Liechti and contributors | BSD |
+| [PyInstaller 6.19.0](https://github.com/pyinstaller/pyinstaller), PyInstaller developers and contributors | GPL-2.0-or-later with the PyInstaller distribution exception |
+
+The pinned build instructions and the project-specific Flasher source are in
+`tools/Rotor-Knob-Flasher/`. The original runtime component licence texts
+remain in the installed Python distribution and package distributions. The
+firmware's own licence inventory above remains applicable to the ESP32 images.

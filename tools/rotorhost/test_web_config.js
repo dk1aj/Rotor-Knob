@@ -15,7 +15,7 @@ const fields = {
     demo: '1', haptic: '1'
 };
 
-function fixture(pwforce) {
+function fixture(pwforce, signIn = false) {
     const element = () => ({
         hidden: true, value: '', children: [], style: {},
         append(child) { this.children.push(child); },
@@ -33,7 +33,7 @@ function fixture(pwforce) {
     const context = vm.createContext({
         document: {getElementById: byId, createElement: element},
         URLSearchParams, console,
-        location: {reload() { reloaded = true; }},
+        location: {search: signIn ? '?login=1' : '', reload() { reloaded = true; }},
         setInterval(fn) { poll = fn; },
         setTimeout() {},
         fetch: async (url, opts = {}) => {
@@ -45,7 +45,7 @@ function fixture(pwforce) {
                 const request = JSON.parse(opts.body);
                 assert.equal(request.action, 'save');
                 assert.equal(request.generation, data.generation);
-                assert(!Object.hasOwn(request.fields, 'password'));
+                assert.deepEqual(Object.keys(request.fields), ['locator']);
                 data = {...data, generation: data.generation + 1,
                     fields: {...data.fields, ...request.fields, locator: request.fields.locator.toUpperCase()}};
             }
@@ -65,19 +65,25 @@ const event = {preventDefault() {}};
 (async () => {
     const first = fixture(true);
     await tick();
-    assert.equal(first.byId('passwordPanel').hidden, false);
-    assert.equal(first.byId('config').hidden, true);
-    assert.equal(first.byId('webuser').value, 'operator');
+    assert.equal(first.byId('passwordPanel').hidden, true);
+    assert.equal(first.byId('config').hidden, false);
     assert.equal(first.calls.length, 1);
-    first.byId('webpass').value = 'simulated-new-password';
-    await first.byId('passwordForm').onsubmit(event);
-    assert.equal(first.calls.at(-1)[0], '/api/config');
-    assert.equal(first.calls.at(-1)[1].body.get('webpass'), 'simulated-new-password');
-    assert(first.reloaded());
+    assert.equal(first.calls[0][0], '/api/rotor');
+    const signedIn = fixture(true, true);
+    await tick();
+    assert.equal(signedIn.byId('passwordPanel').hidden, false);
+    assert.equal(signedIn.byId('config').hidden, false);
+    assert.equal(signedIn.byId('webuser').value, 'operator');
+    signedIn.byId('webpass').value = 'simulated-new-password';
+    await signedIn.byId('passwordForm').onsubmit(event);
+    assert.equal(signedIn.calls.at(-1)[0], '/api/config');
+    assert.equal(signedIn.calls.at(-1)[1].body.get('webpass'), 'simulated-new-password');
+    assert(signedIn.reloaded());
 
     const web = fixture(false);
     await tick();
     assert.equal(web.byId('config').hidden, false);
+    assert.deepEqual(web.calls.map(([url]) => url), ['/api/rotor']);
     const inputs = web.controls();
     for (const [key, value] of Object.entries(fields)) assert.equal(inputs[key].value, value, key);
     for (const name of ['rotor', 'display', 'station', 'network', 'system']) {
@@ -108,5 +114,5 @@ const event = {preventDefault() {}};
     assert.equal(web.byId('webuser').value, 'operator');
     web.byId('cancelPassword').onclick();
     assert.equal(web.byId('passwordPanel').hidden, true);
-    console.log('PASS embedded web page: auth initialization/change, five categories, locator validation, generation sync, password omission');
+    console.log('PASS embedded web page: no automatic login/default password gate, explicit protected sign-in/change, changed fields only, five categories, locator validation, generation sync, password omission');
 })().catch(err => { console.error(err); process.exitCode = 1; });

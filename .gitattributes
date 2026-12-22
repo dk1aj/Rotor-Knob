@@ -11,3 +11,5 @@
 /docs/rotor/baseline-v0.1.9/manifest.json text eol=crlf
 /docs/rotor/baseline-v0.1.9/SHA256SUMS.txt text eol=crlf
 /docs/rotor/baseline-v0.1.9/rotor.xml text eol=lf
+/docs/rotor/releases/*/manifest.json text eol=crlf
+/docs/rotor/releases/*/SHA256SUMS.txt text eol=crlf

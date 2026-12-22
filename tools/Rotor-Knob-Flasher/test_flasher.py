@@ -13,14 +13,39 @@ from zipfile import ZipFile
 
 from esp_backend import EspBackend, EspDevice, LogStream
 from esptool.targets.esp32s3 import ESP32S3StubLoader
+from esptool.util import FatalError
 from flasher_app import Settings
-from flasher_core import (FLASH_SIZE, FlasherError, Operations, discover_ports,
+from flasher_core import (DEFAULT_BAUD, TRANSFER_RATES, FLASH_SIZE, LAYOUT, FlasherError, Operations, discover_ports,
                           load_backup, load_package, sha256)
 from simulator import Simulator, simulated_ports
 
 REPO = Path(__file__).resolve().parents[2]
-PACKAGE = REPO / "dist/rotorknob-v0.1.0-order008"
-OLD_PACKAGE = REPO / "dist/rotorknob-order007"
+PACKAGE = REPO / "dist/Rotor-Knob-v0.1.12"
+OLD_PACKAGE = None
+
+
+def copy_package_fixture(destination):
+    destination.mkdir()
+    for name in ("manifest.json", *LAYOUT):
+        shutil.copyfile(PACKAGE / name, destination / name)
+
+
+def setUpModule():
+    # Exercise the historical manifest format with verified current release images.
+    # The fixture exists only in temporary test storage.
+    global OLD_PACKAGE
+    load_package(PACKAGE)
+    temporary = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(temporary.cleanup)
+    OLD_PACKAGE = Path(temporary.name) / "legacy-plan-fixture"
+    copy_package_fixture(OLD_PACKAGE)
+    path = OLD_PACKAGE / "manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    plan = manifest.pop("installation_plan")
+    plan["writes"]["partition-table.bin"] = "0x8000"
+    manifest["flash"] = {"chip": "esp32s3", "erase_all": True,
+                         "addresses_from_build_rotorknob_flasher_args_json": plan["writes"]}
+    path.write_text(json.dumps(manifest), encoding="utf-8")
 
 
 class PackageTests(unittest.TestCase):
@@ -29,7 +54,7 @@ class PackageTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.package_dir = self.root / "package"
-        shutil.copytree(PACKAGE, self.package_dir)
+        copy_package_fixture(self.package_dir)
 
     def edit_manifest(self, change):
         path = self.package_dir / "manifest.json"
@@ -39,7 +64,7 @@ class PackageTests(unittest.TestCase):
 
     def test_release_package_and_snapshot(self):
         package = load_package(self.package_dir)
-        self.assertEqual(package.release, "v0.1.0")
+        self.assertEqual(package.release, "v0.1.12")
         self.assertEqual([s.address for s in package.segments], [0, 0xF000, 0x20000])
         self.assertFalse(package.writes_table)
         (self.package_dir / "bootloader.bin").write_bytes(b"corrupt")
@@ -134,12 +159,12 @@ class OperationTests(unittest.TestCase):
 
     def test_companion_rejected_before_connection(self):
         with self.assertRaises(FlasherError):
-            self.ops.flash(self.companion, self.package, self.root, confirmed=True)
+            self.ops.flash(self.companion, self.package, confirmed=True)
         self.assertEqual(self.sim.opened, 0)
 
     def test_no_confirmation(self):
         with self.assertRaises(FlasherError):
-            self.ops.flash(self.port, self.package, self.root)
+            self.ops.flash(self.port, self.package)
         with self.assertRaises(FlasherError):
             self.ops.restore(self.port, bytes(FLASH_SIZE), self.root)
         self.assertEqual(self.sim.opened, 0)
@@ -151,7 +176,7 @@ class OperationTests(unittest.TestCase):
             with self.subTest(changes=changes):
                 self.sim.device_info = replace(original, **changes)
                 with self.assertRaises(FlasherError):
-                    self.ops.flash(self.port, self.package, self.root, confirmed=True)
+                    self.ops.flash(self.port, self.package, confirmed=True)
         self.assertEqual(self.sim.prepared, 0)
         self.assertEqual(self.sim.writes, [])
         self.assertEqual(self.sim.opened, self.sim.closed)
@@ -160,13 +185,13 @@ class OperationTests(unittest.TestCase):
         original = bytes(self.sim.memory)
         path = self.ops.backup(self.port, self.root)
         self.assertEqual(load_backup(path), original)
-        self.ops.flash(self.port, self.package, self.root, confirmed=True)
+        self.ops.flash(self.port, self.package, confirmed=True)
         self.assertEqual([address for address, _ in self.sim.writes], [0, 0xF000, 0x20000])
         self.assertEqual(self.sim.memory[0x9000:0x9008], b"settings")
         self.ops.verify_package(self.port, self.package)
         self.ops.restore(self.port, load_backup(path), self.root, confirmed=True)
         self.assertEqual(bytes(self.sim.memory), original)
-        self.assertEqual(len(list(self.root.glob("*.bin"))), 3)
+        self.assertEqual(len(list(self.root.glob("*.bin"))), 2)
         self.assertEqual(path.read_bytes(), original)
         self.assertEqual(self.sim.resets, 0)
         self.ops.restart(self.port)
@@ -179,45 +204,92 @@ class OperationTests(unittest.TestCase):
         # Model a future non-erase manifest requesting the complete four-part plan.
         package = replace(package, erase_all=False)
         self.sim.memory[0x8000] = 0
-        self.ops.flash(self.port, package, self.root, confirmed=True)
+        self.ops.flash(self.port, package, confirmed=True)
         self.assertEqual([address for address, _ in self.sim.writes], [0, 0x8000, 0xF000, 0x20000])
 
     def test_erase_all_blocked(self):
         with self.assertRaisesRegex(FlasherError, "Full erase"):
-            self.ops.flash(self.port, load_package(OLD_PACKAGE), self.root, confirmed=True)
+            self.ops.flash(self.port, load_package(OLD_PACKAGE), confirmed=True)
         self.assertEqual(self.sim.opened, 0)
 
     def test_partition_mismatch(self):
         self.sim.memory[0x8000] = 0
         with self.assertRaisesRegex(FlasherError, "partition table"):
-            self.ops.flash(self.port, self.package, self.root, confirmed=True)
+            self.ops.flash(self.port, self.package, confirmed=True)
         self.assertEqual(self.sim.writes, [])
 
-    def test_mac_changes_after_backup(self):
+    def test_mac_changes_after_restore_backup(self):
         self.sim.swap_after_backup = True
         with self.assertRaisesRegex(FlasherError, "MAC"):
-            self.ops.flash(self.port, self.package, self.root, confirmed=True)
+            self.ops.restore(self.port, bytes(FLASH_SIZE), self.root, confirmed=True)
         self.assertEqual(self.sim.writes, [])
         self.assertEqual(len(list(self.root.glob("*.bin"))), 1)
 
-    def test_backup_read_failure_stops_write(self):
+    def test_mac_changes_after_partition_check(self):
+        self.sim.swap_after_table_read = True
+        with self.assertRaisesRegex(FlasherError, "MAC"):
+            self.ops.flash(self.port, self.package, confirmed=True)
+        self.assertEqual(self.sim.writes, [])
+
+    def test_partition_read_failure_stops_write(self):
         self.sim.fail_read = True
         with self.assertRaises(OSError):
-            self.ops.flash(self.port, self.package, self.root, confirmed=True)
+            self.ops.flash(self.port, self.package, confirmed=True)
         self.assertEqual(self.sim.writes, [])
         self.assertFalse(list(self.root.glob("*.bin")))
         self.assertEqual(self.sim.opened, self.sim.closed)
 
-    def test_write_failure_preserves_backup_and_never_resets(self):
+    def test_manual_backup_read_failure(self):
+        self.sim.fail_read = True
+        with self.assertRaises(OSError):
+            self.ops.backup(self.port, self.root)
+        self.assertFalse(list(self.root.glob("*.bin")))
+        self.assertEqual(self.sim.writes, [])
+
+    def test_write_failure_never_reports_success_or_resets(self):
         self.sim.fail_write = True
         with self.assertRaises(OSError):
-            self.ops.flash(self.port, self.package, self.root, confirmed=True)
-        path, = self.root.glob("*.bin")
-        self.assertEqual(len(load_backup(path)), FLASH_SIZE)
+            self.ops.flash(self.port, self.package, confirmed=True)
+        self.assertFalse(list(self.root.glob("*.bin")))
+        self.assertFalse(any("Manifest writes completed" in line for line in self.logs))
+        self.assertEqual(self.sim.resets, 0)
+        self.assertEqual(self.sim.opened, self.sim.closed)
+
+    def test_flash_without_backup_or_readback(self):
+        self.sim.fail_verify = True
+        self.ops.flash(self.port, self.package, confirmed=True)
+        self.assertEqual(self.sim.reads, [(0x8000, 4096)])
+        self.assertEqual(self.sim.verifications, [])
+        self.assertEqual(self.sim.writes, [(s.address, len(s.data)) for s in self.package.segments])
+        self.assertFalse(list(self.root.iterdir()))
+        self.assertEqual(self.sim.transfer_rates, [DEFAULT_BAUD])
         self.assertEqual(self.sim.resets, 0)
 
+    def test_manual_backup_and_verification_independent(self):
+        original = bytes(self.sim.memory)
+        path = self.ops.backup(self.port, self.root, baud=230400)
+        self.assertEqual(load_backup(path), original)
+        self.assertEqual(self.sim.verifications, [(0, FLASH_SIZE)])
+        self.assertEqual(self.sim.writes, [])
+        for segment in self.package.segments:
+            self.sim.memory[segment.address:segment.address + len(segment.data)] = segment.data
+        self.ops.verify_package(self.port, self.package, baud=921600)
+        self.assertEqual(self.sim.verifications[1:], [(s.address, len(s.data)) for s in self.package.segments])
+        self.assertEqual(self.sim.transfer_rates, [230400, 921600])
+        self.assertEqual(self.sim.writes, [])
+        self.assertEqual(len(list(self.root.glob("*.bin"))), 1)
+
+    def test_all_transfer_rates_and_invalid_rate(self):
+        for baud in TRANSFER_RATES:
+            with self.subTest(baud=baud):
+                self.ops.flash(self.port, self.package, confirmed=True, baud=baud)
+        self.assertEqual(self.sim.transfer_rates, list(TRANSFER_RATES))
+        with self.assertRaisesRegex(FlasherError, "transfer rate"):
+            self.ops.flash(self.port, self.package, confirmed=True, baud=12345)
+        self.assertEqual(self.sim.opened, len(TRANSFER_RATES))
+
     def test_verify_mismatch(self):
-        self.ops.flash(self.port, self.package, self.root, confirmed=True)
+        self.ops.flash(self.port, self.package, confirmed=True)
         self.sim.memory[0x20000] ^= 1
         with self.assertRaisesRegex(FlasherError, "readback mismatch"):
             self.ops.verify_package(self.port, self.package)
@@ -270,13 +342,14 @@ class AdapterTests(unittest.TestCase):
         chip.get_flash_encryption_enabled.return_value = False
         chip.flash_id.return_value = 0x1840EF
         chip.run_stub.return_value = chip
+        chip._port.baudrate = 115200
         chip.read_flash.side_effect = lambda address, length, callback: (callback(length, length), b"\xff" * length)[1]
         logs, progress = [], []
         device = EspDevice(chip, logs.append, progress.append)
         self.assertEqual(device.info().flash_size, FLASH_SIZE)
         device.prepare_flash()
         self.assertEqual(chip.WRITE_FLASH_ATTEMPTS, 1)
-        chip.change_baud.assert_called_once_with(921600)
+        chip.change_baud.assert_called_once_with(DEFAULT_BAUD)
         chip.flash_set_parameters.assert_called_once_with(FLASH_SIZE)
         device.verify(0, b"\xff" * 10)
         self.assertIn(100, progress)
@@ -294,6 +367,22 @@ class AdapterTests(unittest.TestCase):
             write.assert_called_once()
         device.restart()
         chip.hard_reset.assert_called_once()
+
+        for baud in TRANSFER_RATES:
+            with self.subTest(baud=baud):
+                chip.change_baud.reset_mock()
+                chip._port.baudrate = 115200
+                device = EspDevice(chip, logs.append, progress.append)
+                device.prepare_flash(baud)
+                if baud == 115200:
+                    chip.change_baud.assert_not_called()
+                else:
+                    chip.change_baud.assert_called_once_with(baud)
+        chip.change_baud.side_effect = OSError("Transfer baud change failed")
+        device = EspDevice(chip, logs.append, progress.append)
+        with self.assertRaisesRegex(OSError, "baud change failed"):
+            device.prepare_flash(921600)
+        self.assertFalse(device.prepared)
 
     def test_serial_cleanup_on_detection_failure(self):
         port = discover_ports(simulated_ports)[0]
@@ -361,6 +450,12 @@ class AdapterTests(unittest.TestCase):
         chip.hard_reset.assert_not_called()
         for segment in package.segments:
             device.verify(segment.address, segment.data)
+        # Native write MD5 failure still propagates even with no independent readback.
+        chip.flash_md5sum.side_effect = None
+        chip.flash_md5sum.return_value = "0" * 32
+        with patch("sys.stdout", LogStream(lambda _: None, lambda _: None)):
+            with self.assertRaisesRegex(FatalError, "MD5"):
+                device.write(package.segments)
 
     def test_log_stream_live_progress(self):
         logs, progress = [], []

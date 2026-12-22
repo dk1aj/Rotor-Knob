@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from flasher_core import (TARGET_MAC, Operations, discover_ports, load_backup,
+from flasher_core import (DEFAULT_BAUD, TRANSFER_RATES, TARGET_MAC, Operations, discover_ports, load_backup,
                           load_package, sha256)
 
 
@@ -46,6 +46,7 @@ class FlasherApp:
         self.buttons = []
         self.log_lines = []
         self.com = tk.StringVar()
+        self.baud = tk.StringVar(value=str(DEFAULT_BAUD))
         self.device_text = tk.StringVar(value="Geräteinformationen noch nicht gelesen.")
         self.package_text = tk.StringVar(value="Kein Firmwarepaket ausgewählt.")
         self.status = tk.StringVar(value="Bereit")
@@ -92,6 +93,10 @@ class FlasherApp:
         self.button(row, "Aktualisieren", self.refresh_ports).pack(side="left", padx=(0, 8))
         self.inspect_button = self.button(row, "Gerät lesen", self.inspect)
         self.inspect_button.pack(side="left")
+        ttk.Label(row, text="Baud").pack(side="left", padx=(12, 4))
+        self.baud_box = ttk.Combobox(row, textvariable=self.baud, values=TRANSFER_RATES,
+                                     state="readonly", width=8, font=("Segoe UI", 10))
+        self.baud_box.pack(side="left")
         ttk.Label(device, textvariable=self.device_text, wraplength=850, justify="left").pack(anchor="w", pady=(8, 0))
 
         package = ttk.LabelFrame(body, text="Firmwarepaket")
@@ -177,6 +182,7 @@ class FlasherApp:
         for button in self.buttons:
             button.configure(state="disabled" if self.busy else "normal")
         self.port_box.configure(state="disabled" if self.busy else "readonly")
+        self.baud_box.configure(state="disabled" if self.busy else "readonly")
         if self.busy:
             return
         port = self.selected_port()
@@ -274,20 +280,22 @@ class FlasherApp:
         directory = self.backup_directory()
         if directory:
             port = self.selected_port()
-            self.start("Vollständiges Backup erstellen", lambda: self.operations.backup(port, directory))
+            baud = int(self.baud.get())
+            self.start("Vollständiges Backup erstellen", lambda: self.operations.backup(port, directory, baud=baud))
 
     def flash(self):
         port, package = self.selected_port(), self.package
-        directory = self.backup_directory()
-        if directory and messagebox.askyesno("Flash bestätigen",
-                f"{port.name} · Ziel-MAC {TARGET_MAC}\n\n{package.summary()}\n\n"
-                f"Eine neue vollständige Sicherung wird in {directory} erstellt. Die aufgeführten Flashbereiche werden überschrieben. Fortfahren?",
+        baud = int(self.baud.get())
+        if messagebox.askyesno("Flash bestätigen",
+                f"{port.name} · Ziel-MAC {TARGET_MAC} · {baud} Baud\n\n{package.summary()}\n\n"
+                "Die aufgeführten Flashbereiche werden überschrieben. Backup und Flash-Verifikation können manuell ausgeführt werden. Fortfahren?",
                 icon="warning", parent=self.root):
-            self.start("Backup, Flashen und Verifizieren", lambda: self.operations.flash(port, package, directory, confirmed=True))
+            self.start("Firmware flashen", lambda: self.operations.flash(port, package, confirmed=True, baud=baud))
 
     def verify(self):
         port, package = self.selected_port(), self.package
-        self.start("Flashinhalt verifizieren", lambda: self.operations.verify_package(port, package))
+        baud = int(self.baud.get())
+        self.start("Flashinhalt verifizieren", lambda: self.operations.verify_package(port, package, baud=baud))
 
     def restore(self):
         path = filedialog.askopenfilename(parent=self.root, initialdir=self.settings.directory, filetypes=[("16 MiB Flash-Backup", "*.bin")])
@@ -295,6 +303,7 @@ class FlasherApp:
             return
         self.remember(Path(path).parent)
         port = self.selected_port()
+        baud = int(self.baud.get())
 
         def loaded(data):
             directory = self.backup_directory()
@@ -303,7 +312,7 @@ class FlasherApp:
                     f"Der gesamte 16 MiB Flash wird überschrieben. Zuvor wird eine neue vollständige Sicherung in {directory} erstellt. Fortfahren?",
                     icon="warning", parent=self.root):
                 # The validation worker has finished; begin the separately confirmed action.
-                self.root.after_idle(lambda: self.start("Backup wiederherstellen", lambda: self.operations.restore(port, data, directory, confirmed=True)))
+                self.root.after_idle(lambda: self.start("Backup wiederherstellen", lambda: self.operations.restore(port, data, directory, confirmed=True, baud=baud)))
 
         self.start("Backup-Datei und SHA-256 prüfen", lambda: load_backup(path), loaded)
 

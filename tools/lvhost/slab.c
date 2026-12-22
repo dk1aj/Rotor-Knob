@@ -6635,6 +6635,107 @@ static void rotor_needle_views(const char *dir)
     CHECK(!ui_rotor_take_action(NULL, NULL));
 }
 
+static void rotor_needle_foreground(const char *dir)
+{
+    /* Choose independent headings whose shafts cross GO and the two lower
+     * command faces. Test colored pixels inside the faces, then tap there. */
+    for (int inverted = 0; inverted <= 1; ++inverted) {
+        ui_set_turned(!inverted); run(100);
+        CHECK(lv_display_get_rotation(disp) == (inverted ? LV_DISPLAY_ROTATION_180 : LV_DISPLAY_ROTATION_0));
+        where = "white and amber shafts render over GO, STOP and PARK and pass touch through";
+        CHECK(ui_rotor_select_target(145));
+        ui_rotor_set_status(true, true, 2153, false); run(100);
+        CHECK(rotor_pixel_near(159, 210, 0xFFFF));
+        CHECK(rotor_pixel_near(201, 210, 0xF5C9));
+        CHECK(rotor_pixel_near(109, 280, 0xFFFF));
+        CHECK(rotor_pixel_near(251, 281, 0xF5C9));
+        picture(dir, inverted ? "rotor-needle-foreground-inverted" : "rotor-needle-foreground");
+        rotor_tap_logical(159, 210); rotor_expect_action(UI_ROTOR_GO, 145);
+        rotor_tap_logical(201, 210); rotor_expect_action(UI_ROTOR_GO, 145);
+        rotor_tap_logical(109, 280); rotor_expect_action(UI_ROTOR_STOP, 145);
+        rotor_tap_logical(251, 281); rotor_expect_action(UI_ROTOR_PARK, 145);
+        CHECK(!ui_rotor_take_action(NULL, NULL));
+
+        where = "STOP remains the LVGL input target at every coincident needle bearing";
+        lv_obj_t *stop_label = label_from(lv_screen_active(), "STOP");
+        CHECK(stop_label != NULL);
+        if (!stop_label) return;
+        lv_obj_t *stop = lv_obj_get_parent(stop_label);
+        const lv_point_t points[] = {{102,290}, {102,272}, {130,304}};
+        for (int heading = 0; heading < 360; ++heading) {
+            CHECK(ui_rotor_select_target(heading));
+            ui_rotor_set_status(true, true, heading * 10, false); run(40);
+            for (unsigned i = 0; i < sizeof points / sizeof points[0]; ++i) {
+                lv_point_t point = points[i];
+                CHECK(lv_indev_search_obj(lv_screen_active(), &point) == stop);
+            }
+            CHECK(!ui_rotor_take_action(NULL, NULL));
+        }
+        CHECK(ui_rotor_select_target(215));
+        ui_rotor_set_status(true, true, 2153, false); run(100);
+        rotor_tap_logical(102,290); rotor_expect_action(UI_ROTOR_STOP, 215);
+        CHECK(!ui_rotor_take_action(NULL, NULL));
+    }
+    ui_set_turned(true); run(100);
+    CHECK(ui_rotor_select_target(128));
+    ui_rotor_set_status(true, true, 720, false); run(100);
+    CHECK(!ui_rotor_take_action(NULL, NULL));
+}
+
+static void rotor_stability_cycles(rotor_config_t config)
+{
+    const unsigned warmup = 5, cycles = 200;
+    config.encoder_step = 1;
+    ui_rotor_config_sync(&config, 9, "", "Stability test");
+    ui_rotor_set_status(true, true, 720, false);
+    CHECK(ui_rotor_select_target(128));
+    run(100);
+    lv_mem_monitor_t baseline = {0}, current = {0};
+    size_t min_largest = SIZE_MAX;
+    rotor_menu_request_t request;
+    where = "Repeated CONFIG navigation, encoder, stale feedback and LVGL heap integrity";
+    for (unsigned i = 0; i < warmup + cycles; ++i) {
+        tap_at(182, 322, 80);
+        rotor_expect_action(UI_ROTOR_CONFIG, 128);
+        CHECK(menu_shown("CONFIG"));
+        menu_tap("Station");
+        menu_tap("Maidenhead\n");
+        locator_type("JO31");
+        ui_rotor_set_status(false, false, 0, true);
+        run(40);
+        menu_tap("Cancel");
+        menu_tap("Back");
+        menu_tap("Back");
+        CHECK(shown("GO") && shown("STOP") && !shown("Back"));
+        CHECK(!ui_rotor_config_take(&request) && !ui_rotor_take_action(NULL, NULL));
+        for (int step = 0; step < 32; ++step) {
+            ui_rotor_turn(1);
+            ui_rotor_set_status(true, true, (uint16_t)((720 + step * 17) % 3600), false);
+            run(20);
+        }
+        CHECK(ui_rotor_target() == 160 && shown("160°"));
+        ui_rotor_turn(-32);
+        ui_rotor_set_status(true, true, 720, false);
+        run(100);
+        CHECK(ui_rotor_target() == 128 && shown("128°") && shown("072°"));
+        CHECK(!ui_rotor_take_action(NULL, NULL));
+        CHECK(lv_mem_test() == LV_RESULT_OK);
+        lv_mem_monitor(&current);
+        if (i == warmup - 1) baseline = current;
+        if (i >= warmup) {
+            CHECK(current.free_size == baseline.free_size);
+            CHECK(current.used_cnt == baseline.used_cnt);
+            if (current.free_biggest_size < min_largest) min_largest = current.free_biggest_size;
+        }
+    }
+    printf("Rotor stability: %u measured CONFIG/editor cycles, %u encoder detents; "
+           "LVGL free %zu -> %zu bytes, allocations %zu -> %zu, "
+           "largest free block %zu -> %zu (min %zu), fragmentation %u%% -> %u%%\n",
+           cycles, cycles * 64, baseline.free_size, current.free_size,
+           baseline.used_cnt, current.used_cnt, baseline.free_biggest_size,
+           current.free_biggest_size, min_largest, baseline.frag_pct, current.frag_pct);
+}
+
 static void runs(const char *dir)
 {
     base();
@@ -6773,6 +6874,7 @@ static void runs(const char *dir)
     CHECK(rotor_pixel_near(349, 165, 0x226E)); /* translucent blue convergence segment */
     picture(dir, "rotor-approved-072-128");
     rotor_needle_views(dir);
+    rotor_needle_foreground(dir);
     rotor_command_geometry_and_gestures(dir);
 
     where = "geographic tolerance colors the segmented ring green without a travel claim";
@@ -6999,6 +7101,7 @@ static void runs(const char *dir)
     config.demo = 0; config.ring = 1;
     ui_rotor_config_sync(&config, 8, "", "Live");
     ui_rotor_set_status(false, false, 0, true); run(80);
+    rotor_stability_cycles(config);
     quiet();
 }
 #endif

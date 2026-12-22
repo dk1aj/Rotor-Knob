@@ -26,6 +26,7 @@ static vfo_cfg_t old_cfg = { .radio_host = "192.0.2.10", .radio_port = 12000 };
 static int64_t now = 1000000;
 static void (*task_fn)(void *);
 static int stage, sockets, closes, sends, moves, fd_open;
+static unsigned reconnects;
 static uint16_t bound_port, dest_port;
 static uint32_t dest_ip;
 static char last_packet[80];
@@ -163,7 +164,17 @@ void vTaskDelay(unsigned ticks)
         assert(rotor_client_command(ROTOR_CMD_STOP,0,gen)==ESP_OK);
         assert(rotor_client_command_checked(ROTOR_CMD_PARK,0,gen,rev)==ESP_ERR_INVALID_STATE);
         rotor_client_test();stage=14;}
-    else if(stage==14){assert(s.simulated&&sockets==3&&moves==1&&s.last_command==ROTOR_CMD_STOP);longjmp(completed,1);}
+    else if(stage==14){
+        assert(s.simulated&&sockets==3&&moves==1&&s.last_command==ROTOR_CMD_STOP);
+        live(false,"192.0.2.11",14000,14001);
+        stage=15;
+    }
+    else if(stage==17){
+        assert(!s.position_valid&&!s.link_ok&&!fd_open&&sockets==closes&&moves==1);
+        if (++reconnects==100) longjmp(completed,1);
+        connected=true;
+        stage=15;
+    }
     else assert(!"unexpected simulated task delay");
 }
 int fake_recvfrom(int fd,void *buf,size_t n,int flags,struct sockaddr *a,socklen_t *len)
@@ -183,6 +194,17 @@ int fake_recvfrom(int fd,void *buf,size_t n,int flags,struct sockaddr *a,socklen
     else if(stage==10){assert(s.position_valid&&s.link_ok&&s.geographic_tenths==0&&moves==0);assert(rotor_client_command(ROTOR_CMD_GO,128,gen)==ESP_OK);stage=11;}
     else if(stage==11){assert(moves==1&&!strcmp(last_packet,"<PST><AZIMUTH>128</AZIMUTH></PST>"));assert(rotor_client_command(ROTOR_CMD_PARK,0,gen)==ESP_OK);live(false,"192.0.2.11",14000,14001);stage=12;}
     else if(stage==12){assert(sockets==3&&closes==2&&bound_port==htons(14001)&&dest_port==htons(14000)&&dest_ip==htonl(0xC000020B)&&moves==1&&!strcmp(last_packet,"<PST>AZ?</PST>"));live(true,"192.0.2.11",14000,14001);stage=13;}
+    else if(stage==15){
+        assert(!s.position_valid&&sockets==4+(int)reconnects&&closes==3+(int)reconnects&&moves==1);
+        assert(!strcmp(last_packet,"<PST>AZ?</PST>"));
+        stage=16;
+    }
+    else if(stage==16){
+        assert(s.position_valid&&s.link_ok&&s.geographic_tenths==720&&moves==1);
+        connected=false;
+        stage=17;
+        return -1;
+    }
     else assert(!"unexpected recv stage");
     memcpy(buf,reply,strlen(reply));return (int)strlen(reply);
 }
@@ -193,5 +215,7 @@ int main(void)
     assert(rotor_client_start()==ESP_OK&&task_fn);
     if(!setjmp(completed))task_fn(NULL);
     puts("PASS actual UDP task: Demo isolation, exact query framing, invalid/source/stale rejection, wrap, query-only reconnect, explicit GO, discarded queued PARK, local Demo STOP");
+    printf("PASS UDP stability: %u loss/recovery cycles, %d socket opens and %d closes, no extra rotor commands\n",
+           reconnects,sockets,closes);
     return 0;
 }

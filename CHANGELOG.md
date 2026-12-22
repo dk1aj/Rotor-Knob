@@ -1,5 +1,33 @@
 # Rotor-Knob Changelog
 
+## 2026-12-22 — v0.1.12 hardware acceptance and pre-ORDER #021 verification
+
+- Operator confirmed installed v0.1.12 and physical acceptance. Authorized real-device read-only HTTP confirms passwordless access, exact production HTML, protected administrative routes, two independent 800 × 480 browser sessions and client-only reconnect. Internal heap returned to its pre-session value. The operator accepted the unmeasured CPU metric without additional instrumentation.
+- Repeated the full affected offline test suites, corrected two asynchronous test-harness waits, and independently verified the original v0.1.11 and v0.1.12 signed release images. Updated README with native gallery and complete project attribution. The operator approved a dedicated `rotorknob` GitHub branch, v0.1.12 tag and default-branch setting while retaining the upstream main.
+
+## 2026-12-22 — ORDER #020, Windows Flasher
+
+- Simplified firmware installation by removing the automatic full backup and independent post-write readback. Retained the manual backup, verification, restart and complete restoration workflow. Added selectable 115200, 230400, 460800 (default) and 921600 baud. Device, manifest, layout, native esptool integrity and non-erase checks remain active.
+- Rebuilt the portable Windows x64 EXE using the pinned environment. All 36 Flasher tests, source GUI and installed EXE simulation passed, including native MD5 and transfer failure handling. All 7,471 pre-existing firmware/config/release files retained their hashes.
+
+## 2026-12-22 — ORDER #019, v0.1.12 integrated web interface
+
+- Following operator visual approval, integrated the RotorControl-style 800 × 480 dashboard and retained the existing Rotor-Knob API, authentication boundary and physical UI. Passed native, UDP, HTTP, fresh-browser and signed-resource regressions. Prepared and verified the signed non-erase v0.1.12 package; see `docs/rotor/order019-integration.md` and its release manifest. Physical acceptance remains separately authorized.
+
+## 2026-12-22 — ORDER #019, Phase A visual prototype
+
+- Investigated the original Apache-2.0 RotorControl frontend, existing v0.1.11 API and controller speed semantics. Created the isolated, network-disabled HTML/CSS/SVG petrol-blue visual prototype in `docs/rotor/order019-phase-a/`. Verified seven native 800 × 480 state captures, touch targets, simulated target/favorites/commands, disconnected/stale feedback, two sessions and responsive layouts. Phase A is ready for visual approval; the production firmware version and signed images are retained.
+
+## 2026-12-22 — ORDER #018, v0.1.11 passwordless web configuration
+
+- Opened the dashboard, configuration page, nonsecret status, connection test, export and ordinary encoder/display/station/haptic saves without requiring web credentials. Retained Basic authentication for controller/network/mode changes, TARGET/favorites, GO/STOP/PARK, backup/restore and administration. Added explicit sign-in for protected actions and changed-field form saves. Preserved HTTP POST validation, existing Wi-Fi profiles and credential omission in downloaded configuration.
+- Passed production HTTP access-boundary checks, fresh Edge profile access and anonymous save, 8,593 native LVGL checks, six UDP simulator tests and linked NVS/UDP regressions. Prepared the signed non-erase v0.1.11 release with the existing RSA key; all 110 prior distribution files, Flasher validator, 31 unit tests and frozen EXE simulation verified.
+
+## 2026-12-21 — ORDER #016, v0.1.10 foreground needles
+
+- Raised the ACTUAL and TARGET shafts above the existing button faces and labels, retaining the non-clickable needle geometry, colors, dynamic movement, compass/readout/pivot layering and all control callbacks and hit areas.
+- Passed 4,297 native LVGL checks including foreground pixels, direct taps through needles and STOP at all 360 integer headings in both orientations; UDP and firmware/web mock tests passed. Created a native 360 × 360 foreground preview and signed non-erase v0.1.10 package. The existing Flasher validator, 31 unit tests and portable EXE simulator passed. Existing releases and the v0.1.9 tag remain intact.
+
 ## 2026-12-21 — ORDER #015, v0.1.9 baseline preservation
 
 - Reviewed repository inputs and excluded private/local recovery and generated artifacts. Preserved the accepted manifest, checksums, XML, build scripts and documented source/SDK/lock configuration. Added byte-preserving Git EOL settings and external signature-reference selection to the build script.
