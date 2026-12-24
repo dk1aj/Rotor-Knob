@@ -1,0 +1,404 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0
+  Rotor-Knob ORDER #027 Phase A, adapted from the ORDER #019 dashboard.
+  Palette, panel layout, compass instrument styling, polar-coordinate and
+  cardinal-direction methods adapted from stefan-wr/esp-rotor-control,
+  revision 5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44 (Apache-2.0).
+  SVG geometry and controls adapted for Rotor-Knob geographic telemetry and
+  explicit target/command semantics. See docs/rotor/web-upstream.md and LICENSE. -->
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' file:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rotor-Knob · Liquid Glass preview</title>
+<style>
+:root {
+  color-scheme: dark;
+  --header:#1a3a42; --body:#214752; --panel:#285562; --inner:#306676;
+  --text:#f7f7f7; --muted:#a7b9be; --dim:#7fa8b3; --yellow:#f5d33c;
+  --button-text:#162f36; --ring:#f7f7f7; --actual:#f7f7f7; --target:#f5d33c;
+  --ok:#06ac51; --alert:#ff657b; --line:#214752; --cross:#306676;
+  font: 14px Inter, "Segoe UI", Arial, sans-serif;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --header:#244750; --body:#dce7e9; --panel:#eaf1f2; --inner:#cadde1;
+  --text:#17313a; --muted:#47636a; --dim:#536f77; --ring:#254852;
+  --actual:#214752; --target:#a47200; --line:#a7b9be; --cross:#afc8cf;
+  --ok:#067d40; --alert:#b81d3b;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--body); color:var(--text); min-width:300px; }
+button,input,select { font:inherit; }
+button { cursor:pointer; }
+button:disabled { cursor:default; opacity:.5; }
+button:focus-visible,input:focus-visible,select:focus-visible,svg:focus-visible,a:focus-visible { outline:2px solid var(--yellow); outline-offset:2px; }
+button,input,select { border:0; border-radius:6px; min-width:0; }
+button { background:var(--yellow); color:var(--button-text); font-weight:700; }
+button:not(:disabled):active { filter:brightness(.91); }
+input,select { background:#f7f7f7; color:#162f36; padding:6px 9px; }
+[hidden] { display:none !important; }
+.header { display:flex; align-items:center; gap:9px; min-height:40px; padding:0 12px; background:var(--header); color:#f7f7f7; }
+.brand { display:flex; align-items:center; gap:7px; white-space:nowrap; }
+.brand strong { font-size:15px; }
+.version { font-size:11px; color:#a7b9be; font-variant-numeric:tabular-nums; }
+.dot { width:10px; height:10px; border-radius:50%; background:var(--ok); flex:none; box-shadow:0 0 7px var(--ok); }
+.dot[data-status="stale"] { background:#f5d33c; box-shadow:0 0 6px #f5d33c; }
+.dot[data-status="offline"] { background:#f04d69; box-shadow:0 0 5px #f04d69; }
+.connection { color:#d5e0e2; font-size:12px; white-space:nowrap; }
+.simulation { border:1px solid #dcbf40; color:#f5d33c; border-radius:4px; padding:3px 6px; font-size:10px; font-weight:700; letter-spacing:.03em; white-space:nowrap; }
+nav { display:flex; margin-left:auto; gap:8px; white-space:nowrap; }
+nav button,nav a { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; background:none; color:#f7f7f7; border-radius:0; font-size:13px; font-weight:400; min-height:40px; padding:0 4px; position:relative; }
+nav a[aria-current="page"]::after { content:""; position:absolute; height:1px; bottom:6px; left:4px; right:4px; background:#a7b9be; }
+.layout { display:grid; grid-template-columns:minmax(0,56fr) minmax(0,44fr); gap:8px; padding:8px; }
+.panel { background:var(--panel); border-radius:13px; min-width:0; padding:8px; }
+.instrument { display:grid; grid-template-rows:minmax(0,1fr) 54px; gap:5px; }
+.compass-wrap { position:relative; min-height:0; }
+#compass { display:block; width:100%; height:100%; aspect-ratio:420/356; touch-action:manipulation; cursor:crosshair; }
+.instrument-state,.telemetry-state { position:absolute; top:1px; z-index:1; pointer-events:none; font-size:11px; font-weight:700; border:1.5px solid var(--text); border-radius:6px; padding:4px 6px; background:var(--panel); line-height:1.1; }
+.instrument-state { left:3px; }
+.telemetry-state { right:3px; color:var(--muted); border-color:var(--dim); }
+.instrument-state[data-kind="moving"] { color:var(--yellow); border-color:var(--yellow); }
+.instrument-state[data-kind="reached"] { color:#a3edb8; border-color:#a3edb8; }
+.telemetry-state[data-kind="bad"] { color:var(--alert); border-color:var(--alert); }
+.compass-background { fill:var(--body); stroke:var(--body); stroke-width:9; }
+.compass-cross { fill:none; stroke:var(--cross); stroke-width:1.3; }
+.outer-ring { fill:none; stroke:var(--ring); stroke-width:9; }
+.tick { stroke:var(--ring); stroke-width:1.25; stroke-linecap:butt; }
+.tick.major { stroke-width:3; }
+.ring-marker { fill:var(--ring); }
+.degree { font-size:14px; fill:var(--muted); font-variant-numeric:tabular-nums; }
+.cardinal { font-size:21px; font-weight:700; fill:var(--dim); }
+#compass text { text-anchor:middle; dominant-baseline:central; user-select:none; pointer-events:none; }
+#compass g { pointer-events:none; }
+.target-needle { fill:var(--target); opacity:.65; stroke:var(--target); stroke-width:1.3; stroke-linejoin:round; }
+.actual-needle { fill:var(--actual); }
+.hub { fill:var(--inner); stroke:var(--body); stroke-width:3; }
+.hub-value { fill:var(--text); font-size:25px; font-weight:700; font-variant-numeric:tabular-nums; }
+.hub-direction { fill:var(--muted); font-size:15px; font-weight:500; }
+.favorite-dot circle { fill:var(--yellow); }
+.favorite-dot text { fill:var(--button-text); font-size:11px; font-weight:700; }
+.readouts { background:var(--inner); border-radius:8px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:center; padding:3px; text-align:center; }
+.reading { display:flex; flex-direction:column; gap:3px; min-width:0; min-height:48px; justify-content:center; padding-bottom:2px; }
+.reading span { color:var(--muted); font-size:11px; line-height:1.25; white-space:nowrap; }
+.reading strong { font-size:23px; line-height:1.2; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.reading.target strong { color:var(--target); }
+.controls-column { display:grid; grid-template-rows:auto minmax(0,1fr); gap:8px; min-width:0; }
+.control-panel { display:grid; gap:4px; align-content:start; padding-block:6px; }
+.panel-heading { display:flex; align-items:center; gap:7px; font-size:16px; line-height:20px; font-weight:700; margin:0; }
+.panel-heading svg { width:16px; height:16px; flex:none; fill:currentColor; }
+.command-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.command-row button { min-height:42px; font-size:17px; }
+#stop { box-shadow:inset 0 -3px 0 #b33a32; }
+.manual { display:grid; grid-template-columns:1fr 72px 84px; gap:6px; align-items:center; }
+.manual label { font-size:12px; color:var(--text); line-height:1.15; }
+.manual input,.manual button { height:42px; width:100%; }
+.manual input { text-align:center; font-size:17px; font-variant-numeric:tabular-nums; }
+.feedback { min-height:26px; font-size:11px; line-height:13px; color:var(--muted); }
+.feedback p { margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:13px; }
+.favorites-panel { display:flex; flex-direction:column; gap:5px; }
+.favorite-title { display:flex; justify-content:space-between; align-items:center; gap:4px; }
+.favorite-title small { font-size:11px; color:var(--muted); white-space:nowrap; margin-left:auto; }
+.diagnostics { display:inline-flex; align-items:center; min-height:24px; color:var(--text); font-size:11px; text-underline-offset:2px; }
+.favorites { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(5,minmax(42px,1fr)); column-gap:7px; row-gap:1px; flex:1; }
+.favorite { display:grid; grid-template-columns:minmax(0,1fr) 40px; height:100%; align-items:center; gap:3px; border-bottom:1px solid var(--line); min-width:0; }
+.favorite:nth-last-child(-n+2) { border-bottom-color:transparent; }
+.favorite-select { display:grid; grid-template-columns:12px minmax(0,1fr); column-gap:3px; align-content:center; text-align:left; height:42px; background:none; color:var(--text); font-weight:400; padding:2px 3px; }
+.favorite-select:not(:disabled):hover { background:var(--body); }
+.favorite-select .slot { grid-row:1 / 3; align-self:center; font-size:11px; color:var(--muted); }
+.favorite-select .name { font-size:13px; font-weight:600; overflow:hidden; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-height:1.04; }
+.favorite-select .angle { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.favorite-select.selected { color:var(--target); }
+.favorite-edit { display:grid; place-items:center; width:40px; height:40px; font-size:18px; }
+.favorite-edit svg { width:16px; height:16px; fill:currentColor; }
+.favorite-editor { display:grid; align-content:start; gap:8px; flex:1; }
+.favorite-editor label { display:grid; gap:4px; color:var(--muted); font-size:12px; }
+.favorite-editor input { min-height:42px; }
+.editor-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.editor-actions button { min-height:42px; font-size:13px; }
+#lang,#theme { min-width:40px; min-height:40px; padding:4px; font-size:13px; }
+#lang { background:var(--header); color:#f7f7f7; }
+#theme { font-size:18px; color:#f5d33c; }
+@media (min-width:720px) and (min-height:440px) and (max-height:700px) {
+  body { display:grid; grid-template-rows:40px minmax(0,1fr); height:100dvh; }
+  .layout { grid-template-columns:minmax(0,56fr) minmax(0,44fr); grid-template-rows:minmax(0,1fr); min-height:0; }
+  .panel,.controls-column { min-height:0; }
+  .controls-column { grid-template-rows:154px minmax(0,1fr); }
+}
+@media (min-width:1050px) and (min-height:701px) {
+  .layout { max-width:1100px; margin:auto; }
+  .compass-wrap { max-height:530px; }
+}
+@media (max-width:719px) {
+  .header { flex-wrap:wrap; padding:5px 8px; gap:5px; }
+  nav { gap:8px; margin-left:0; }
+  .layout { display:flex; flex-direction:column; }
+  .controls-column { display:contents; }
+  .instrument { grid-template-rows:auto 58px; }
+  .compass-wrap { max-height:420px; }
+  .favorites { grid-template-rows:repeat(5,44px); }
+  .control-panel { order:-1; position:sticky; top:0; z-index:3; }
+}
+@media (prefers-reduced-motion:reduce) { * { scroll-behavior:auto !important; } }
+</style>
+<link rel="stylesheet" href="liquid-glass.css">
+</head>
+<body>
+<header class="header">
+  <div class="brand"><span class="dot" id="dot" aria-hidden="true"></span><strong>Rotor-Knob</strong><span id="version" class="version">—</span></div>
+  <span class="connection" id="connection" role="status">—</span>
+  <span id="mode" class="simulation">—</span>
+  <nav aria-label="Navigation"><a href="dashboard.html" aria-current="page">Controller</a><a id="settings" href="config.html" data-i="config">Settings</a><select id="lang" aria-label="Language"><option value="en">EN</option><option value="de">DE</option></select><button id="theme" type="button" aria-label="Light theme" title="Light theme">☀</button></nav>
+</header>
+<main class="layout">
+  <section class="panel instrument" aria-label="Kompassinstrument">
+    <div class="compass-wrap">
+      <span class="instrument-state" id="instrumentState">—</span>
+      <span class="telemetry-state" id="telemetryState">—</span>
+      <svg id="compass" viewBox="0 0 420 356" role="img" aria-label="Geografischer Kompass, Zielwahl auf der Skala">
+        <circle class="compass-background" cx="210" cy="178" r="163"/>
+        <path class="compass-cross" d="M210 48 V308 M80 178 H340"/>
+        <circle class="compass-cross" cx="210" cy="178" r="99"/>
+        <circle class="outer-ring" cx="210" cy="178" r="156"/>
+        <g id="scale"></g><g id="directions"></g>
+        <g id="targetNeedle"><path class="target-needle" d="M210 57 L231 178 L210 205 L189 178 Z"/></g>
+        <g id="actualNeedle"><path class="actual-needle" d="M210 46 L225 178 L210 205 L195 178 Z"/></g>
+        <g id="favoriteDots"></g>
+        <circle class="hub" cx="210" cy="178" r="37"/>
+        <text class="hub-direction" id="actualDir" x="210" y="166">—</text>
+        <text class="hub-value" id="hubValue" x="210" y="188">---</text>
+      </svg>
+    </div>
+    <div class="readouts" aria-label="Azimutwerte">
+      <div class="reading"><span>ACTUAL</span><strong id="actual">---</strong></div>
+      <div class="reading target"><span><span id="targetLabel">TARGET</span> <span id="targetDir">—</span></span><strong id="target">---</strong></div>
+      <div class="reading"><span data-i="remaining">Differenz · geo.</span><strong id="remaining">---</strong></div>
+    </div>
+  </section>
+  <aside class="controls-column">
+    <section class="panel control-panel" aria-label="Rotorsteuerung">
+      <h2 class="panel-heading"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3a7 7 0 1 1-7 7h3a4 4 0 1 0 4-4v3L4 4l6-4z"/></svg><span data-i="control">Rotorsteuerung</span></h2>
+      <div class="command-row"><button type="button" id="go">GO</button><button type="button" id="stop">STOP</button><button type="button" id="park">PARK</button></div>
+      <form class="manual" id="manual"><label for="manualTarget"><span data-i="target">Zielwinkel</span><br>0–450°</label><input id="manualTarget" type="number" min="0" max="450" step="1" inputmode="numeric" required><button data-i="select">Wählen</button></form>
+      <div class="feedback"><p id="lastCommand" role="status"></p><p id="message" role="status" aria-live="polite"></p></div>
+    </section>
+    <section class="panel favorites-panel" aria-label="Favoriten">
+      <div class="favorite-title"><h2 class="panel-heading"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 1h12v18l-6-4-6 4z"/></svg><span data-i="favorites">Favoriten</span></h2><small data-i="selectHint">Select → GO</small><a class="diagnostics" href="#connection" data-i="diagnostics">Diagnostics</a></div>
+      <div class="favorites" id="favorites"></div>
+      <form class="favorite-editor" id="editor" hidden>
+        <strong id="editTitle"></strong><label><span data-i="name">Name</span><input id="favName" maxlength="30" required></label>
+        <label><span data-i="angle">Zielwinkel (0–450°)</span><input id="favTarget" type="number" min="0" max="450" step="1" required></label>
+        <div class="editor-actions"><button data-i="save">Speichern</button><button type="button" id="delete" data-i="delete">Löschen</button><button type="button" id="cancel" data-i="cancel">Abbruch</button></div>
+      </form>
+    </section>
+  </aside>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const words={
+ en:{geographic:'Geographic',config:'Settings',theme:'Light theme',dark:'Dark theme',remaining:'Difference · geo.',manual:'Target angle',select:'Select',favorites:'Favorites',selectHint:'Target → GO',name:'Name',angle:'Target (0–450°)',save:'Save',delete:'Delete',cancel:'Cancel',diagnostics:'Diagnostics',connecting:'Connecting…',offline:'Browser offline',live:'Controller connected',unavailable:'No controller feedback',demo:'Simulated feedback',empty:'Empty',edit:'Edit',selected:'TARGET selected · GO required',queued:'Command requested · unconfirmed',simulated:'Simulated command requested',failed:'Request failed. Refresh and act again.',loginRequired:'Sign in via Settings for protected actions.',changed:'Favorites changed. Reopen editor.',sent:'Sent / unconfirmed',unsent:'Not sent',waiting:'Waiting for device',saved:'Favorite saved',control:'Rotor control',target:'Target angle',initial:'Target selection does not move the rotor',ready:'READY',changing:'AZ CHANGING',geoReached:'GEO. TARGET',unavailableAz:'AZIMUTH —',fresh:'AZ? FRESH',stale:'AZ? STALE',missing:'AZ? MISSING',lastTarget:'LAST TARGET'},
+ de:{geographic:'Geografisch',config:'Einstellungen',theme:'Helles Design',dark:'Dunkles Design',remaining:'Differenz · geo.',manual:'Zielwinkel',select:'Wählen',favorites:'Favoriten',selectHint:'Ziel → GO',name:'Name',angle:'Ziel (0–450°)',save:'Speichern',delete:'Löschen',cancel:'Abbruch',diagnostics:'Diagnose',connecting:'Verbindung…',offline:'Browser offline',live:'Controller verbunden',unavailable:'Keine Controller-Rückmeldung',demo:'Simulierte Position',empty:'Frei',edit:'Bearbeiten',selected:'TARGET gewählt · GO erforderlich',queued:'Befehl angefordert · unbestätigt',simulated:'Simulierter Befehl angefordert',failed:'Anfrage fehlgeschlagen. Erneut bedienen.',loginRequired:'Anmeldung unter Einstellungen erforderlich.',changed:'Favoriten geändert. Editor erneut öffnen.',sent:'Gesendet / unbestätigt',unsent:'Nicht gesendet',waiting:'Warte auf Gerät',saved:'Favorit gespeichert',control:'Rotorsteuerung',target:'Zielwinkel',initial:'Zielwahl startet keine Bewegung',ready:'BEREIT',changing:'AZ-ÄNDERUNG',geoReached:'GEO. ZIEL',unavailableAz:'AZIMUT —',fresh:'AZ? GÜLTIG',stale:'AZ? VERALTET',missing:'AZ? FEHLT',lastTarget:'LETZTER TARGET'}
+};
+const preview = new URLSearchParams(location.search);
+let language=localStorage.getItem('rotor-lang')==='de'?'de':'en';
+let theme=preview.get('theme')||(localStorage.getItem('rotor-theme')==='light'?'light':'dark');
+let state=null,received=0,polling=false,busy=false,stopBusy=false,editSlot=-1,editRevision=0,editSession=0,manualDirty=false;
+let mutation=0,messageKey='initial',observedChange=false;
+const tr=key=>words[language][key];
+function message(key){messageKey=key;$('message').textContent=tr(key)||'';$('message').title=$('message').textContent;}
+const namespace='http://www.w3.org/2000/svg';
+const center={x:210,y:178};
+function svg(tag, attributes, parent) {
+  const node=document.createElementNS(namespace,tag);
+  for(const [key,value] of Object.entries(attributes)) node.setAttribute(key,value);
+  parent.append(node);
+  return node;
+}
+function point(deg,r) {
+  const a=deg*Math.PI/180;
+  return [center.x+Math.sin(a)*r,center.y-Math.cos(a)*r];
+}
+function geo(angle) { return ((angle%360)+360)%360; }
+function difference(actual,target) { return ((geo(target)-geo(actual)+540)%360)-180; }
+const directions=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+function direction(angle) { return directions[Math.round(geo(angle)/22.5)%16]; }
+for(let deg=0;deg<360;deg+=5) {
+  const major=deg%30===0, from=point(deg,major?140:148), to=point(deg,155);
+  svg('line',{x1:from[0],y1:from[1],x2:to[0],y2:to[1],class:major?'tick major':'tick'},$('scale'));
+  if(major) {
+    const a=deg*Math.PI/180,label=svg('text',{x:center.x+Math.sin(a)*187,y:center.y-Math.cos(a)*171,class:'degree','font-size':deg%180===0?12:14},$('scale'));
+    label.textContent=deg+'°';
+  }
+}
+for(let i=0;i<8;i++) {
+  const deg=i*45,points=[point(deg-1.6,158),point(deg,164),point(deg+1.6,158)];
+  svg('polygon',{points:points.map(p=>p.join(',')).join(' '),class:'ring-marker'},$('scale'));
+  const p=point(deg,127),label=svg('text',{x:p[0],y:p[1],class:'cardinal'},$('directions'));
+  label.textContent=directions[i*2];
+  if(i%2) label.setAttribute('transform',`rotate(${i===1||i===5?45:-45} ${p[0]} ${p[1]})`);
+}
+function applyLanguage(){
+ document.documentElement.lang=language;$('lang').value=language;
+ document.querySelectorAll('[data-i]').forEach(el=>el.textContent=tr(el.dataset.i));
+ applyTheme();paintFavorites();paint();message(messageKey);
+ if(editSlot>=0)$('editTitle').textContent=tr('edit')+' '+(editSlot+1);
+}
+function applyTheme(){
+ document.documentElement.dataset.theme=theme;
+ $('settings').href='config.html?theme='+theme;
+ $('theme').textContent=theme==='dark'?'☀':'☾';
+ $('theme').title=tr(theme==='dark'?'theme':'dark');$('theme').setAttribute('aria-label',$('theme').title);
+}
+$('lang').onchange=()=>{language=$('lang').value;localStorage.setItem('rotor-lang',language);applyLanguage()};
+$('theme').onclick=()=>{theme=theme==='dark'?'light':'dark';localStorage.setItem('rotor-theme',theme);applyTheme()};
+function online(){return !!state}
+function fresh(){return online()&&state.position_valid&&Number.isFinite(state.position_tenths)}
+function delta(actual,target){return difference(actual,target)}
+function paint(){
+ const connected=online(),valid=fresh(),actual=valid?state.position_tenths/10:0,target=state?state.target:0;
+ const link=valid&&state.link_ok,demo=connected&&state.fields.demo==='1';
+ const stale=connected&&!valid&&Number(state.feedback_age_ms)<4294967295&&Number(state.feedback_age_ms)+Date.now()-received>=3000;
+ const d=valid?Math.abs(delta(actual,target)):0;
+ const changing=link&&observedChange;
+ const geoReached=link&&state.last_command===1&&state.last_send_ok&&d<=state.display_tolerance_deg;
+ $('version').textContent=state?state.version:'—';
+ $('mode').textContent=connected?(demo?'DEMO':'LIVE'):'—';
+ $('connection').textContent=tr(!connected?(state?'offline':'connecting'):demo&&valid?'demo':link?'live':'unavailable');
+ $('dot').dataset.status=!connected?'offline':link?'ok':'stale';
+ $('instrumentState').textContent=tr(!valid?'unavailableAz':changing?'changing':geoReached?'geoReached':'ready');
+ $('instrumentState').dataset.kind=changing?'moving':geoReached?'reached':'normal';
+ $('telemetryState').textContent=tr(valid?'fresh':stale?'stale':'missing');$('telemetryState').dataset.kind=valid?'good':'bad';
+ $('actual').textContent=valid?actual.toFixed(1)+'°':'---';
+ $('hubValue').textContent=valid?Math.round(actual)%360+'°':'---';
+ $('actualDir').textContent=valid?direction(actual):'—';
+ $('target').textContent=state?target+'°':'---';
+ $('targetLabel').textContent=state&&!connected?tr('lastTarget'):'TARGET';
+ $('targetDir').textContent=state&&connected?'· '+direction(target):'';
+ $('remaining').textContent=valid?d.toFixed(1)+'°':'---';
+ $('actualNeedle').style.display=valid?'':'none';$('actualNeedle').setAttribute('transform',`rotate(${actual} 210 178)`);
+ $('targetNeedle').style.display=state?'':'none';$('targetNeedle').style.opacity=connected?'1':'.5';$('targetNeedle').setAttribute('transform',`rotate(${geo(target)} 210 178)`);
+ $('lastCommand').textContent=connected&&state.last_command?(['','GO','STOP','PARK'][state.last_command]||'')+' · '+tr(state.last_send_ok?(state.simulated?'simulated':'sent'):'unsent'):'';
+ $('lastCommand').title=$('lastCommand').textContent;
+ $('go').disabled=!link||busy||stopBusy;$('park').disabled=$('go').disabled;$('stop').disabled=stopBusy;
+ $('manualTarget').disabled=!connected;$('manual').querySelector('button').disabled=!connected||busy||stopBusy;
+ document.querySelectorAll('.favorite-select').forEach((button,i)=>{
+  const fav=state?.favorites?.[i];button.disabled=!connected||busy||stopBusy||!fav?.name;
+  button.classList.toggle('selected',!!fav?.name&&fav.target===target);
+ });
+ document.querySelectorAll('.favorite-edit').forEach(button=>button.disabled=!connected||busy||stopBusy);
+ if(state&&!manualDirty&&document.activeElement!==$('manualTarget'))$('manualTarget').value=target;
+}
+function paintFavorites(){
+ const list=$('favorites');list.replaceChildren();$('favoriteDots').replaceChildren();const marked=[];
+ for(let i=0;i<10;i++){
+  const fav=state?.favorites?.[i],row=document.createElement('div');row.className='favorite';
+  const choose=document.createElement('button');choose.type='button';choose.className='favorite-select';
+  const slot=document.createElement('span'),name=document.createElement('span'),angle=document.createElement('span');
+  slot.className='slot';slot.textContent=i+1;name.className='name favorite-name';angle.className='angle favorite-angle';
+  name.textContent=fav?.name||tr('empty');angle.textContent=fav?.name?fav.target+'°':'—';choose.append(slot,name,angle);
+  choose.title=name.textContent;choose.disabled=!fav?.name;choose.onclick=()=>select(fav.target);
+  const edit=document.createElement('button');edit.type='button';edit.className='favorite-edit';edit.title=tr('edit')+' '+(i+1);edit.setAttribute('aria-label',edit.title);
+  const icon=svg('svg',{viewBox:'0 0 20 20','aria-hidden':'true'},edit);
+  svg('path',{d:fav?.name?'M2 14v4h4L17 7l-4-4L2 14zm13-13 4 4-1 1-4-4z':'M8 3h4v5h5v4h-5v5H8v-5H3V8h5z'},icon);
+  edit.onclick=()=>openEditor(i);row.append(choose,edit);list.append(row);
+  if(fav?.name){const az=geo(fav.target);if(!marked.some(heading=>Math.abs(delta(heading,az))<11)){
+   marked.push(az);const p=point(az,99),g=svg('g',{class:'favorite-dot'},$('favoriteDots'));
+   svg('circle',{cx:p[0],cy:p[1],r:8.5},g);svg('text',{x:p[0],y:p[1]+.3},g).textContent=i+1;
+  }}
+ }
+}
+function accept(data,started){
+ // Only infer a change between fresh samples from the same configuration and boot session.
+ const nextFresh=data.position_valid&&data.link_ok&&Number.isFinite(data.position_tenths)&&Number(data.feedback_age_ms)+Date.now()-started<3000;
+ observedChange=!!(fresh()&&state.link_ok&&nextFresh&&state.generation===data.generation&&state.web_session===data.web_session&&state.simulated===data.simulated&&state.position_tenths!==data.position_tenths);
+ const changed=!state||state.favorite_revision!==data.favorite_revision||state.web_session!==data.web_session;
+ state=data;received=started;if(changed)paintFavorites();paint();
+}
+// Local visual fixture. State is discarded on reload and has no transport.
+const demo = {
+ version:'v0.1.15', fields:{demo:'1'}, generation:1, web_session:1,
+ position_valid:true, position_tenths:720, link_ok:true, feedback_age_ms:0,
+ target:128, display_tolerance_deg:2, simulated:true, last_command:0,
+ last_send_ok:false, favorite_revision:1, command_revision:0,
+ favorites:[['North',0],['Scandinavia',35],['East Europe',72],['Middle East',128],
+  ['South',180],['Africa',210],['South America',235],['North America',290],
+  ['West',270],['Overlap East',450]].map(([name,target])=>({name,target}))
+};
+let frame;
+function simulateMove(target){
+ cancelAnimationFrame(frame);
+ const initial=demo.position_tenths/10, travel=difference(initial,target), start=performance.now();
+ function step(now){
+  const progress=Math.min(1,(now-start)/1350);
+  demo.position_tenths=Math.round(geo(initial+progress*travel)*10)%3600;
+  accept(structuredClone(demo),Date.now());
+  if(progress<1)frame=requestAnimationFrame(step);
+ }
+ frame=requestAnimationFrame(step);
+}
+async function request(data){
+ if(!data)return structuredClone(demo);
+ switch(data.action){
+  case 'target': demo.target=data.target;break;
+  case 'favorite':
+   demo.favorites[data.slot]={name:data.name,target:data.target};demo.favorite_revision++;break;
+  case 'go': simulateMove(demo.target);break;
+  case 'stop': cancelAnimationFrame(frame);break;
+  case 'park': simulateMove(0);break;
+ }
+ const command=['','go','stop','park'].indexOf(data.action);
+ if(command>0){demo.last_command=command;demo.last_send_ok=true;demo.command_revision++;}
+ return structuredClone(demo);
+}
+async function poll(){
+ if(polling||busy||stopBusy)return;polling=true;
+ const startedMutation=mutation,started=Date.now();
+ try{const data=await request();if(startedMutation===mutation)accept(data,started)}
+ catch(e){if(startedMutation===mutation){received=0;paint()}}
+ finally{polling=false}
+}
+async function operate(data,key,stop=false){
+ if(stop?stopBusy:busy||stopBusy||!online()){message("waiting");return false;}
+ if(stop)stopBusy=true;else busy=true;
+ const sequence=++mutation,started=Date.now();paint();
+ try{
+  const next=await request(data);if(sequence===mutation){accept(next,started);message(key)}
+  return true;
+ }catch(e){if(sequence===mutation){message(e.message==='401'||e.message==='403'?'loginRequired':'failed');received=0;paint()}return false}
+ finally{if(stop)stopBusy=false;else busy=false;paint();poll()}
+}
+async function select(target){
+ if(!Number.isInteger(target)||target<0||target>450)return;
+ const ok=await operate({action:'target',target},'selected');if(ok){manualDirty=false;$('manualTarget').value=state.target}
+}
+$('manualTarget').oninput=()=>manualDirty=true;
+$('manual').onsubmit=e=>{e.preventDefault();if($('manualTarget').value!=='')select(Number($('manualTarget').value))};
+/* Approved SVG viewBox coordinates keep target taps correct with letterboxing. */
+$('compass').onclick=e=>{
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform($('compass').getScreenCTM().inverse());
+ const x=p.x-center.x,y=center.y-p.y,r=Math.hypot(x,y);
+ if(r<132||r>171)return;
+ select(Math.round(geo(Math.atan2(x,y)*180/Math.PI))%360);
+};
+$('go').onclick=()=>{if(fresh()&&state.link_ok)operate({action:'go',generation:state.generation,web_session:state.web_session,command_revision:state.command_revision,target:state.target},state.fields.demo==='1'?'simulated':'queued')};
+$('park').onclick=()=>{if(fresh()&&state.link_ok)operate({action:'park',generation:state.generation,web_session:state.web_session,command_revision:state.command_revision},state.fields.demo==='1'?'simulated':'queued')};
+$('stop').onclick=()=>operate({action:'stop'},state?.fields.demo==='1'?'simulated':'queued',true);
+function openEditor(slot){
+ if(!online()||busy||stopBusy){message("waiting");return;}editSlot=slot;editRevision=state.favorite_revision;editSession=state.web_session;
+ const fav=state.favorites[slot];$('editTitle').textContent=tr('edit')+' '+(slot+1);$('favName').value=fav.name;$('favTarget').value=fav.name?fav.target:state.target;$('favorites').hidden=true;$('editor').hidden=false;$('favName').focus();
+}
+function cancelEditor(){editSlot=-1;$('editor').hidden=true;$('favorites').hidden=false}
+async function saveFavorite(name,target){
+ if(editSlot<0||!online())return;
+ if(editRevision!==state.favorite_revision||editSession!==state.web_session){message('changed');cancelEditor();return}
+ if(new TextEncoder().encode(name).length>30||!Number.isInteger(target)||target<0||target>450){message('failed');return}
+ if(await operate({action:'favorite',slot:editSlot,revision:editRevision,name,target},'saved'))cancelEditor();
+}
+$('editor').onsubmit=e=>{e.preventDefault();const name=$('favName').value.trim();if(name&&$('favTarget').value!=='')saveFavorite(name,Number($('favTarget').value))};
+$('delete').onclick=()=>saveFavorite('',0);$('cancel').onclick=cancelEditor;
+applyLanguage();poll();
+</script>
+</body></html>

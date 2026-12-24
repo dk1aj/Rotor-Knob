@@ -3,6 +3,7 @@ simulated HTTP service. Never contact an ESP32 or rotor controller."""
 import base64
 import gzip
 import json
+import os
 import re
 import statistics
 import subprocess
@@ -18,7 +19,7 @@ import websocket
 ROOT = Path(__file__).resolve().parents[2]
 BUILD = ROOT / "build_rotorknob"
 VERSION = re.search(r'set\(PROJECT_VER "(v[0-9.]+)"\)', (ROOT / 'CMakeLists.txt').read_text()).group(1)
-OUT = ROOT / "docs/rotor/previews" / VERSION
+OUT = Path(os.environ.get("ROTOR_WEB_PREVIEWS", ROOT / "docs/rotor/previews" / VERSION))
 DASHBOARD = ROOT / "components/webcfg/www/dashboard.html"
 CONFIG = ROOT / "components/webcfg/www/rotor.html"
 AUTH = "Basic " + base64.b64encode(b"operator:fixture-pass").decode()
@@ -76,8 +77,7 @@ class Handler(BaseHTTPRequestHandler):
     def authorized(self):
         if self.headers.get("Authorization") == AUTH:
             return True
-        self.send(401, b"authentication required", "text/plain",
-                  {"WWW-Authenticate": 'Basic realm="Rotor fixture"'})
+        self.send(403, b"Valid administrator credentials required.", "text/plain")
         return False
 
     def do_GET(self):
@@ -89,8 +89,6 @@ class Handler(BaseHTTPRequestHandler):
                           "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
                       })
         elif self.path in ("/config", "/config?login=1"):
-            if self.path.endswith("?login=1") and not self.authorized():
-                return
             self.send(200, CONFIG.read_bytes(), "text/html; charset=utf-8", {"X-Frame-Options": "DENY"})
         elif self.path == "/api/config":
             if self.authorized():
@@ -114,7 +112,7 @@ class Handler(BaseHTTPRequestHandler):
         ordinary_fields = {"encoder_step", "brightness", "rotation", "saver", "idle_minutes", "ring",
                            "opacity", "callsign", "locator", "long_path", "haptic"}
         public_save = action == "save" and set(data.get("fields", {})) <= ordinary_fields
-        if not (public_save or action in ("test", "export")) and not self.authorized():
+        if (action in ("backup", "restore") or (action == "save" and not public_save)) and not self.authorized():
             return
         with lock:
             if offline:
@@ -165,16 +163,15 @@ def wait_for(predicate, seconds=10):
 
 
 class Tab:
-    def __init__(self, devtools, url, width, height, authenticated=True,
+    def __init__(self, devtools, url, width, height,
                  ready="document.readyState==='complete' && document.querySelector('#actual')?.textContent==='72.0°'"):
         req = Request(devtools + "/json/new?about:blank", method="PUT")
         page = json.load(urlopen(req))
         self.ws = websocket.create_connection(page["webSocketDebuggerUrl"], timeout=25, suppress_origin=True)
         self.id = 0
+        self.challenges = []
         self.call("Page.enable")
         self.call("Network.enable")
-        if authenticated:
-            self.call("Network.setExtraHTTPHeaders", {"headers": {"Authorization": AUTH}})
         self.resize(width, height)
         self.call("Page.navigate", {"url": url})
         wait_for(lambda: self.eval(ready))
@@ -184,6 +181,10 @@ class Tab:
         self.ws.send(json.dumps({"id": self.id, "method": method, "params": params or {}}))
         while True:
             result = json.loads(self.ws.recv())
+            if result.get("method") == "Network.responseReceived":
+                response = result["params"]["response"]
+                if response["status"] == 401 or any(k.lower() == "www-authenticate" for k in response["headers"]):
+                    self.challenges.append(response["url"])
             if result.get("id") == self.id:
                 if "error" in result:
                     raise RuntimeError(result["error"])
@@ -296,21 +297,25 @@ def run():
         try:
             urlopen(Request(url + "api/rotor", method="POST",
                             headers={"X-Rotor-Request": "1", "Content-Type": "application/json"},
-                            data=b'{"action":"go","generation":1,"target":128,"web_session":12345678,"command_revision":0}'), timeout=3)
-            raise AssertionError("unauthenticated motion request accepted")
+                            data=b'{"action":"save","generation":1,"fields":{"host":"192.0.2.11"}}'), timeout=3)
+            raise AssertionError("unauthenticated controller configuration accepted")
         except HTTPError as exc:
-            assert exc.code == 401
+            assert exc.code == 403 and not exc.headers.get("WWW-Authenticate")
         active = profile / "DevToolsActivePort"
         wait_for(active.exists, 20)
         port = active.read_text().splitlines()[0]
         devtools = f"http://127.0.0.1:{port}"
         wait_for(lambda: urlopen(devtools + "/json/version", timeout=10).status == 200, 30)
         # A newly created browser profile, without injected/cached credentials.
-        fresh = Tab(devtools, url, 1024, 600, authenticated=False)
+        fresh = Tab(devtools, url, 1024, 600)
         tabs.append(fresh)
-        fresh.call("Page.navigate", {"url": url + "config"})
+        fresh.click("#theme")
+        assert fresh.eval("document.documentElement.dataset.theme==='light'")
+        fresh.click("#settings")
         wait_for(lambda: fresh.eval("document.readyState==='complete' && document.querySelector('[name=brightness]')?.value==='80'"))
-        assert fresh.eval("!document.querySelector('#config').hidden && document.querySelector('#passwordPanel').hidden")
+        assert fresh.eval("document.documentElement.dataset.theme==='light' && getComputedStyle(document.querySelector('fieldset')).backgroundImage.includes('linear-gradient')")
+        assert fresh.eval("performance.getEntriesByType('resource').every(entry=>entry.initiatorType!=='link')")
+        assert fresh.eval("!document.querySelector('#config').hidden && document.querySelector('#administration').hidden")
         assert fresh.eval("document.querySelector('[name=password]').value==='' && document.querySelector('[name=password]').placeholder.includes('Stored')")
         fresh.eval("document.querySelector('[name=brightness]').value='81';document.querySelector('#config').dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#config').requestSubmit();true")
         wait_for(lambda: fresh.eval("document.querySelector('#message')?.textContent.startsWith('Saved.')"))
@@ -318,8 +323,23 @@ def run():
         assert not any(auth for _, _, auth in requests), requests
         assert not any(path in ('/api/config', '/config?login=1') for _, path, _ in requests), requests
         fresh.screenshot('web-config-passwordless.png')
+        fresh.eval("document.querySelector('[name=host]').value='192.0.2.11';document.querySelector('#config').dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#config').requestSubmit();true")
+        assert fresh.eval("document.querySelector('#message').textContent.includes('Administration')&&document.querySelector('#administration').hidden")
+        assert state['fields']['host'] == '192.0.2.10'
+        fresh.click('#openAdmin')
+        fresh.eval("document.querySelector('#adminUser').value='operator';document.querySelector('#adminPass').value='wrong';document.querySelector('#adminForm').requestSubmit();true")
+        wait_for(lambda: fresh.eval("document.querySelector('#message').textContent.includes('Valid administrator credentials')"))
+        fresh.eval("document.querySelector('#adminPass').value='fixture-pass';document.querySelector('#adminForm').requestSubmit();true")
+        wait_for(lambda: fresh.eval("document.querySelector('#message').textContent.includes('signed in for this tab')"))
+        fresh.eval("document.querySelector('#config').requestSubmit();true")
+        wait_for(lambda: state['fields']['host'] == '192.0.2.11')
+        wait_for(lambda: fresh.eval("document.querySelector('#message').textContent.startsWith('Saved.')"))
+        assert fresh.eval("performance.getEntriesByType('navigation')[0].type==='navigate'")
+        assert not fresh.challenges
+        fresh.click('#closeAdmin')
         fresh.call("Page.navigate", {"url": "about:blank"})
-        print("PASS fresh Edge profile: public dashboard and configuration, no Authorization header or login endpoint, Wi-Fi password empty, anonymous brightness save, no movement")
+        print("PASS fresh Edge profile: anonymous dashboard/configuration/brightness; explicit in-page administration, denied credentials without challenge, protected save, no reload or movement")
+        public_start = len(requests)
         a = Tab(devtools, url, 1920, 1080)
         tabs.append(a)
         b = Tab(devtools, url, 800, 480)
@@ -498,10 +518,12 @@ def run():
         elapsed = []
         for _ in range(20):
             start = time.perf_counter()
-            with urlopen(Request(url + "api/rotor", headers={"Authorization": AUTH}), timeout=3) as response:
+            with urlopen(url + "api/rotor", timeout=3) as response:
                 json.load(response)
             elapsed.append((time.perf_counter() - start) * 1000)
-        print(f"PASS browser: dual sessions, manual/compass/favorite selection, German/light persistence, explicit GO/STOP/PARK, stale and reconnect without replay")
+        assert not any(auth or path.startswith('/api/config') for _, path, auth in requests[public_start:])
+        assert not any(tab.challenges for tab in tabs)
+        print("PASS browser: anonymous dual sessions, manual/compass/favorite selection, German/light persistence, explicit GO/STOP/PARK, stale and reconnect without replay")
         print(f"Loopback simulated GET /api/rotor: median {statistics.median(elapsed):.2f} ms, max {max(elapsed):.2f} ms (20 requests)")
     finally:
         for tab in tabs:

@@ -1855,11 +1855,11 @@ esp_err_t net_prov_wifi_start(void)
      * works the day that lands, and makes the knob visible to avahi-browse
      * while debugging, which is immediately useful. */
     if (mdns_init() == ESP_OK) {
-        mdns_hostname_set("vfo-knob");
-        mdns_instance_name_set("VFO-Knob");
+        mdns_hostname_set("rotor-knob");
+        mdns_instance_name_set("Rotor-Knob");
         mdns_txt_item_t txt[] = {
             { "txtvers",     "1"             },
-            { "model",       "vfo-knob"      },
+            { "model",       "rotor-knob"    },
             { "class",       "controller"    },
             { "tci-version", "1.5"           },
         };

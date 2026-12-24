@@ -319,3 +319,28 @@ The operator confirmed acceptance of firmware v0.1.13 in ORDER #024.
 - Decision: Publish the reviewed v0.1.15 source and documentation, including the original supplied PNG and verified current README images, on `rotorknob`. Create annotated tag `v0.1.15`, preserve `main` and all existing tags, and verify the remote README and references. Keep private signing keys, local firmware packages, build outputs and device backups outside Git.
 - Acceptance boundary: The operator provided an installation confirmation and publication approval. No additional live device measurement or functional acceptance checklist was supplied. No firmware change, flash or device operation is authorized in ORDER #025.1.
 - Result: Published release commit `70450e821cc4dc51a48c9139ae8089d65c9275ac` and annotated tag `v0.1.15`. Confirmed remote branch/tag and all 169 prior non-target ref entries, default `rotorknob`, and real GitHub browser rendering of all five README images. A documentation-only follow-up records the verification without moving the release tag.
+
+## DEC-047 — Passwordless operation and explicit administration
+
+- Status: APPROVED within ORDER #026. Hardware acceptance remains pending.
+- Context: v0.1.15 served the pages publicly, while normal command handlers and some diagnostic routes still sent Basic challenges. The default password blocked the protected requests until setup.
+- Options: Keep all operation behind Basic, remove authentication entirely, or use the existing credentials for protected administration.
+- Decision: Allow normal rotor actions and nonsecret diagnostics on the trusted LAN. Submit administrator credentials from the explicit Configuration form and return a plain HTTP 403 on refusal. Retain the credentials only in the current page. Limit the shipped login to administrator enrollment. Rotor POSTs accept the device IP or `rotor-knob.local`. The open setup hotspot serves provisioning with rotor POSTs and administration disabled.
+- Rationale and verification: This uses the existing credential store, controller behavior and request validation. Restrict HTTP to the trusted LAN. The hostname changes and direct IP access remains available. Offline tests cover access, concurrent browser sessions and replay. Device heap, reconnect and reset behavior require hardware acceptance.
+
+## DEC-048 — Liquid Glass visual prototype
+
+- Status: The operator granted visual approval and authorized the signed v0.1.17 package in ORDER #027.
+- Context: v0.1.15 is the latest documented operator-accepted firmware. The Phase A dashboard uses its layout and compass. The configuration mockup depicts the explicit Administration workflow from ORDER #026 while v0.1.16 awaits hardware acceptance.
+- Decision: Apply the glass treatment to local copies of the web pages with CSS gradients, translucent colors and inset shadows. Render simulated feedback and rotor commands locally. Keep the 800 × 480 control rectangles, compass geometry and responsive rules.
+- Alternatives: Live backdrop blur would add rendering cost on small browsers. Layout changes would prevent a direct comparison with the accepted dashboard.
+- Verification: Headless Edge confirmed equal dashboard control rectangles with the style layer enabled and disabled, no scroll or clipping at 800 × 480 in either language or theme, visible STOP in portrait, and sampled text contrast above 4.5:1. The capture requested local prototype files only. Phase A files and previews are in `docs/rotor/previews/order027/`.
+- Integration: Embed the approved CSS in both existing pages to retain the single-response resources. CONFIG reads the existing dashboard theme setting. Use the signed v0.1.16 build as the functional and signing baseline so the package retains the passwordless operation required by ORDER #026.
+
+## DEC-049 — Keep the ESP32-S3 as the sole Rotor-Knob processor
+
+- Status: ORDER #028 investigation complete. Implementation requires a new authorization.
+- Context: The operator accepted v0.1.17. Existing measurements show working web control and available memory during the observed live workload. The installed companion firmware, recovery access, RF behavior, UART load and CPU utilization were not verified.
+- Options: Keep all Rotor-Knob functions on the S3, add peer diagnostics, or move the webserver to the companion.
+- Decision: Retain the current S3-only architecture. A separately authorized read-only monitoring experiment is the lowest-risk future option after confirming the companion recovery path and a measurable objective.
+- Rationale: Keep one control authority, one existing controller-facing IP/port and reliable physical controls. Splitting the webserver adds RF, security, versioning and recovery dependencies. See the [evaluation](docs/rotor/order028-dual-processor.md).

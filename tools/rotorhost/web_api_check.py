@@ -24,15 +24,19 @@ def main():
 
     # Verify the original entry guard for each administrative route. Execute
     # that guard in the mock, with the hardware/NVS operation body omitted.
-    protected = ('status_get', 'config_get', 'config_post', 'ota_get', 'ota_post',
+    protected = ('config_get', 'config_post', 'ota_get', 'ota_post',
                  'reboot_post', 'card_post', 'coredump_get', 'report_get', 'screenshot_get',
-                 'tz_get', 'bt_get_h', 'bt_post_h', 'bt_update_h', 'wifi_get_h',
+                 'bt_get_h', 'bt_post_h', 'bt_update_h', 'wifi_get_h',
                  'wifi_post_h', 'radios_get_h', 'radios_post_h', 'radios_switch_h',
                  'ota_upload_run')
     guards = []
     for name in protected:
         guard = re.search(rf'static esp_err_t {name}\(httpd_req_t \*r\)\s*\{{\s*REQUIRE_AUTH\(r\);', source)
         assert guard, f'missing administrative entry guard: {name}'
+        guards.append(guard.group() + '\n    return ESP_OK;\n}')
+    for name in ('status_get', 'tz_get'):
+        guard = re.search(rf'static esp_err_t {name}\(httpd_req_t \*r\)\s*\{{\s*#if !VFO_RADIO_ROTORKNOB\s+REQUIRE_AUTH\(r\);\s+#endif', source)
+        assert guard, f'missing public read policy: {name}'
         guards.append(guard.group() + '\n    return ESP_OK;\n}')
     assert 'ota_upload_run(r)' in part('static esp_err_t ota_upload_post(', '\n}')
     guards.append('static esp_err_t ota_upload_post(httpd_req_t *r) { return ota_upload_run(r); }')
@@ -86,6 +90,7 @@ def main():
         '-o', str(output),
     ], cwd=root, check=True)
     subprocess.run([str(output)], cwd=root, check=True)
+    subprocess.run([str(output), 'park'], cwd=root, check=True)
 
 
 if __name__ == '__main__':

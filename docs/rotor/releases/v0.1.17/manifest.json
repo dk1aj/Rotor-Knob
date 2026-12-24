@@ -1,0 +1,89 @@
+{
+  "project": "Rotor-Knob",
+  "build": {
+    "idf": "ESP-IDF v5.5.5",
+    "target": "esp32s3",
+    "variant": "rotorknob",
+    "version": "v0.1.17",
+    "image_version": 1,
+    "entry_point": "0x403761d0",
+    "segments": 7,
+    "image_checksum_valid": true,
+    "image_validation_hash_valid": true,
+    "signature": "RSA-3072 Secure Boot v2; signature block 0 verified using the persistent project key",
+    "hardware_tested": false,
+    "private_key_in_package": false,
+    "inherited_rf_guru_ota": "disabled in Rotor-Knob variant",
+    "automatic_companion_updates": "excluded; bt_link_init absent from ELF",
+    "lvgl": "9.3.0"
+  },
+  "device_preflight": {
+    "mac": "44:BD:8D:6E:43:E0",
+    "chip": "ESP32-S3",
+    "flash_size": "16MB",
+    "usb_mode": "USB-Serial/JTAG",
+    "identity_source": "ORDER #027 uses the verified v0.1.16 non-erase plan. Verify the live primary device, chip, MAC, flash size, security state and partition table before operator installation."
+  },
+  "installation_plan": {
+    "erase_all": false,
+    "partition_table_write": false,
+    "writes": {
+      "bootloader.bin": "0x0",
+      "ota_data_initial.bin": "0xf000",
+      "rotorknob.bin": "0x20000"
+    },
+    "preserved": [
+      "NVS",
+      "LittleFS storage",
+      "coredump",
+      "OTA1"
+    ],
+    "flash_parameters": {
+      "flash_mode": "dio",
+      "flash_size": "keep",
+      "flash_freq": "80m"
+    }
+  },
+  "release": "v0.1.17",
+  "order": "027",
+  "offline_verification": {
+    "baseline": "Operator approved the Liquid Glass previews. v0.1.16 supplies the passwordless operation and signing reference.",
+    "browser": "PASS fresh Edge profile, 800 x 480 in English and German and both themes, same theme in CONFIG, dual sessions, anonymous rotor operation, explicit protected administration, simulated reconnect without replay.",
+    "http_udp": "PASS production HTTP handlers and Node CONFIG regressions. Six UDP simulator tests passed.",
+    "firmware_scope": "PASS exact approved CSS and byte-identical dashboard markup/logic. CONFIG adds theme inheritance. 1,878 compiled objects and the generated SDK configuration match the v0.1.16 build. Only app descriptor and two web resource objects differ.",
+    "layout": "PASS package reuses the accepted bootloader, partition table and initial OTA data byte-for-byte.",
+    "hardware_acceptance": "PENDING operator installation and validation. No measurements on v0.1.17 hardware.",
+    "flasher": "PASS 36 unit tests with the original v0.1.12 fixture from the verified backup and both source and portable GUI simulations with the v0.1.17 package.",
+    "linked_web_resources": "PASS exact dashboard gzip, CONFIG and provisioning portal bytes in the ELF and signed image."
+  },
+  "resources": {
+    "signed_app_bytes": 2035712,
+    "app_partition_bytes": 3145728,
+    "app_partition_remaining_bytes": 1110016,
+    "web_gzip_bytes": 11278,
+    "config_html_bytes": 21767,
+    "portal_html_bytes": 5969
+  },
+  "package_files": [
+    {
+      "file": "bootloader.bin",
+      "size": 22416,
+      "sha256": "DF3295C2D2D344AD4D0727AC6E507E2F2D7D6234EC8FF42228F040B576783403"
+    },
+    {
+      "file": "partition-table.bin",
+      "size": 3072,
+      "sha256": "AE6B95BE9B3159FD4778EAAC70D36FD1EF01E5FE4BC469AA90D5A5AE17DB3D8B"
+    },
+    {
+      "file": "ota_data_initial.bin",
+      "size": 8192,
+      "sha256": "7D2C7AC4888BFD75CD5F56E8D61F69595121183AFC81556C876732FD3782C62F"
+    },
+    {
+      "file": "rotorknob.bin",
+      "size": 2035712,
+      "sha256": "E332D77E75F7453B2106407804C7C5C9CBB4948C7364D96A851FC0E10F84DD0B"
+    }
+  ]
+}

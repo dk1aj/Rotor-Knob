@@ -14,6 +14,18 @@ These rules apply to the entire repository `D:\DOKU\GURU\Rotor-Knob`. More speci
 
 Inspect the existing state, describe files, commands, risks and verification, execute the authorized scope, verify the result and maintain STATUS.md and DECISIONS.md. When an order grants end-to-end approval, proceed through its authorized phases without additional intermediate approval. Otherwise obtain explicit approval before mutations and hardware operations. Record exactly one next step upon completion.
 
+### ORDER #028 — Publish accepted v0.1.17 and investigate the companion
+
+The operator accepts v0.1.17 and authorizes release verification, current production UI captures and documentation, one release commit, an annotated v0.1.17 tag and normal push to `rotorknob`. Maintain the default branch, main and existing tags. The investigation authorizes read-only diagnostics and archive inspection. Stop at unverified hardware identity or unavailable read-only backup access. Preserve both processors, all firmware and backups, signatures and eFuses, GPIO and controller behavior. Firmware changes, flashing and implementation of a dual-processor design require separate authorization.
+
+### ORDER #027 — Liquid Glass web interface and v0.1.17 package
+
+The operator visually approved the Phase A previews and requested the flash package. The approved scope is production web styling, required theme inheritance in CONFIG, offline regressions and a signed local v0.1.17 non-erase package. Use v0.1.16 for passwordless operation and protect the existing HTTP, UDP, NVS, display and controller behavior. Preserve previous releases, the signing key and approved previews. Physical installation, hardware access and Git writes require separate authorization.
+
+### ORDER #026 — v0.1.16 local web operation and branding
+
+The operator authorizes scoped HTTP, browser and visible branding changes from v0.1.15, offline regressions, the pinned signed ESP32-S3 build, local non-erase installation package and affected documentation. Normal rotor operation and ordinary configuration require no web credentials on a trusted LAN. Keep explicit administrator authentication for sensitive operations without browser challenges. Preserve Wi-Fi authentication, request validation, controller authorization, STOP priority, the DK1AJ boot and physical display, previous packages, backups and credits. Stop at operator installation and hardware acceptance. Hardware access, flashing and Git writes require separate authorization.
+
 ### ORDER #025.1 — v0.1.15 installed release and GitHub synchronization
 
 The operator confirmed installation of v0.1.15 and authorized current README previews, documentation, complete source review, commit, annotated `v0.1.15` tag and push only on `rotorknob`. Preserve `main`, every existing tag, accepted images, firmware code, original artwork, signing key and device backups. The screenshots use verified offline native LVGL, production HTML and the actual Windows Flasher GUI with simulated inputs. No further firmware changes, hardware flashing or force-push are authorized. Verify the remote branch, tag and rendered README.

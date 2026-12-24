@@ -8,12 +8,13 @@
 #include "rotor.h"
 #include "cJSON.h"
 #include <stdlib.h>
+#include <strings.h>
 
 enum { HTTP_GET, HTTP_POST };
 enum { HTTPD_400_BAD_REQUEST=400, HTTPD_500_INTERNAL_SERVER_ERROR=500 };
 typedef struct {
     int method, status;
-    const char *uri, *auth, *csrf, *body;
+    const char *uri, *auth, *csrf, *body, *host;
     size_t content_len, consumed;
     char response[8192];
     const char *sent;
@@ -49,6 +50,7 @@ static httpd_handle_t s_srv;
 #define ROTOR_URIS 2
 static bool default_login;
 static bool hotspot;
+static const char *request_host = "192.0.2.50";
 static uint16_t selected;
 static unsigned noted;
 static uint32_t rotor_web_session=12345678;
@@ -71,6 +73,28 @@ const char *net_prov_web_pass(void) { return "fixture-pass"; }
 bool net_prov_web_is_default(void) { return default_login; }
 static void client_addr(httpd_req_t *r,char *a,size_t len,bool *usb)
 { (void)r; if(len)a[0]=0; *usb=false; }
+/* The HTTP server's local endpoint, substituted without opening a socket. */
+#define AF_INET6 10
+#define INET6_ADDRSTRLEN 46
+struct in6_addr { unsigned char s6_addr[16]; };
+struct sockaddr_in6 { unsigned short sin6_family, sin6_port; unsigned flow; struct in6_addr sin6_addr; };
+struct sockaddr_storage { unsigned short ss_family; unsigned char data[126]; };
+#define IN6_IS_ADDR_V4MAPPED(addr) (!memcmp((addr)->s6_addr,"\0\0\0\0\0\0\0\0\0\0\xff\xff",12))
+static int httpd_req_to_sockfd(httpd_req_t *r) { (void)r; return 7; }
+static int getsockname(int fd, struct sockaddr *addr, socklen_t *len)
+{
+    assert(fd==7 && *len>=sizeof(struct sockaddr_in));
+    struct sockaddr_in local={.sin_family=AF_INET,.sin_addr={htonl(0xc0000232)}};
+    memcpy(addr,&local,sizeof local);*len=sizeof local;return 0;
+}
+static const char *inet_ntop(int af, const void *raw, char *out, socklen_t len)
+{
+    const unsigned char *a=raw;
+    assert(af==AF_INET);
+    snprintf(out,len,"%u.%u.%u.%u",a[0],a[1],a[2],a[3]);return out;
+}
+static int inet_pton(int af, const char *ip, void *raw)
+{ (void)af;(void)ip;(void)raw;assert(!"unexpected IPv6 fixture");return 0; }
 /* Decoder substitute: check known encoded fixture credentials and rejected
  * credentials. The firmware continues to use mbedtls_base64_decode. */
 static int mbedtls_base64_decode(unsigned char *out,size_t cap,size_t *n,
@@ -84,7 +108,8 @@ static int mbedtls_base64_decode(unsigned char *out,size_t cap,size_t *n,
 }
 static esp_err_t httpd_req_get_hdr_value_str(httpd_req_t *r,const char *name,char *out,size_t cap)
 {
-    const char *value=!strcmp(name,"Authorization")?r->auth:!strcmp(name,"X-Rotor-Request")?r->csrf:NULL;
+    const char *value=!strcmp(name,"Authorization")?r->auth:!strcmp(name,"X-Rotor-Request")?r->csrf:
+                      !strcmp(name,"Host")?r->host:NULL;
     if(!value||strlen(value)>=cap)return ESP_FAIL;
     strcpy(out,value);return ESP_OK;
 }
@@ -120,7 +145,23 @@ static int httpd_req_recv(httpd_req_t *r,char *buf,size_t n)
     if(n>r->content_len-r->consumed)n=r->content_len-r->consumed;
     memcpy(buf,r->body+r->consumed,n);r->consumed+=n;return (int)n;
 }
+static size_t web_allocations, web_peak;
+static void *web_malloc(size_t size)
+{
+    void *result=malloc(size);
+    if(result && ++web_allocations>web_peak) web_peak=web_allocations;
+    return result;
+}
+static void web_free(void *ptr)
+{
+    if(ptr) { assert(web_allocations); --web_allocations; }
+    free(ptr);
+}
+#define malloc web_malloc
+#define free web_free
 #include "web_handlers.inc"
+#undef free
+#undef malloc
 
 /* Other endpoints are registered by the real webcfg_start. Exercise their
  * verified production entry guards without running administrative operations. */
@@ -171,16 +212,16 @@ static httpd_req_t route_request(const char *uri,int method,const char *authoriz
     if(route){r.user_ctx=route->user_ctx;err=route->handler(&r);}
     else err=server.on404(&r,HTTPD_404_NOT_FOUND);
     if(err!=ESP_OK||r.status!=expected)fprintf(stderr,"%s: expected %d, got %d\n",uri,expected,r.status);
-    assert(err==ESP_OK&&r.status==expected);return r;
+    assert(err==ESP_OK&&r.status==expected&&!r.auth_challenge[0]);return r;
 }
 static void check_routes(void)
 {
     assert(webcfg_start()==ESP_OK && server.count==server.max);
     httpd_req_t r=route_request("/config",HTTP_GET,NULL,200);
     assert(!r.auth_challenge[0] && r.sent==rotor_html_start);
-    r=route_request("/config?login=1",HTTP_GET,NULL,401);
-    assert(strstr(r.auth_challenge,"Basic realm="));
-    route_request("/config?login=1",HTTP_GET,"Basic YmFkOmJh",401);
+    r=route_request("/config?login=1",HTTP_GET,NULL,200);
+    assert(r.sent==rotor_html_start);
+    route_request("/config?login=1",HTTP_GET,"Basic YmFkOmJh",200);
     route_request("/config?login=1",HTTP_GET,auth,200);
     r=route_request("/",HTTP_GET,NULL,200);
     assert(!r.auth_challenge[0]);
@@ -198,12 +239,14 @@ static void check_routes(void)
     route_request("/api/radio",HTTP_GET,auth,404);
     route_request("/api/radio/set",HTTP_GET,auth,404);
     route_request("/api/radio/set",HTTP_POST,auth,404);
-    const char *protected_gets[]={"/api/status","/api/config","/api/ota","/api/coredump","/api/report","/api/screenshot","/tz.txt","/api/bt","/api/wifi","/api/radios"};
+    route_request("/api/status",HTTP_GET,NULL,200);
+    route_request("/tz.txt",HTTP_GET,NULL,200);
+    const char *protected_gets[]={"/api/config","/api/ota","/api/coredump","/api/report","/api/screenshot","/api/bt","/api/wifi","/api/radios"};
     const char *protected_posts[]={"/api/config","/api/ota","/api/ota/upload","/api/reboot","/api/card","/api/bt","/api/bt/update","/api/wifi","/api/radios","/api/radios/switch"};
     for(size_t i=0;i<sizeof protected_gets/sizeof *protected_gets;++i)
-        route_request(protected_gets[i],HTTP_GET,NULL,401);
+        route_request(protected_gets[i],HTTP_GET,NULL,403);
     for(size_t i=0;i<sizeof protected_posts/sizeof *protected_posts;++i){
-        route_request(protected_posts[i],HTTP_POST,NULL,401);
+        route_request(protected_posts[i],HTTP_POST,NULL,403);
         route_request(protected_posts[i],HTTP_POST,auth,403); /* missing CSRF header */
     }
     default_login=true;
@@ -212,7 +255,8 @@ static void check_routes(void)
     r=route_request("/config",HTTP_GET,NULL,200);
     assert(r.sent==rotor_html_start);
     route_request("/config?login=1",HTTP_GET,auth,200);
-    route_request("/api/rotor",HTTP_GET,auth,200);
+    route_request("/api/rotor",HTTP_GET,NULL,200);
+    route_request("/api/config",HTTP_GET,auth,200);
     route_request("/api/ota",HTTP_GET,auth,403);
     default_login=false;
     hotspot=true;
@@ -220,16 +264,17 @@ static void check_routes(void)
     assert(r.sent==portal_html_start && !strcmp(r.cache,"no-store"));
     r=route_request("/radio",HTTP_GET,auth,302);
     assert(!strcmp(r.location,"http://192.168.4.1/"));
+    route_request("/api/config",HTTP_GET,auth,403);
     hotspot=false;
-    puts("PASS production route registration: public dashboard/settings, explicit sign-in, 20 administrative method guards, default-password gate and captive portal");
+    puts("PASS production routes: public dashboard/settings/status, 18 administrative method guards, default-login enrollment, captive portal, no authentication challenges");
 }
 static httpd_req_t request(const char *authorization,const char *csrf,const char *body,int expected)
 {
     httpd_req_t r={.method=body?HTTP_POST:HTTP_GET,.status=200,.uri="/api/rotor",
-                   .auth=authorization,.csrf=csrf,.body=body,.content_len=body?strlen(body):0};
+                   .auth=authorization,.csrf=csrf,.host=request_host,.body=body,.content_len=body?strlen(body):0};
     esp_err_t err=body?rotor_post(&r):rotor_get(&r);
     if(err!=ESP_OK||r.status!=expected)fprintf(stderr,"HTTP expected %d got %d: %s\n",expected,r.status,r.response);
-    assert(err==ESP_OK&&r.status==expected);
+    assert(err==ESP_OK&&r.status==expected&&!r.auth_challenge[0]&&web_allocations==0);
     return r;
 }
 static cJSON *read_state(void)
@@ -241,8 +286,10 @@ static cJSON *read_state(void)
 static unsigned number(const cJSON *obj,const char *key)
 { const cJSON *v=cJSON_GetObjectItemCaseSensitive(obj,key);assert(cJSON_IsNumber(v));return (unsigned)v->valuedouble; }
 
-int main(void)
+int main(int argc,char **argv)
 {
+    cJSON_Hooks hooks={web_malloc,web_free};
+    cJSON_InitHooks(&hooks);
     check_routes();
     assert(rotor_settings_load()==ESP_OK);
     rotor_config_t config;uint32_t gen=rotor_settings_get(&config);
@@ -250,6 +297,18 @@ int main(void)
     strcpy(config.ssid,"Fixture WiFi");strcpy(config.password,"wifi-fixture-secret");
     assert(rotor_settings_save(&config,gen)==ESP_OK);
     assert(rotor_client_start()==ESP_OK);
+    if(argc==2 && !strcmp(argv[1],"park")){
+        char park[128];
+        snprintf(park,sizeof park,"{\"action\":\"park\",\"generation\":%lu,\"web_session\":12345678,\"command_revision\":0}",
+                 (unsigned long)rotor_settings_get(NULL));
+        request(NULL,"1",park,200);
+        assert(noted==UI_ROTOR_PARK&&rotor_client_command_revision()==1);
+        request(NULL,"1",park,409);
+        request(NULL,"1","{\"action\":\"stop\"}",200);
+        assert(noted==UI_ROTOR_STOP&&rotor_client_command_revision()==2);
+        puts("PASS anonymous PARK, duplicate rejection and priority STOP");
+        return 0;
+    }
     httpd_req_t response=request(NULL,NULL,NULL,200);
     assert(!response.auth_challenge[0]&&!strstr(response.response,"wifi-fixture-secret")&&!strstr(response.response,"fixture-pass"));
     request("Basic YmFkOmJh",NULL,NULL,200);
@@ -275,8 +334,8 @@ int main(void)
     const char *protected_fields[]={"host","command_port","local_port","ssid","password","dhcp","ip","mask","gateway","dns","demo"};
     for(size_t i=0;i<sizeof protected_fields/sizeof *protected_fields;++i){
         snprintf(save_body,sizeof save_body,"{\"action\":\"save\",\"generation\":%lu,\"fields\":{\"brightness\":\"90\",\"%s\":\"1\"}}",(unsigned long)public_gen,protected_fields[i]);
-        request(NULL,"1",save_body,401);
-        request("Basic YmFkOmJh","1",save_body,401);
+        request(NULL,"1",save_body,403);
+        request("Basic YmFkOmJh","1",save_body,403);
         default_login=true;request(auth,"1",save_body,403);default_login=false;
     }
     assert(rotor_settings_get(&saved)==public_gen&&saved.brightness==76&&!strcmp(saved.password,"wifi-fixture-secret"));
@@ -294,11 +353,11 @@ int main(void)
     assert(!strstr(response.response,"new-fixture-secret")&&!strstr(response.response,"wifi-fixture-secret"));
     response=request(NULL,"1","{\"action\":\"export\",\"confirm\":true}",200);
     assert(!strstr(response.response,"new-fixture-secret")&&!strstr(response.response,"wifi-fixture-secret"));
-    request(NULL,"1","{\"action\":\"backup\",\"confirm\":true}",401);
+    request(NULL,"1","{\"action\":\"backup\",\"confirm\":true}",403);
     assert(backup.size==0);
     request(auth,"1","{\"action\":\"backup\",\"confirm\":true}",200);
     snprintf(save_body,sizeof save_body,"{\"action\":\"restore\",\"confirm\":true,\"generation\":%lu}",(unsigned long)public_gen);
-    request(NULL,"1",save_body,401);
+    request(NULL,"1",save_body,403);
     request(auth,"1",save_body,200);
     assert(rotor_settings_get(&saved)!=public_gen&&!strcmp(saved.password,"new-fixture-secret"));
     public_gen=rotor_settings_get(NULL);
@@ -306,25 +365,26 @@ int main(void)
     request(auth,"1",save_body,200);
     public_gen=rotor_settings_get(&saved);
     assert(!strcmp(saved.host,"192.0.2.20")&&saved.demo==1&&!strcmp(saved.password,"new-fixture-secret"));
-    request(NULL,"1","{\"action\":\"target\",\"target\":450}",401);
-    request(NULL,"1","{\"action\":\"favorite\",\"slot\":0,\"name\":\"South\",\"target\":180,\"revision\":1}",401);
-    snprintf(save_body,sizeof save_body,"{\"action\":\"go\",\"target\":0,\"generation\":%lu,\"web_session\":12345678,\"command_revision\":0}",(unsigned long)public_gen);
-    request(NULL,"1",save_body,401);
-    snprintf(save_body,sizeof save_body,"{\"action\":\"park\",\"generation\":%lu,\"web_session\":12345678,\"command_revision\":0}",(unsigned long)public_gen);
-    request(NULL,"1",save_body,401);
-    request(NULL,"1","{\"action\":\"stop\"}",401);
-    request(auth,NULL,"{\"action\":\"stop\"}",403);
-    request(auth,"bad","{\"action\":\"target\",\"target\":15}",403);
-    default_login=true;request(auth,NULL,NULL,200);request(auth,"1","{\"action\":\"stop\"}",403);default_login=false;
+    request(NULL,NULL,"{\"action\":\"stop\"}",403);
+    request(NULL,"bad","{\"action\":\"target\",\"target\":15}",403);
+    request_host="unrelated.invalid";
+    request(NULL,"1","{\"action\":\"target\",\"target\":15}",403);
+    request_host="192.0.2.50:80";
+    hotspot=true;
+    request(NULL,"1","{\"action\":\"target\",\"target\":15}",403);
+    hotspot=false;
     assert(rotor_client_command_revision()==0&&noted==0&&selected==0);
-    request(auth,"1","{\"action\":\"target\",\"target\":450}",200);
+    default_login=true;
+    request(NULL,"1","{\"action\":\"target\",\"target\":450}",200);
+    default_login=false;
+    request_host="rotor-knob.local";
     assert(selected==450&&rotor_client_command_revision()==0);
-    request(auth,"1","{\"action\":\"target\",\"target\":451}",400);
-    request(auth,"1","{\"action\":\"target\",\"target\":0.5}",400);
-    request(auth,"1","{\"action\":\"target\",\"target\":-1}",400);
-    request(auth,"1","{\"action\":\"stop\\u0000go\"}",400);
-    request(auth,"1","{\"action\":\"stop\",\"action\":\"go\"}",400);
-    request(auth,"1","[]",400);
+    request(NULL,"1","{\"action\":\"target\",\"target\":451}",400);
+    request(NULL,"1","{\"action\":\"target\",\"target\":0.5}",400);
+    request(NULL,"1","{\"action\":\"target\",\"target\":-1}",400);
+    request(NULL,"1","{\"action\":\"stop\\u0000go\"}",400);
+    request(NULL,"1","{\"action\":\"stop\",\"action\":\"go\"}",400);
+    request(NULL,"1","[]",400);
     cJSON *state=read_state();
     assert(!strcmp(cJSON_GetObjectItem(state,"version")->valuestring,ROTOR_TEST_VERSION));
     assert(number(state,"target")==450&&cJSON_IsNull(cJSON_GetObjectItem(state,"position_tenths")));
@@ -333,27 +393,34 @@ int main(void)
     uint32_t rev=number(state,"favorite_revision");gen=number(state,"generation");cJSON_Delete(state);
     char body[256];
     snprintf(body,sizeof body,"{\"action\":\"favorite\",\"slot\":9,\"name\":\"South\",\"target\":180,\"revision\":%lu}",(unsigned long)rev);
-    request(auth,"1",body,200);request(auth,"1",body,409);
+    request(NULL,"1",body,200);request(NULL,"1",body,409);
     assert(rotor_settings_load()==ESP_OK);
     state=read_state();assert(!strcmp(cJSON_GetObjectItem(cJSON_GetArrayItem(cJSON_GetObjectItem(state,"favorites"),9),"name")->valuestring,"South"));
     gen=number(state,"generation");cJSON_Delete(state);
-    request(auth,"1","{\"action\":\"export\",\"confirm\":true}",200);
+    request(NULL,"1","{\"action\":\"export\",\"confirm\":true}",200);
     assert(rotor_client_command_revision()==0&&noted==0);
     snprintf(body,sizeof body,"{\"action\":\"go\",\"target\":450,\"generation\":%lu,\"web_session\":12345678,\"command_revision\":0}",(unsigned long)gen);
-    request(auth,"1",body,200);
+    request(NULL,"1",body,200);
     assert(noted==UI_ROTOR_GO&&rotor_client_command_revision()==1);
-    request(auth,"1",body,409);
-    request(auth,"1","{\"action\":\"stop\"}",200);
+    request(NULL,"1",body,409);
+    request(NULL,"1","{\"action\":\"stop\"}",200);
     assert(noted==UI_ROTOR_STOP&&rotor_client_command_revision()==2);
-    request(auth,"1",body,409);
+    request(NULL,"1",body,409);
     snprintf(body,sizeof body,"{\"action\":\"park\",\"generation\":%lu,\"web_session\":12345678,\"command_revision\":1}",(unsigned long)gen);
-    request(auth,"1",body,409);
-    request(auth,"1","{\"action\":\"go\",\"target\":450,\"generation\":1}",400);
+    request(NULL,"1",body,409);
+    request(NULL,"1","{\"action\":\"go\",\"target\":450,\"generation\":1}",400);
     assert(rotor_settings_get(&config)==gen);
     config.demo=0;assert(rotor_settings_save(&config,gen)==ESP_OK);
     gen=rotor_settings_get(NULL);
     snprintf(body,sizeof body,"{\"action\":\"go\",\"target\":450,\"generation\":%lu,\"web_session\":12345678,\"command_revision\":2}",(unsigned long)gen);
-    request(auth,"1",body,409);assert(rotor_client_command_revision()==2);
-    puts("PASS production HTTP handlers: public read/test/export/ordinary save, credential omission and Wi-Fi preservation, protected mixed saves and commands, Basic auth/default gate, CSRF, validation, favorites, replay and stale Live protection");
+    request(NULL,"1",body,409);assert(rotor_client_command_revision()==2);
+    for(unsigned i=0;i<1000;++i){
+        request(NULL,NULL,NULL,200);
+        request(NULL,"1","{\"action\":\"save\",\"fields\":{\"demo\":\"1\"}}",403);
+        request(NULL,"1","{\"action\":",400);
+        request(NULL,"1","{\"action\":\"export\",\"confirm\":true}",200);
+    }
+    printf("PASS 4,000 repeated HTTP responses, zero outstanding allocations after each; peak %zu simultaneous allocations\n",web_peak);
+    puts("PASS production HTTP handlers: public read/test/export/ordinary save, credential omission and Wi-Fi preservation, anonymous target/favorites/GO/STOP, protected mixed saves and recovery, CSRF and host checks, validation, replay and stale Live protection");
     return 0;
 }

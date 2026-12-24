@@ -1,5 +1,29 @@
 # Rotor-Knob Changelog
 
+## 2026-12-24 — ORDER #028, acceptance and publication of v0.1.17
+
+- Recorded operator acceptance of Liquid Glass and integrated passwordless operation. Verified the signed package and non-erase manifest. Captured the production LVGL, web and Windows Flasher interfaces with simulated input.
+- Recorded read-only heap, PSRAM and HTTP measurements from the installed release. Documented the companion UART and evaluated six offload candidates. Keep the ESP32-S3-only Rotor-Knob architecture.
+
+## 2026-12-24 — ORDER #027, v0.1.17
+
+- Integrated the approved Liquid Glass styling into the self-contained production dashboard and CONFIG pages. CONFIG follows the dashboard theme. The 800 × 480 layout and existing passwordless workflows carry forward from v0.1.16.
+- Built and verified the signed ESP32-S3 non-erase package for operator installation and hardware acceptance.
+
+## 2026-12-24 — ORDER #027, Liquid Glass Phase A
+
+- Prepared an isolated web design prototype with a petrol-blue dark theme, a light theme, glass-style controls and a matching configuration page. The 800 × 480 dashboard captures and full configuration preview use simulated data. Visual approval is pending.
+
+## 2026-12-24 — ORDER #027, Liquid Glass Phase A
+
+- Prepared an isolated web design prototype with a petrol-blue dark theme, a light theme, glass-style controls and a matching configuration page. The 800 × 480 dashboard captures and full configuration preview use simulated data. Visual approval is pending.
+
+## 2026-12-24 — ORDER #026, v0.1.16
+
+- Dashboard, CONFIG, status, TARGET, GO/STOP/PARK, favorites and ordinary settings work without a web login. Critical settings, credentials, updates and recovery still require explicit administrator credentials. Refusals use HTTP 403 with an explanation.
+- Preserved Wi-Fi credentials, command validation, STOP priority and replay checks. Rotor POSTs require the existing request header and the device IP or `rotor-knob.local` on the trusted LAN.
+- Updated legacy discovery and diagnostics labels. Preserved DK1AJ artwork, the physical display, dashboard geometry, previous releases and credits. Prepared a signed non-erase package for operator acceptance.
+
 ## 2026-12-22 — ORDER #025.1, v0.1.15 installation and release documentation
 
 - The operator confirmed installation of v0.1.15 and authorized GitHub release publication. Recorded the operator confirmation separately from the original signed-package build manifest and prior offline verification. Device CPU and actual heap remain NOT MEASURED.

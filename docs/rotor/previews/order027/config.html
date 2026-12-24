@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0. Rotor-Knob ORDER #027 Phase A configuration preview. -->
+<html class="config-page" lang="en" data-theme="dark"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' file:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rotor-Knob configuration · Liquid Glass preview</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui,sans-serif;background:#0b1424;color:#e5edf8}*{box-sizing:border-box}body{max-width:880px;margin:auto;padding:20px}h1{font-size:27px;margin:0 0 6px}h2{font-size:19px;color:#ffd18c;margin:0 0 15px}p{line-height:1.45}header{border-bottom:1px solid #3a4b64;padding:10px 0 16px;margin-bottom:18px}fieldset{border:1px solid #3a4b64;border-radius:10px;padding:18px;margin:12px 0;background:#142236}legend{padding:0 6px;color:#ffd18c;font-weight:650}label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 0}input,select,button{font:inherit;border:1px solid #526985;border-radius:6px;padding:9px;background:#0e1b2b;color:#f4f7fc;min-width:0}input,select{width:min(55%,310px)}input[type=checkbox]{width:auto}button{background:#263c52;cursor:pointer;margin:4px 4px 4px 0}button.primary{background:#1d6b69;border-color:#339a92;font-weight:700}button:disabled{opacity:.55;cursor:default}#status,#message{color:#c5d5e7;white-space:pre-wrap}#message{position:sticky;bottom:0;background:#142236;padding:12px;border-radius:6px;min-height:44px}small{color:#b4c3d6}a{color:#9bcaff} [hidden]{display:none!important}@media(max-width:500px){body{padding:12px}label{align-items:flex-start;flex-direction:column;gap:4px}input,select{width:100%}}
+</style>
+<link rel="stylesheet" href="liquid-glass.css"></head><body>
+<header><h1>Rotor-Knob</h1><p><a href="dashboard.html" id="dashboard">Rotor dashboard</a> · <a href="#administration" id="openAdmin">Administration</a></p><div id="status">Connecting…</div><p><small>Use Rotor-Knob on a trusted local network. Controller, network and Live/Demo settings require administrator credentials.</small></p></header>
+<section id="administration" hidden><h2>Administration</h2>
+<form id="adminForm"><label>Administrator username<input id="adminUser" maxlength="23" autocomplete="username" required></label><label>Current password<input id="adminPass" type="password" maxlength="32" autocomplete="current-password" required></label><button class="primary">Sign in</button></form>
+<form id="passwordForm" hidden><label>New username<input id="webuser" maxlength="23" autocomplete="username" required></label><label>New password<input id="webpass" type="password" minlength="8" maxlength="32" autocomplete="new-password" required></label><button class="primary">Save password</button></form>
+<button type="button" id="closeAdmin">Close administration</button></section>
+<form id="config" hidden>
+<fieldset><legend>Rotor</legend><div id="rotor"></div><p><small id="tolerance"></small></p><button type="button" id="test">Connection test (AZ?)</button><div id="position"></div></fieldset>
+<fieldset><legend>Display</legend><div id="display"></div></fieldset>
+<fieldset><legend>Station</legend><div id="station"></div></fieldset>
+<fieldset><legend>Network</legend><div id="network"></div><label>Clear Wi-Fi password (open network)<input type="checkbox" id="clearPass"></label><p><small>Wi-Fi and static IP changes take effect after reboot. Current IP: <span id="currentIP">—</span></small></p></fieldset>
+<fieldset><legend>System</legend><div id="system"></div><p id="hapticStatus"></p><p><small>Demo simulates the rotor locally. Settings backup on the device includes saved Wi-Fi profiles. Downloaded configuration excludes passwords.</small></p>
+<button type="button" id="backup">Backup configuration</button><button type="button" id="restore">Restore device backup</button><button type="button" id="export">Download configuration</button><button type="button" id="import">Import configuration</button><input id="file" type="file" accept="application/json,.json" hidden>
+<button type="button" id="changePassword">Change administrator login</button><button type="button" id="reboot">Reboot</button><button type="button" id="report">Download diagnostic logs</button></fieldset>
+<button class="primary" id="save">Save settings</button><button type="button" id="reload">Reload settings</button>
+</form><div id="message" role="status" aria-live="polite"></div>
+<script>
+const $=id=>document.getElementById(id);
+const specs={
+ rotor:[['host','Controller IPv4','text',15],['command_port','UDP command port','number',1,65535],['local_port','UDP local port','number',1,65535],['encoder_step','Encoder step',[['1','1°'],['5','5°']]]],
+ display:[['brightness','Brightness (%)','number',10,100],['rotation','Rotation',[['0','0°'],['180','180°']]],['saver','Screensaver',[['0','Off'],['1','Analog'],['2','Digital']]],['idle_minutes','Idle timeout (minutes)','number',1,1440],['ring','Progress ring',[['0','Off'],['1','On']]],['opacity','Ring opacity (%)','number',0,100]],
+ station:[['callsign','Callsign','text',15],['locator','Maidenhead locator','text',8],['long_path','Bearing path',[['0','Short Path'],['1','Long Path']]]],
+ network:[['ssid','Wi-Fi SSID','text',32],['password','Wi-Fi password','password',64],['dhcp','IP assignment',[['1','DHCP'],['0','Static']]],['ip','Static IP','text',15],['mask','Netmask','text',15],['gateway','Gateway','text',15],['dns','DNS server','text',15]],
+ system:[['demo','Operating mode',[['0','Live'],['1','Demo']]],['haptic','Haptic feedback',[['0','Off'],['1','On']]]]
+};
+const controls={};
+for(const [group,fields] of Object.entries(specs))for(const [key,title,kind,a,b] of fields){
+ const label=document.createElement('label');label.textContent=title;
+ const control=document.createElement(Array.isArray(kind)?'select':'input');control.name=key;
+ if(Array.isArray(kind)){for(const [v,t] of kind){const o=document.createElement('option');o.value=v;o.textContent=t;control.append(o)}}
+ else {control.type=kind;if(kind==='number'){control.min=a;control.max=b;control.required=true}else control.maxLength=a;if(key==='callsign')control.required=true;}
+ if(key==='password')control.autocomplete='new-password';
+ if(key==='locator'){control.pattern='[A-Ra-r]{2}[0-9]{2}([A-Xa-x]{2}([0-9]{2})?)?';control.title='4, 6 or 8-character Maidenhead locator';control.style.textTransform='uppercase';control.autocapitalize='characters';}
+ label.append(control);$(group).append(label);controls[key]=control;
+}
+// Local sample values for the same configuration form as ORDER #026.
+const theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';
+document.documentElement.dataset.theme=theme;
+$('dashboard').href='dashboard.html?theme='+theme;
+
+const fields={
+ host:'192.0.2.10',command_port:'12000',local_port:'12001',encoder_step:'5',
+ brightness:'80',rotation:'0',saver:'1',idle_minutes:'5',ring:'1',opacity:'40',
+ callsign:'DK1AJ',locator:'JO42WQ',long_path:'0',ssid:'Simulated network',password:'',
+ dhcp:'1',ip:'',mask:'',gateway:'',dns:'',demo:'1',haptic:'1'
+};
+function fill(){
+ for(const [key,value] of Object.entries(fields))controls[key].value=value;
+ controls.password.placeholder='Stored (leave blank to keep)';
+ $('clearPass').checked=false;
+}
+const message=text=>$('message').textContent=text;
+fill();
+$('config').hidden=false;
+$('status').textContent='Firmware v0.1.15  •  Simulated Wi-Fi  •  DEMO';
+$('currentIP').textContent='192.0.2.50';
+$('position').textContent='Simulated position: 72.0° · AZ? 9, replies 9, invalid 0';
+$('hapticStatus').textContent='Haptic driver available';
+$('tolerance').textContent='Documented controller tolerance: GO ±2.5°, PARK 0° · Display tolerance 2°';
+$('test').onclick=()=>message('Simulated AZ? query.');
+$('reload').onclick=()=>{fill();message('Simulated settings reloaded.');};
+$('config').onsubmit=e=>{e.preventDefault();message('Simulated settings preview.');};
+$('openAdmin').onclick=e=>{e.preventDefault();$('administration').hidden=false;$('administration').scrollIntoView();};
+$('closeAdmin').onclick=()=>{$('administration').hidden=true;$('adminPass').value='';};
+$('adminForm').onsubmit=e=>{e.preventDefault();$('adminPass').value='';message('Administration is simulated in this preview.');};
+for(const id of ['backup','restore','export','import','changePassword','reboot','report']){
+ $(id).onclick=()=>message('Administration is simulated in this preview.');
+}
+</script></body></html>

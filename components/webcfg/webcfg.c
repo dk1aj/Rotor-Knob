@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #include "esp_app_desc.h"
 #include "esp_attr.h"
@@ -89,16 +90,12 @@ static httpd_handle_t s_srv;
 
 /* ------------------------------------------------------------------ auth */
 
-/* HTTP Basic, default admin/admin.
- *
- * Basic sends the password in the clear, which is honest about what this is:
- * a guard against a curious housemate on the same LAN, not against an attacker
- * on the path. TLS on the device would need a certificate the owner cannot
- * meaningfully verify, so it would buy warm feelings rather than security.
- * What matters more is that the page refuses to stop nagging while the
- * credentials are still the shipped ones. */
+/* Explicit Basic credentials for administration on a trusted LAN. */
 static bool authorized(httpd_req_t *r)
 {
+#if VFO_RADIO_ROTORKNOB
+    if (net_prov_ap_active()) return false;
+#endif
     char hdr[128];
     if (httpd_req_get_hdr_value_str(r, "Authorization", hdr, sizeof hdr) != ESP_OK)
         return false;
@@ -116,14 +113,20 @@ static bool authorized(httpd_req_t *r)
     int w = snprintf(want, sizeof want, "%s:%s",
                      net_prov_web_user(), net_prov_web_pass());
     if (w <= 0 || w >= (int)sizeof want) return false;
-    return strcmp((char *)dec, want) == 0;
+    return n == (size_t)w && memcmp(dec, want, n) == 0;
 }
 
 static esp_err_t deny(httpd_req_t *r)
 {
+#if VFO_RADIO_ROTORKNOB
+    httpd_resp_set_status(r, "403 Forbidden");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    return httpd_resp_sendstr(r, "Valid administrator credentials required. Open Administration in Rotor-Knob Configuration.");
+#else
     httpd_resp_set_status(r, "401 Unauthorized");
-    httpd_resp_set_hdr(r, "WWW-Authenticate", "Basic realm=\"VFO-Knob\"");
+    httpd_resp_set_hdr(r, "WWW-Authenticate", "Basic realm=\"Rotor-Knob\"");
     return httpd_resp_sendstr(r, "authentication required");
+#endif
 }
 
 static bool pw_forced(httpd_req_t *r);
@@ -146,8 +149,7 @@ static bool rotor_csrf_ok(httpd_req_t *r)
     return true;
 }
 
-/* The login, and then -- with the shipped password, over the network -- only
- * what choosing one of their own takes (pw_forced). */
+/* Protect administrative routes, with a limited setup path for the shipped login. */
 #define REQUIRE_AUTH(r) do { if (!authorized(r)) return deny(r);                     \
                              if (pw_forced(r) && !pw_route_ok(r)) return deny_pw(r); \
                              if (!rotor_csrf_ok(r)) { httpd_resp_set_status(r, "403 Forbidden"); \
@@ -227,24 +229,30 @@ static bool pw_route_ok(httpd_req_t *r)
 {
     const size_t n = strcspn(r->uri, "?");
 #define IS(p) (n == sizeof(p) - 1 && strncmp(r->uri, p, n) == 0)
+#if VFO_RADIO_ROTORKNOB
+    return IS("/api/config") && (r->method == HTTP_GET || r->method == HTTP_POST);
+#else
     if (r->method == HTTP_GET)
         return IS("/") || IS("/config") || IS("/api/config") || IS("/api/status");
     return r->method == HTTP_POST && IS("/api/config");
+#endif
 #undef IS
 }
 
 static esp_err_t deny_pw(httpd_req_t *r)
 {
+#if !VFO_RADIO_ROTORKNOB
     /* A page (the radio's controls) goes to the one that asks. */
     if (r->method == HTTP_GET && strncmp(r->uri, "/api/", 5) != 0) {
         httpd_resp_set_status(r, "302 Found");
         httpd_resp_set_hdr(r, "Location", "/");
         return httpd_resp_send(r, NULL, 0);
     }
+#endif
     httpd_resp_set_status(r, "403 Forbidden");
     httpd_resp_set_hdr(r, "Cache-Control", "no-store");
 #if VFO_RADIO_ROTORKNOB
-    return httpd_resp_sendstr(r, "Set a web password via Configuration > Sign in for protected actions");
+    return httpd_resp_sendstr(r, "Set a custom administrator password under Configuration > Administration.");
 #else
     return httpd_resp_sendstr(r, "the knob's own password first: its page asks for one");
 #endif
@@ -273,7 +281,9 @@ static void json_esc(const char *in, char *out, size_t cap)
 
 static esp_err_t status_get(httpd_req_t *r)
 {
+#if !VFO_RADIO_ROTORKNOB
     REQUIRE_AUTH(r);
+#endif
     radio_status_t st;
     radio_get_status(&st);
 
@@ -2611,7 +2621,9 @@ static esp_err_t send_page(httpd_req_t *r, const char *start, const char *end)
  * (tools/tz_table.py), cached a day: they change with tzdata, not daily. */
 static esp_err_t tz_get(httpd_req_t *r)
 {
+#if !VFO_RADIO_ROTORKNOB
     REQUIRE_AUTH(r);
+#endif
     httpd_resp_set_type(r, "text/plain");
     httpd_resp_set_hdr(r, "Cache-Control", "max-age=86400");
     return httpd_resp_send(r, tz_txt_start, tz_txt_end - tz_txt_start - 1);
@@ -2620,10 +2632,6 @@ static esp_err_t tz_get(httpd_req_t *r)
 static esp_err_t config_page(httpd_req_t *r)
 {
 #if VFO_RADIO_ROTORKNOB
-    /* Explicit navigation lets the browser establish Basic credentials for
-     * protected operations. Ordinary page loads never challenge for them. */
-    const char *query = strchr(r->uri, '?');
-    if (query && !strcmp(query, "?login=1")) REQUIRE_AUTH(r);
     return send_page(r, rotor_html_start, rotor_html_end);
 #else
     REQUIRE_AUTH(r);
@@ -2740,11 +2748,47 @@ static bool rotor_uint(const cJSON *json, const char *key, uint32_t maximum, uin
     return true;
 }
 
+/* Only accept browser POSTs addressed to the device itself. A cross-origin
+ * form lacks X-Rotor-Request, and an unrelated DNS name fails this check. */
+static bool rotor_host_ok(httpd_req_t *r)
+{
+    char host[64], address[INET6_ADDRSTRLEN];
+    struct sockaddr_storage local;
+    socklen_t len = sizeof local;
+    if (httpd_req_get_hdr_value_str(r, "Host", host, sizeof host) != ESP_OK) return false;
+    char *port = strrchr(host, ':');
+    if (port && !strcmp(port, ":80")) *port = 0;
+    if (!strcasecmp(host, "rotor-knob.local")) return true;
+    if (getsockname(httpd_req_to_sockfd(r), (struct sockaddr *)&local, &len) != 0) return false;
+
+    if (local.ss_family == AF_INET) {
+        const struct sockaddr_in *v4 = (const struct sockaddr_in *)&local;
+        return inet_ntop(AF_INET, &v4->sin_addr, address, sizeof address) &&
+               !strcmp(host, address);
+    }
+    if (local.ss_family != AF_INET6) return false;
+    const struct sockaddr_in6 *v6 = (const struct sockaddr_in6 *)&local;
+    if (IN6_IS_ADDR_V4MAPPED(&v6->sin6_addr))
+        return inet_ntop(AF_INET, &v6->sin6_addr.s6_addr[12], address, sizeof address) &&
+               !strcmp(host, address);
+
+    const size_t size = strlen(host);
+    struct in6_addr expected;
+    if (size < 3 || host[0] != '[' || host[size - 1] != ']') return false;
+    host[size - 1] = 0;
+    return inet_pton(AF_INET6, host + 1, &expected) == 1 &&
+           !memcmp(&expected, &v6->sin6_addr, sizeof expected);
+}
+
 static esp_err_t rotor_post(httpd_req_t *r)
 {
     if (!rotor_csrf_ok(r)) {
         httpd_resp_set_status(r, "403 Forbidden");
         return httpd_resp_sendstr(r, "Missing request header");
+    }
+    if (net_prov_ap_active() || !rotor_host_ok(r)) {
+        httpd_resp_set_status(r, "403 Forbidden");
+        return httpd_resp_sendstr(r, "Use the device IP address or rotor-knob.local on the trusted local network.");
     }
     if (!r->content_len || r->content_len > 4096) return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Invalid body size");
     char *body = malloc(r->content_len + 1);
@@ -2785,7 +2829,9 @@ static esp_err_t rotor_post(httpd_req_t *r)
     const char *name = cJSON_IsString(action) ? action->valuestring : "";
     const cJSON *fields = cJSON_GetObjectItemCaseSensitive(json, "fields");
     bool public_save = !strcmp(name, "save") && rotor_public_save(fields);
-    if (!public_save && strcmp(name, "test") && strcmp(name, "export")) {
+    bool admin = (!public_save && !strcmp(name, "save")) ||
+                 !strcmp(name, "backup") || !strcmp(name, "restore");
+    if (admin) {
         if (!authorized(r)) { cJSON_Delete(json); return deny(r); }
         if (pw_forced(r)) { cJSON_Delete(json); return deny_pw(r); }
     }

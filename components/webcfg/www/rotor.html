@@ -1,11 +1,202 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html class="config-page" lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rotor-Knob configuration</title>
 <style>
 :root{color-scheme:dark;font:15px system-ui,sans-serif;background:#0b1424;color:#e5edf8}*{box-sizing:border-box}body{max-width:880px;margin:auto;padding:20px}h1{font-size:27px;margin:0 0 6px}h2{font-size:19px;color:#ffd18c;margin:0 0 15px}p{line-height:1.45}header{border-bottom:1px solid #3a4b64;padding:10px 0 16px;margin-bottom:18px}fieldset{border:1px solid #3a4b64;border-radius:10px;padding:18px;margin:12px 0;background:#142236}legend{padding:0 6px;color:#ffd18c;font-weight:650}label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 0}input,select,button{font:inherit;border:1px solid #526985;border-radius:6px;padding:9px;background:#0e1b2b;color:#f4f7fc;min-width:0}input,select{width:min(55%,310px)}input[type=checkbox]{width:auto}button{background:#263c52;cursor:pointer;margin:4px 4px 4px 0}button.primary{background:#1d6b69;border-color:#339a92;font-weight:700}button:disabled{opacity:.55;cursor:default}#status,#message{color:#c5d5e7;white-space:pre-wrap}#message{position:sticky;bottom:0;background:#142236;padding:12px;border-radius:6px;min-height:44px}small{color:#b4c3d6}a{color:#9bcaff} [hidden]{display:none!important}@media(max-width:500px){body{padding:12px}label{align-items:flex-start;flex-direction:column;gap:4px}input,select{width:100%}}
+
+/* ORDER #027 Liquid Glass. Inline to keep the page self-contained. */
+/* SPDX-License-Identifier: Apache-2.0 */
+:root {
+  color-scheme: dark;
+  --body: #0c202a;
+  --header: #122e39;
+  --panel: #183541;
+  --inner: #234653;
+  --text: #f0f9fc;
+  --muted: #bdd3dc;
+  --dim: #9dc1ce;
+  --ring: #e3f4f9;
+  --actual: #f7fbff;
+  --target: #ffdb67;
+  --yellow: #ffdb67;
+  --button-text: #332508;
+  --ok: #48df99;
+  --alert: #ff9a9f;
+  --line: #2b4c58;
+  --cross: #30515e;
+  --dial: #0e2732;
+  --link: #b6e4f2;
+  --focus: #ffe085;
+  --canvas: radial-gradient(ellipse at 11% 1%, #245668 0%, transparent 62%),
+            radial-gradient(ellipse at 98% 73%, #143946 0%, transparent 54%),
+            linear-gradient(142deg, #102b37, #07151e);
+  --glass: linear-gradient(144deg, #72afc32b, transparent 53%),
+           linear-gradient(165deg, #193c49d9, #102731f0);
+  --glass-edge: #8bc8dc54;
+  --reflection: #dcf7ff29;
+  --shadow: #020b146b;
+  --nav-glass: linear-gradient(#78bfd225, transparent 87%), #0b2430e8;
+  --control-glass: linear-gradient(165deg, #3f667383, #1d394aba);
+  --control-edge: #87bcc44d;
+  --field: linear-gradient(#132e3b, #1e3c4a);
+  --select-fill: linear-gradient(145deg, #eac45a29, #eac45a0a);
+  --select-edge: #eac45a97;
+  --nav-highlight: #91dbec;
+  --theme-icon: #ffda72;
+  --warm-glass: linear-gradient(169deg, #fff4bb 0%, #fff4bb00 49%),
+                linear-gradient(#f8d76c 38%, #eeb344 100%);
+  --warm-edge: #ffdf7b;
+  --warm-shadow: #130f0a78;
+  --red-edge: #b43835;
+  --red-shadow: #bd4d4865;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --header: #e5f3f5;
+  --body: #d3e7ed;
+  --panel: #e8f4f7;
+  --inner: #d6e9ef;
+  --text: #142f3a;
+  --muted: #365764;
+  --dim: #40616e;
+  --ring: #214653;
+  --actual: #153c50;
+  --target: #795103;
+  --button-text: #332508;
+  --ok: #097b4e;
+  --alert: #98273b;
+  --line: #bad4dc;
+  --cross: #a4c4d0;
+  --dial: #e4f2f5;
+  --link: #1b5367;
+  --focus: #075d80;
+  --canvas: radial-gradient(ellipse at 3% 2%, #faffff 0%, transparent 57%),
+            radial-gradient(ellipse at 92% 70%, #b1d1dc 0%, transparent 65%),
+            linear-gradient(143deg, #dceef2, #c0d8e1);
+  --glass: linear-gradient(145deg, #ffffffc7, transparent 57%),
+           linear-gradient(163deg, #f3fbfec9, #cfe3e9ee);
+  --glass-edge: #527b8b68;
+  --reflection: #ffffffd9;
+  --shadow: #264b6826;
+  --nav-glass: linear-gradient(#ffffffca, #d7ecf2e6);
+  --control-glass: linear-gradient(164deg, #fbfeffee, #c5dfe6c4);
+  --control-edge: #507b8c65;
+  --field: linear-gradient(#f7fdff, #e6f3f8);
+  --select-fill: linear-gradient(145deg, #fff1bd, #f0dda0);
+  --select-edge: #ac802b;
+  --nav-highlight: #286178;
+  --theme-icon: #214d61;
+  --warm-edge: #9a6e26;
+  --warm-shadow: #6248263a;
+  --red-edge: #a62e2d;
+  --red-shadow: #a33a3a48;
+}
+
+body { background: var(--canvas); color: var(--text); }
+:is(button, input, select, svg, a):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.header, .config-page header {
+  background: var(--nav-glass);
+  color: var(--text);
+  box-shadow: inset 0 1px var(--reflection), inset 0 -1px var(--glass-edge),
+              0 4px 12px var(--shadow);
+}
+.header nav {
+  border-radius: 9px;
+  background: var(--control-glass);
+  box-shadow: inset 0 0 0 1px var(--control-edge), inset 0 1px var(--reflection);
+}
+.header nav a, .header .connection, #lang { color: var(--text); }
+.header nav a[aria-current="page"]::after {
+  background: var(--nav-highlight);
+  box-shadow: 0 0 6px var(--nav-highlight);
+}
+.header .version { color: var(--muted); }
+.header #lang { background: transparent; }
+.header #theme { color: var(--theme-icon); }
+.simulation {
+  color: var(--target);
+  background: var(--select-fill);
+  border-color: var(--select-edge);
+}
+.panel, .config-page fieldset, .config-page #administration {
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px var(--reflection),
+              0 5px 15px var(--shadow);
+}
+.compass-background { fill: var(--dial); stroke: var(--dial); }
+.hub { stroke: var(--dial); }
+.readouts, .instrument-state, .telemetry-state, .favorite-edit, .favorite-select {
+  background: var(--control-glass);
+  box-shadow: inset 0 0 0 1px var(--control-edge), inset 0 1px var(--reflection);
+}
+.instrument-state {
+  border-color: transparent;
+  color: var(--text);
+}
+.telemetry-state { border-color: transparent; color: var(--muted); }
+.instrument-state[data-kind="reached"] { color: var(--ok); border-color: var(--ok); }
+.instrument-state[data-kind="moving"] { color: var(--target); border-color: var(--select-edge); }
+.telemetry-state[data-kind="bad"] { color: var(--alert); border-color: var(--alert); }
+.readouts .reading + .reading { box-shadow: -1px 0 var(--control-edge); }
+.favorite { border-bottom-color: transparent; }
+.favorite-select { color: var(--text); }
+.favorite-edit { color: var(--dim); }
+.favorite-select:not(:disabled):hover,
+.favorite-edit:not(:disabled):hover,
+.header nav a:hover { background: var(--field); }
+.favorite-select.selected,
+.favorite-select.selected:not(:disabled):hover {
+  background: var(--select-fill);
+  color: var(--target);
+  box-shadow: inset 0 0 0 1px var(--select-edge), inset 0 1px var(--reflection);
+}
+.favorite-dot circle { fill: var(--yellow); }
+.manual input, .favorite-editor input, .config-page input, .config-page select {
+  color: var(--text);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--control-edge), inset 0 2px 3px var(--shadow);
+}
+.favorite-editor label, .manual label { color: var(--text); }
+.command-row button, .manual button, .editor-actions button, .config-page button.primary {
+  color: var(--button-text);
+  background: var(--warm-glass);
+  box-shadow: inset 0 0 0 1px var(--warm-edge), inset 0 1px #fff8d2,
+              inset 0 -2px #6b430940, 0 2px 5px var(--warm-shadow);
+}
+.command-row #stop {
+  box-shadow: inset 0 0 0 1px var(--red-edge), inset 0 1px #fff8d2,
+              inset 0 -4px var(--red-edge), 0 2px 5px var(--red-shadow);
+}
+.diagnostics, .config-page a { color: var(--link); }
+
+.config-page { background: var(--body); }
+.config-page header {
+  border-color: var(--glass-edge);
+  border-radius: 12px;
+  padding-inline: 16px;
+}
+.config-page header a { text-underline-offset: 3px; }
+.config-page fieldset {
+  border-color: var(--glass-edge);
+  box-shadow: inset 0 1px var(--reflection), 0 5px 15px var(--shadow);
+}
+.config-page #administration { border-radius: 10px; padding: 18px; }
+.config-page legend, .config-page h2 { color: var(--target); }
+.config-page input, .config-page select, .config-page button { border-color: transparent; }
+.config-page input::placeholder { color: var(--muted); opacity: 1; }
+.config-page input[type="checkbox"] { accent-color: var(--yellow); }
+.config-page button { background: var(--control-glass); color: var(--text); }
+.config-page button.primary { background: var(--warm-glass); color: var(--button-text); }
+.config-page #status, .config-page small { color: var(--muted); }
+.config-page #message { color: var(--text); background: var(--panel); }
+.config-page #message:empty { display: none; }
 </style></head><body>
-<header><h1>Rotor-Knob</h1><p><a href="/">Rotor dashboard</a> · <a href="/config?login=1">Sign in for protected actions</a></p><div id="status">Connecting…</div><p><small>Encoder, display, station and haptic settings can be saved without signing in. Controller address and ports, network settings, Live/Demo, rotor commands and administrative actions require the web login.</small></p></header>
-<section id="passwordPanel" hidden><h2>Web login</h2><p>Choose a password for protected actions.</p><form id="passwordForm"><label>Username<input id="webuser" maxlength="23" value="admin"></label><label>New password<input id="webpass" type="password" minlength="8" maxlength="32" required></label><button class="primary">Save password</button><button type="button" id="cancelPassword">Cancel</button></form></section>
+<header><h1>Rotor-Knob</h1><p><a href="/">Rotor dashboard</a> · <a href="#administration" id="openAdmin">Administration</a></p><div id="status">Connecting…</div><p><small>Use Rotor-Knob on a trusted local network. Controller, network and Live/Demo settings require administrator credentials.</small></p></header>
+<section id="administration" hidden><h2>Administration</h2>
+<form id="adminForm"><label>Administrator username<input id="adminUser" maxlength="23" autocomplete="username" required></label><label>Current password<input id="adminPass" type="password" maxlength="32" autocomplete="current-password" required></label><button class="primary">Sign in</button></form>
+<form id="passwordForm" hidden><label>New username<input id="webuser" maxlength="23" autocomplete="username" required></label><label>New password<input id="webpass" type="password" minlength="8" maxlength="32" autocomplete="new-password" required></label><button class="primary">Save password</button></form>
+<button type="button" id="closeAdmin">Close administration</button></section>
 <form id="config" hidden>
 <fieldset><legend>Rotor</legend><div id="rotor"></div><p><small id="tolerance"></small></p><button type="button" id="test">Connection test (AZ?)</button><div id="position"></div></fieldset>
 <fieldset><legend>Display</legend><div id="display"></div></fieldset>
@@ -13,10 +204,13 @@
 <fieldset><legend>Network</legend><div id="network"></div><label>Clear Wi-Fi password (open network)<input type="checkbox" id="clearPass"></label><p><small>Wi-Fi and static IP changes take effect after reboot. Current IP: <span id="currentIP">—</span></small></p></fieldset>
 <fieldset><legend>System</legend><div id="system"></div><p id="hapticStatus"></p><p><small>Demo simulates the rotor locally. Settings backup on the device includes saved Wi-Fi profiles. Downloaded configuration excludes passwords.</small></p>
 <button type="button" id="backup">Backup configuration</button><button type="button" id="restore">Restore device backup</button><button type="button" id="export">Download configuration</button><button type="button" id="import">Import configuration</button><input id="file" type="file" accept="application/json,.json" hidden>
-<button type="button" id="changePassword">Change web login</button><button type="button" id="reboot">Reboot</button><a href="/api/report">Diagnostics report</a></fieldset>
+<button type="button" id="changePassword">Change administrator login</button><button type="button" id="reboot">Reboot</button><button type="button" id="report">Download diagnostic logs</button></fieldset>
 <button class="primary" id="save">Save settings</button><button type="button" id="reload">Reload settings</button>
 </form><div id="message" role="status" aria-live="polite"></div>
 <script>
+try {
+ if(localStorage.getItem('rotor-theme')==='light')document.documentElement.dataset.theme='light';
+} catch {}
 const $=id=>document.getElementById(id);
 const specs={
  rotor:[['host','Controller IPv4','text',15],['command_port','UDP command port','number',1,65535],['local_port','UDP local port','number',1,65535],['encoder_step','Encoder step',[['1','1°'],['5','5°']]]],
@@ -35,10 +229,32 @@ for(const [group,fields] of Object.entries(specs))for(const [key,title,kind,a,b]
  if(key==='locator'){control.pattern='[A-Ra-r]{2}[0-9]{2}([A-Xa-x]{2}([0-9]{2})?)?';control.title='4, 6 or 8-character Maidenhead locator';control.style.textTransform='uppercase';control.autocapitalize='characters';}
  label.append(control);$(group).append(label);controls[key]=control;
 }
-let generation=0,dirty=false,busy=false,loadedFields={};
+let generation=0,dirty=false,busy=false,loading=false,mutation=0,loadedFields={},adminAuth=null,adminUser='',adminBusy=false;
 const message=text=>$('message').textContent=text;
-async function get(path){const r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error(await r.text());return r.json()}
-async function post(data){const r=await fetch('/api/rotor',{method:'POST',headers:{'Content-Type':'application/json','X-Rotor-Request':'1'},body:JSON.stringify(data)});if(!r.ok)throw Error(await r.text());return r.json()}
+const adminRequired='Sign in under Administration for this action.';
+const publicFields=new Set(['encoder_step','brightness','rotation','saver','idle_minutes','ring','opacity','callsign','locator','long_path','haptic']);
+async function request(path,{body,contentType,auth,method}={}){
+ const headers={};
+ if(auth)headers.Authorization=auth;
+ if(contentType)headers['Content-Type']=contentType;
+ if(method==='POST')headers['X-Rotor-Request']='1';
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),auth?6000:3000);
+ try{
+  const response=await fetch(path,{cache:'no-store',credentials:'omit',redirect:'error',headers,method,body,signal:controller.signal});
+  if(!response.ok)throw Error(await response.text()||`HTTP ${response.status}`);
+  return contentType==='application/json'||path==='/api/rotor'||(path==='/api/config'&&!method)
+   ? await response.json() : await response.text();
+ }finally{clearTimeout(timeout)}
+}
+function post(data,auth){return request('/api/rotor',{method:'POST',body:JSON.stringify(data),contentType:'application/json',auth})}
+function authorization(user,password){
+ const bytes=new TextEncoder().encode(user+':'+password);
+ return 'Basic '+btoa(String.fromCharCode(...bytes));
+}
+function download(blob,name){
+ const url=URL.createObjectURL(blob),link=document.createElement('a');
+ link.href=url;link.download=name;link.click();URL.revokeObjectURL(url);
+}
 function display(data,load){
  $('status').textContent=`Firmware ${data.version}  •  ${data.wifi_connected?'Wi-Fi connected':'Offline'}  •  ${data.fields.demo==='1'?'DEMO':'LIVE'}`;
  $('currentIP').textContent=data.ip||'Offline';
@@ -48,20 +264,60 @@ function display(data,load){
  if(load){loadedFields={...data.fields};for(const [key,value] of Object.entries(data.fields))if(controls[key])controls[key].value=value;controls.password.value='';controls.password.placeholder=data.wifi_password_set?'Stored (leave blank to keep)':'Open network';$('clearPass').checked=false;generation=data.generation;dirty=false}
  else if(data.generation!==generation)message('Settings changed on the device. Reload before saving.');
 }
-async function load(force=false){try{const data=await get('/api/rotor');display(data,force||!dirty)}catch(e){message(e.message)}}
-async function operation(data,success){if(busy)return;busy=true;try{const result=await post({...data,generation});display(result,true);message(success)}catch(e){message(e.message)}finally{busy=false}}
+async function load(force=false){
+ if(loading||busy)return;loading=true;
+ const started=mutation;
+ try{const data=await request('/api/rotor');if(started===mutation)display(data,force||!dirty)}
+ catch(e){if(started===mutation)message(e.message)}finally{loading=false}
+}
+async function operation(data,success){
+ if(busy)return;
+ const protectedAction=data.action==='backup'||data.action==='restore'||Object.keys(data.fields||{}).some(key=>!publicFields.has(key));
+ if(protectedAction&&!adminAuth){message(adminRequired);return;}
+ busy=true;mutation++;try{const result=await post({...data,generation},protectedAction?adminAuth:null);display(result,data.action!=='test');message(success)}catch(e){message(e.message)}finally{busy=false}
+}
 $('config').oninput=()=>dirty=true;
 $('config').onsubmit=e=>{e.preventDefault();const fields={};for(const [key,input] of Object.entries(controls)){if(key==='password'){if(input.value||$('clearPass').checked)fields[key]=$('clearPass').checked?'':input.value}else if(input.value!==loadedFields[key])fields[key]=input.value;}if(!Object.keys(fields).length){message('No changes.');return;}operation({action:'save',fields},'Saved. Wi-Fi/IP changes apply after reboot.');};
 $('reload').onclick=()=>load(true);
-$('test').onclick=async()=>{try{await post({action:'test'});message('Read-only position query requested.');setTimeout(()=>load(false),1100)}catch(e){message(e.message)}};
+$('test').onclick=()=>operation({action:'test'},'Read-only position query requested.');
 $('backup').onclick=()=>{if(confirm('Replace the saved device configuration backup?'))operation({action:'backup',confirm:true},'Configuration backed up in NVS.');};
 $('restore').onclick=()=>{if(confirm('Restore the NVS configuration backup? Network changes require reboot.'))operation({action:'restore',confirm:true},'Configuration restored.');};
-$('export').onclick=async()=>{if(!confirm('Download configuration without passwords?'))return;try{const data=await post({action:'export',confirm:true});const url=URL.createObjectURL(new Blob([JSON.stringify({schema:data.schema,fields:data.fields},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='Rotor-Knob-config.json';a.click();URL.revokeObjectURL(url);message('Configuration downloaded.')}catch(e){message(e.message)}};
+$('export').onclick=async()=>{if(!confirm('Download configuration without passwords?'))return;try{const data=await post({action:'export',confirm:true});download(new Blob([JSON.stringify({schema:data.schema,fields:data.fields},null,2)],{type:'application/json'}),'Rotor-Knob-config.json');message('Configuration downloaded.')}catch(e){message(e.message)}};
 $('import').onclick=()=>$('file').click();
 $('file').onchange=async()=>{try{const file=$('file').files[0];if(!file)return;if(file.size>4096)throw Error('Configuration file too large');const data=JSON.parse(await file.text());if(data.schema!==1||!data.fields||typeof data.fields!=='object')throw Error('Invalid configuration file');if(confirm('Import configuration and replace settings?'))await operation({action:'save',fields:data.fields},'Imported. Wi-Fi/IP changes apply after reboot.')}catch(e){message(e.message)}finally{$('file').value=''}};
-$('reboot').onclick=async()=>{if(confirm('Reboot Rotor-Knob?')){try{const r=await fetch('/api/reboot',{method:'POST',headers:{'X-Rotor-Request':'1'}});if(!r.ok)throw Error(await r.text());message('Reboot requested.')}catch(e){message(e.message)}}};
-$('changePassword').onclick=async()=>{try{const auth=await get('/api/config');$('webuser').value=auth.user;$('webpass').value='';$('passwordPanel').hidden=false;$('cancelPassword').hidden=false;$('passwordPanel').scrollIntoView();}catch(e){message(e.message)}};
-$('cancelPassword').onclick=()=>{$('passwordPanel').hidden=true;$('webpass').value=''};
-$('passwordForm').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('/api/config',{method:'POST',headers:{'X-Rotor-Request':'1'},body:new URLSearchParams({user:$('webuser').value,webpass:$('webpass').value})});if(!r.ok)throw Error(await r.text());$('webpass').value='';location.reload();}catch(e){message(e.message)}};
-(async()=>{$('config').hidden=false;await load(true);setInterval(()=>{if(!busy)load(false)},2500);if(location.search==='?login=1'){try{const auth=await get('/api/config');if(auth.pwforce){$('webuser').value=auth.user;$('passwordPanel').hidden=false;}else message('Signed in for protected actions.')}catch(e){message(e.message)}}})();
+$('reboot').onclick=async()=>{if(!adminAuth){message(adminRequired);return}if(confirm('Reboot Rotor-Knob?')){try{await request('/api/reboot',{method:'POST',auth:adminAuth});message('Reboot requested.')}catch(e){message(e.message)}}};
+$('report').onclick=async()=>{if(!adminAuth){message(adminRequired);return}try{const report=await request('/api/report',{auth:adminAuth});download(new Blob([report],{type:'text/plain'}),'Rotor-Knob-diagnostic.txt');message('Diagnostic logs downloaded.')}catch(e){message(e.message)}};
+$('openAdmin').onclick=e=>{e.preventDefault();$('administration').hidden=false;$('administration').scrollIntoView();};
+function closeAdmin(){
+ adminAuth=null;adminUser='';$('adminPass').value='';$('webpass').value='';
+ $('administration').hidden=true;$('adminForm').hidden=false;$('passwordForm').hidden=true;
+}
+$('closeAdmin').onclick=()=>{if(!adminBusy)closeAdmin()};
+$('changePassword').onclick=()=>{
+ $('administration').hidden=false;$('administration').scrollIntoView();
+ if(!adminAuth){message(adminRequired);return}
+ $('webuser').value=adminUser;$('passwordForm').hidden=false;
+};
+$('adminForm').onsubmit=async e=>{
+ e.preventDefault();if(adminBusy)return;adminBusy=true;
+ const auth=authorization($('adminUser').value,$('adminPass').value);$('adminPass').value='';
+ try{
+  const status=await request('/api/config',{auth});
+  adminAuth=auth;adminUser=status.user;$('adminForm').hidden=true;
+  if(status.pwforce){$('webuser').value=adminUser;$('passwordForm').hidden=false;message('Set a custom password to enable protected actions.');}
+  else message('Administrator signed in for this tab.');
+ }catch(e){message(e.message)}finally{adminBusy=false}
+};
+$('passwordForm').onsubmit=async e=>{
+ e.preventDefault();if(!adminAuth||adminBusy)return;
+ const user=$('webuser').value,password=$('webpass').value,len=new TextEncoder().encode(password).length;
+ if(user.includes(':')||new TextEncoder().encode(user).length>23||len<8||len>32){message('Use a username of up to 23 bytes without a colon and a password of 8 to 32 bytes.');return}
+ adminBusy=true;
+ try{
+  await request('/api/config',{method:'POST',auth:adminAuth,body:new URLSearchParams({user,webpass:password})});
+  closeAdmin();message('Administrator login updated. Sign in again for protected actions.');
+ }catch(e){message(e.message)}finally{$('webpass').value='';adminBusy=false}
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(false)});
+(async()=>{$('config').hidden=false;await load(true);setInterval(()=>{if(!document.hidden)load(false)},2500)})();
 </script></body></html>

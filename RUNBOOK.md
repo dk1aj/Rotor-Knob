@@ -10,6 +10,14 @@ The operator accepted v0.1.13 in ORDER #024. Its prior signed reference in `dist
 
 The operator confirmed installation and authorized publication of v0.1.15 in ORDER #025.1. The current signed application in `dist/Rotor-Knob-v0.1.15/` has SHA-256 `1D8DC9C6278B4A0B55C399D13CA763BE7BEF942E7111DD839E8F580C0E1D3359`. Its original offline manifest and subsequent [acceptance record](docs/rotor/releases/v0.1.15/acceptance.md) are preserved separately.
 
+## Accepted v0.1.17
+
+The operator accepted v0.1.17 in ORDER #028. Select `dist/Rotor-Knob-v0.1.17/` in Rotor-Knob-Flasher. Its manifest retains the non-erase plan. CONFIG follows the dashboard theme. Keep web and TCP diagnostic access on the trusted LAN. Treat an unverified USB bridge as an unknown device. A companion backup or restore requires a separately verified device identity and recovery path. See the [acceptance record](docs/rotor/releases/v0.1.17/acceptance.md).
+
+## ORDER #026 historical build
+
+The v0.1.16 package is local in `dist/Rotor-Knob-v0.1.16/`. Use the device IP or `rotor-knob.local`. Dashboard, CONFIG, normal rotor actions and ordinary settings open without a web login. Use **Configuration → Administration** for protected settings, diagnostic logs, credentials and recovery. If the device still uses the shipped login, choose a custom administrator password there before using protected operations. Keep HTTP on the trusted LAN. Block Internet exposure, including port forwarding and public proxies. Actual WLAN recovery, device heap and resets are hardware acceptance checks.
+
 ## Local build
 
 Use the existing pinned IDF environment. The workspace settings keep `build_rotorknob`, `sdkconfig.rotorknob`, the locked managed components and the ESP32-S3 variant. The original external RSA signing key must be available at `C:\Users\dl9oc\AppData\Local\Rotor-Knob\keys\ota_signing_key.pem`. Keep that key private and independently backed up.
@@ -17,10 +25,10 @@ Use the existing pinned IDF environment. The workspace settings keep `build_roto
 From the project directory:
 
 ```powershell
-.\tools\build-rotorknob.ps1 -ReferenceImage 'dist/Rotor-Knob-v0.1.15/rotorknob.bin'
+.\tools\build-rotorknob.ps1 -ReferenceImage 'dist/Rotor-Knob-v0.1.16/rotorknob.bin'
 ```
 
-The script activates ESP-IDF 5.5.5, verifies the reference signature, regenerates the SDK configuration, builds the signed image, inspects it with esptool and verifies the RSA signature. Expected outputs are `build_rotorknob/vfo-knob-rotorknob.bin`, its ELF/map, bootloader, partition table, initial OTA data and `flasher_args.json`. The package in `dist` is read-only reference data during compilation. A new build requires a new release package only with separate publication approval.
+The script activates ESP-IDF 5.5.5, verifies the reference signature, regenerates the SDK configuration, builds the signed image, inspects it with esptool and verifies the RSA signature. Expected outputs are `build_rotorknob/vfo-knob-rotorknob.bin`, its ELF/map, bootloader, partition table, initial OTA data and `flasher_args.json`. Previous packages in `dist` serve as read-only references. ORDER #027 authorizes a local v0.1.17 package. Publication requires separate approval.
 
 For a clean build preserve the prior build outputs in a verified backup, then start with an empty build directory. Never erase device flash as a build-cleaning step. The root CMake configuration rejects other firmware variants.
 

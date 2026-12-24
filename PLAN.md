@@ -1,5 +1,11 @@
 # Rotor-Knob Development Plan
 
+## ORDER #028 — Accepted release and dual-processor investigation
+
+- Verify the installed and signed v0.1.17 release, its non-erase plan, credits and current production previews. Record operator acceptance and close ORDERS #026 and #027.
+- Publish the reviewed release commit and annotated tag on `rotorknob`. Verify the default branch, preserved refs, commit, tag and rendered README.
+- Examine the companion from passive discovery and the verified archive. Use existing read-only diagnostics for available resource measurements. Evaluate offload candidates and preserve option 1 unless a measurable benefit justifies a separate order.
+
 ## Goal
 
 Maintain the independent, operator-accepted Rotor-Knob v0.1.12 firmware for the existing ESP32-S3 round-display hardware and preserve the operator-accepted Yaesu-G1000DXC-Remote production controller. All six original development phases are DONE as of ORDER #014. Antenna Bearing, including the proposed DX locator, Short Path, Long Path and Distance functions, is CANCELLED / NOT PLANNED. Existing station metadata remains supported.
@@ -279,6 +285,13 @@ Status: DONE. Operator acceptance of the corrected CONFIG baseline was recorded 
 - DONE: Fit the complete visible circular artwork using its alpha extent, center it on the sweep, trim only visually transparent padding from the generated RGB565A8 image, and keep the original animation and transition. Capture both native orientations and verify ring pixels at rest and maximum zoom. Verify allocator cleanup.
 - DONE: Signed v0.1.15, ran affected regressions, verified unchanged firmware objects and previous packages, finalized installation package and documentation.
 - DONE: The operator confirmed installation of v0.1.15 and authorized release publication in ORDER #025.1.
+
+## ORDER #026 — Passwordless local rotor operation (v0.1.16)
+
+- Review the v0.1.15 routes with CodeGraph. Update the rotor action permissions, administrative entry guard, CONFIG form, dashboard requests and legacy discovery labels. Keep the existing NVS and controller interfaces.
+- Verify the actual HTTP handlers, a fresh Edge profile, multiple browser sessions, invalid requests and replay. Exercise native LVGL, production UDP/NVS, and host memory ownership.
+- Build ESP-IDF 5.5.5 for ESP32-S3 with `VFO_RADIO=rotorknob`, `sdkconfig.rotorknob` and the existing RSA-3072 key in `build_rotorknob`. Verify the app, ELF, linked HTML, non-erase layout and local package in `dist/Rotor-Knob-v0.1.16/` with the Flasher simulator.
+- Stop at operator installation and hardware acceptance.
 
 ## ORDER #025.1 — v0.1.15 GitHub release and README
 

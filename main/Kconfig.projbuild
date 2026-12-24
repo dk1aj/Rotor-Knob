@@ -1,4 +1,4 @@
-menu "VFO-Knob"
+menu "Rotor-Knob"
 
 config VFO_GPIO_SCAN
     bool "Diagnostic: scan GPIOs for knob activity instead of running the knob"

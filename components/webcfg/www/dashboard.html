@@ -140,6 +140,194 @@ nav a[aria-current="page"]::after { content:""; position:absolute; height:1px; b
   .control-panel { order:-1; position:sticky; top:0; z-index:3; }
 }
 @media (prefers-reduced-motion:reduce) { * { scroll-behavior:auto !important; } }
+
+/* ORDER #027 Liquid Glass. Inline to keep the page self-contained. */
+/* SPDX-License-Identifier: Apache-2.0 */
+:root {
+  color-scheme: dark;
+  --body: #0c202a;
+  --header: #122e39;
+  --panel: #183541;
+  --inner: #234653;
+  --text: #f0f9fc;
+  --muted: #bdd3dc;
+  --dim: #9dc1ce;
+  --ring: #e3f4f9;
+  --actual: #f7fbff;
+  --target: #ffdb67;
+  --yellow: #ffdb67;
+  --button-text: #332508;
+  --ok: #48df99;
+  --alert: #ff9a9f;
+  --line: #2b4c58;
+  --cross: #30515e;
+  --dial: #0e2732;
+  --link: #b6e4f2;
+  --focus: #ffe085;
+  --canvas: radial-gradient(ellipse at 11% 1%, #245668 0%, transparent 62%),
+            radial-gradient(ellipse at 98% 73%, #143946 0%, transparent 54%),
+            linear-gradient(142deg, #102b37, #07151e);
+  --glass: linear-gradient(144deg, #72afc32b, transparent 53%),
+           linear-gradient(165deg, #193c49d9, #102731f0);
+  --glass-edge: #8bc8dc54;
+  --reflection: #dcf7ff29;
+  --shadow: #020b146b;
+  --nav-glass: linear-gradient(#78bfd225, transparent 87%), #0b2430e8;
+  --control-glass: linear-gradient(165deg, #3f667383, #1d394aba);
+  --control-edge: #87bcc44d;
+  --field: linear-gradient(#132e3b, #1e3c4a);
+  --select-fill: linear-gradient(145deg, #eac45a29, #eac45a0a);
+  --select-edge: #eac45a97;
+  --nav-highlight: #91dbec;
+  --theme-icon: #ffda72;
+  --warm-glass: linear-gradient(169deg, #fff4bb 0%, #fff4bb00 49%),
+                linear-gradient(#f8d76c 38%, #eeb344 100%);
+  --warm-edge: #ffdf7b;
+  --warm-shadow: #130f0a78;
+  --red-edge: #b43835;
+  --red-shadow: #bd4d4865;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --header: #e5f3f5;
+  --body: #d3e7ed;
+  --panel: #e8f4f7;
+  --inner: #d6e9ef;
+  --text: #142f3a;
+  --muted: #365764;
+  --dim: #40616e;
+  --ring: #214653;
+  --actual: #153c50;
+  --target: #795103;
+  --button-text: #332508;
+  --ok: #097b4e;
+  --alert: #98273b;
+  --line: #bad4dc;
+  --cross: #a4c4d0;
+  --dial: #e4f2f5;
+  --link: #1b5367;
+  --focus: #075d80;
+  --canvas: radial-gradient(ellipse at 3% 2%, #faffff 0%, transparent 57%),
+            radial-gradient(ellipse at 92% 70%, #b1d1dc 0%, transparent 65%),
+            linear-gradient(143deg, #dceef2, #c0d8e1);
+  --glass: linear-gradient(145deg, #ffffffc7, transparent 57%),
+           linear-gradient(163deg, #f3fbfec9, #cfe3e9ee);
+  --glass-edge: #527b8b68;
+  --reflection: #ffffffd9;
+  --shadow: #264b6826;
+  --nav-glass: linear-gradient(#ffffffca, #d7ecf2e6);
+  --control-glass: linear-gradient(164deg, #fbfeffee, #c5dfe6c4);
+  --control-edge: #507b8c65;
+  --field: linear-gradient(#f7fdff, #e6f3f8);
+  --select-fill: linear-gradient(145deg, #fff1bd, #f0dda0);
+  --select-edge: #ac802b;
+  --nav-highlight: #286178;
+  --theme-icon: #214d61;
+  --warm-edge: #9a6e26;
+  --warm-shadow: #6248263a;
+  --red-edge: #a62e2d;
+  --red-shadow: #a33a3a48;
+}
+
+body { background: var(--canvas); color: var(--text); }
+:is(button, input, select, svg, a):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.header, .config-page header {
+  background: var(--nav-glass);
+  color: var(--text);
+  box-shadow: inset 0 1px var(--reflection), inset 0 -1px var(--glass-edge),
+              0 4px 12px var(--shadow);
+}
+.header nav {
+  border-radius: 9px;
+  background: var(--control-glass);
+  box-shadow: inset 0 0 0 1px var(--control-edge), inset 0 1px var(--reflection);
+}
+.header nav a, .header .connection, #lang { color: var(--text); }
+.header nav a[aria-current="page"]::after {
+  background: var(--nav-highlight);
+  box-shadow: 0 0 6px var(--nav-highlight);
+}
+.header .version { color: var(--muted); }
+.header #lang { background: transparent; }
+.header #theme { color: var(--theme-icon); }
+.simulation {
+  color: var(--target);
+  background: var(--select-fill);
+  border-color: var(--select-edge);
+}
+.panel, .config-page fieldset, .config-page #administration {
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px var(--reflection),
+              0 5px 15px var(--shadow);
+}
+.compass-background { fill: var(--dial); stroke: var(--dial); }
+.hub { stroke: var(--dial); }
+.readouts, .instrument-state, .telemetry-state, .favorite-edit, .favorite-select {
+  background: var(--control-glass);
+  box-shadow: inset 0 0 0 1px var(--control-edge), inset 0 1px var(--reflection);
+}
+.instrument-state {
+  border-color: transparent;
+  color: var(--text);
+}
+.telemetry-state { border-color: transparent; color: var(--muted); }
+.instrument-state[data-kind="reached"] { color: var(--ok); border-color: var(--ok); }
+.instrument-state[data-kind="moving"] { color: var(--target); border-color: var(--select-edge); }
+.telemetry-state[data-kind="bad"] { color: var(--alert); border-color: var(--alert); }
+.readouts .reading + .reading { box-shadow: -1px 0 var(--control-edge); }
+.favorite { border-bottom-color: transparent; }
+.favorite-select { color: var(--text); }
+.favorite-edit { color: var(--dim); }
+.favorite-select:not(:disabled):hover,
+.favorite-edit:not(:disabled):hover,
+.header nav a:hover { background: var(--field); }
+.favorite-select.selected,
+.favorite-select.selected:not(:disabled):hover {
+  background: var(--select-fill);
+  color: var(--target);
+  box-shadow: inset 0 0 0 1px var(--select-edge), inset 0 1px var(--reflection);
+}
+.favorite-dot circle { fill: var(--yellow); }
+.manual input, .favorite-editor input, .config-page input, .config-page select {
+  color: var(--text);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--control-edge), inset 0 2px 3px var(--shadow);
+}
+.favorite-editor label, .manual label { color: var(--text); }
+.command-row button, .manual button, .editor-actions button, .config-page button.primary {
+  color: var(--button-text);
+  background: var(--warm-glass);
+  box-shadow: inset 0 0 0 1px var(--warm-edge), inset 0 1px #fff8d2,
+              inset 0 -2px #6b430940, 0 2px 5px var(--warm-shadow);
+}
+.command-row #stop {
+  box-shadow: inset 0 0 0 1px var(--red-edge), inset 0 1px #fff8d2,
+              inset 0 -4px var(--red-edge), 0 2px 5px var(--red-shadow);
+}
+.diagnostics, .config-page a { color: var(--link); }
+
+.config-page { background: var(--body); }
+.config-page header {
+  border-color: var(--glass-edge);
+  border-radius: 12px;
+  padding-inline: 16px;
+}
+.config-page header a { text-underline-offset: 3px; }
+.config-page fieldset {
+  border-color: var(--glass-edge);
+  box-shadow: inset 0 1px var(--reflection), 0 5px 15px var(--shadow);
+}
+.config-page #administration { border-radius: 10px; padding: 18px; }
+.config-page legend, .config-page h2 { color: var(--target); }
+.config-page input, .config-page select, .config-page button { border-color: transparent; }
+.config-page input::placeholder { color: var(--muted); opacity: 1; }
+.config-page input[type="checkbox"] { accent-color: var(--yellow); }
+.config-page button { background: var(--control-glass); color: var(--text); }
+.config-page button.primary { background: var(--warm-glass); color: var(--button-text); }
+.config-page #status, .config-page small { color: var(--muted); }
+.config-page #message { color: var(--text); background: var(--panel); }
+.config-page #message:empty { display: none; }
 </style>
 </head>
 <body>
@@ -196,8 +384,8 @@ nav a[aria-current="page"]::after { content:""; position:absolute; height:1px; b
 'use strict';
 const $=id=>document.getElementById(id);
 const words={
- en:{geographic:'Geographic',config:'Settings',theme:'Light theme',dark:'Dark theme',remaining:'Difference · geo.',manual:'Target angle',select:'Select',favorites:'Favorites',selectHint:'Target → GO',name:'Name',angle:'Target (0–450°)',save:'Save',delete:'Delete',cancel:'Cancel',diagnostics:'Diagnostics',connecting:'Connecting…',offline:'Browser offline',live:'Controller connected',unavailable:'No controller feedback',demo:'Simulated feedback',empty:'Empty',edit:'Edit',selected:'TARGET selected · GO required',queued:'Command requested · unconfirmed',simulated:'Simulated command requested',failed:'Request failed. Refresh and act again.',loginRequired:'Sign in via Settings for protected actions.',changed:'Favorites changed. Reopen editor.',sent:'Sent / unconfirmed',unsent:'Not sent',waiting:'Waiting for device',saved:'Favorite saved',control:'Rotor control',target:'Target angle',initial:'Target selection does not move the rotor',ready:'READY',changing:'AZ CHANGING',geoReached:'GEO. TARGET',unavailableAz:'AZIMUTH —',fresh:'AZ? FRESH',stale:'AZ? STALE',missing:'AZ? MISSING',lastTarget:'LAST TARGET'},
- de:{geographic:'Geografisch',config:'Einstellungen',theme:'Helles Design',dark:'Dunkles Design',remaining:'Differenz · geo.',manual:'Zielwinkel',select:'Wählen',favorites:'Favoriten',selectHint:'Ziel → GO',name:'Name',angle:'Ziel (0–450°)',save:'Speichern',delete:'Löschen',cancel:'Abbruch',diagnostics:'Diagnose',connecting:'Verbindung…',offline:'Browser offline',live:'Controller verbunden',unavailable:'Keine Controller-Rückmeldung',demo:'Simulierte Position',empty:'Frei',edit:'Bearbeiten',selected:'TARGET gewählt · GO erforderlich',queued:'Befehl angefordert · unbestätigt',simulated:'Simulierter Befehl angefordert',failed:'Anfrage fehlgeschlagen. Erneut bedienen.',loginRequired:'Anmeldung unter Einstellungen erforderlich.',changed:'Favoriten geändert. Editor erneut öffnen.',sent:'Gesendet / unbestätigt',unsent:'Nicht gesendet',waiting:'Warte auf Gerät',saved:'Favorit gespeichert',control:'Rotorsteuerung',target:'Zielwinkel',initial:'Zielwahl startet keine Bewegung',ready:'BEREIT',changing:'AZ-ÄNDERUNG',geoReached:'GEO. ZIEL',unavailableAz:'AZIMUT —',fresh:'AZ? GÜLTIG',stale:'AZ? VERALTET',missing:'AZ? FEHLT',lastTarget:'LETZTER TARGET'}
+ en:{geographic:'Geographic',config:'Settings',theme:'Light theme',dark:'Dark theme',remaining:'Difference · geo.',manual:'Target angle',select:'Select',favorites:'Favorites',selectHint:'Target → GO',name:'Name',angle:'Target (0–450°)',save:'Save',delete:'Delete',cancel:'Cancel',diagnostics:'Diagnostics',connecting:'Connecting…',offline:'Browser offline',live:'Controller connected',unavailable:'No controller feedback',demo:'Simulated feedback',empty:'Empty',edit:'Edit',selected:'TARGET selected · GO required',queued:'Command requested · unconfirmed',simulated:'Simulated command requested',failed:'Request failed. Refresh and act again.',changed:'Favorites changed. Reopen editor.',sent:'Sent / unconfirmed',unsent:'Not sent',waiting:'Waiting for device',saved:'Favorite saved',control:'Rotor control',target:'Target angle',initial:'Target selection does not move the rotor',ready:'READY',changing:'AZ CHANGING',geoReached:'GEO. TARGET',unavailableAz:'AZIMUTH —',fresh:'AZ? FRESH',stale:'AZ? STALE',missing:'AZ? MISSING',lastTarget:'LAST TARGET'},
+ de:{geographic:'Geografisch',config:'Einstellungen',theme:'Helles Design',dark:'Dunkles Design',remaining:'Differenz · geo.',manual:'Zielwinkel',select:'Wählen',favorites:'Favoriten',selectHint:'Ziel → GO',name:'Name',angle:'Ziel (0–450°)',save:'Speichern',delete:'Löschen',cancel:'Abbruch',diagnostics:'Diagnose',connecting:'Verbindung…',offline:'Browser offline',live:'Controller verbunden',unavailable:'Keine Controller-Rückmeldung',demo:'Simulierte Position',empty:'Frei',edit:'Bearbeiten',selected:'TARGET gewählt · GO erforderlich',queued:'Befehl angefordert · unbestätigt',simulated:'Simulierter Befehl angefordert',failed:'Anfrage fehlgeschlagen. Erneut bedienen.',changed:'Favoriten geändert. Editor erneut öffnen.',sent:'Gesendet / unbestätigt',unsent:'Nicht gesendet',waiting:'Warte auf Gerät',saved:'Favorit gespeichert',control:'Rotorsteuerung',target:'Zielwinkel',initial:'Zielwahl startet keine Bewegung',ready:'BEREIT',changing:'AZ-ÄNDERUNG',geoReached:'GEO. ZIEL',unavailableAz:'AZIMUT —',fresh:'AZ? GÜLTIG',stale:'AZ? VERALTET',missing:'AZ? FEHLT',lastTarget:'LETZTER TARGET'}
 };
 let language=localStorage.getItem('rotor-lang')==='de'?'de':'en';
 let theme=localStorage.getItem('rotor-theme')==='light'?'light':'dark';
@@ -315,7 +503,7 @@ function accept(data,started){
 async function request(data){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),2500);
  try{
-  const opts={cache:'no-store',signal:controller.signal,credentials:'same-origin'};
+  const opts={cache:'no-store',signal:controller.signal,credentials:'omit',redirect:'error'};
   if(data){opts.method='POST';opts.headers={'Content-Type':'application/json','X-Rotor-Request':'1'};opts.body=JSON.stringify(data)}
   const response=await fetch('/api/rotor',opts);
   if(!response.ok)throw Error(response.status);
@@ -336,7 +524,7 @@ async function operate(data,key,stop=false){
  try{
   const next=await request(data);if(sequence===mutation){accept(next,started);message(key)}
   return true;
- }catch(e){if(sequence===mutation){message(e.message==='401'||e.message==='403'?'loginRequired':'failed');received=0;paint()}return false}
+ }catch(e){if(sequence===mutation){message('failed');received=0;paint()}return false}
  finally{if(stop)stopBusy=false;else busy=false;paint();poll()}
 }
 async function select(target){

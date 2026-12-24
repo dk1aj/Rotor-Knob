@@ -15,7 +15,7 @@ const fields = {
     demo: '1', haptic: '1'
 };
 
-function fixture(pwforce, signIn = false) {
+function fixture(pwforce) {
     const element = () => ({
         hidden: true, value: '', children: [], style: {},
         append(child) { this.children.push(child); },
@@ -31,16 +31,23 @@ function fixture(pwforce, signIn = false) {
     };
     let poll, reloaded = false;
     const context = vm.createContext({
-        document: {getElementById: byId, createElement: element},
-        URLSearchParams, console,
-        location: {search: signIn ? '?login=1' : '', reload() { reloaded = true; }},
+        document: {getElementById: byId, createElement: element, addEventListener() {}},
+        URLSearchParams, TextEncoder, AbortController, btoa, console,
+        location: {reload() { reloaded = true; }},
         setInterval(fn) { poll = fn; },
         setTimeout() {},
+        clearTimeout() {},
         fetch: async (url, opts = {}) => {
             calls.push([url, opts]);
+            assert.equal(opts.credentials, 'omit');
             if (opts.method === 'POST') assert.equal(opts.headers['X-Rotor-Request'], '1');
-            if (url === '/api/config') return {ok: true, json: async () => ({user: 'operator', pwforce})};
+            if (url === '/api/config') {
+                if (opts.headers.Authorization !== 'Basic '+btoa('operator:fixture-pass'))
+                    return {ok: false, text: async () => 'Valid administrator credentials required.'};
+                return {ok: true, text: async () => 'ok', json: async () => ({user: 'operator', pwforce})};
+            }
             assert.equal(url, '/api/rotor');
+            assert.equal(opts.headers.Authorization, undefined);
             if (opts.method === 'POST') {
                 const request = JSON.parse(opts.body);
                 assert.equal(request.action, 'save');
@@ -65,20 +72,30 @@ const event = {preventDefault() {}};
 (async () => {
     const first = fixture(true);
     await tick();
-    assert.equal(first.byId('passwordPanel').hidden, true);
+    assert.equal(first.byId('administration').hidden, true);
     assert.equal(first.byId('config').hidden, false);
     assert.equal(first.calls.length, 1);
     assert.equal(first.calls[0][0], '/api/rotor');
-    const signedIn = fixture(true, true);
+    const signedIn = fixture(true);
     await tick();
-    assert.equal(signedIn.byId('passwordPanel').hidden, false);
+    signedIn.byId('openAdmin').onclick(event);
+    assert.equal(signedIn.byId('passwordForm').hidden, true);
+    assert.equal(signedIn.calls.length, 1);
+    signedIn.byId('adminUser').value = 'operator';
+    signedIn.byId('adminPass').value = 'wrong';
+    await signedIn.byId('adminForm').onsubmit(event);
+    assert.match(signedIn.byId('message').textContent, /Valid administrator credentials/);
+    signedIn.byId('adminPass').value = 'fixture-pass';
+    await signedIn.byId('adminForm').onsubmit(event);
+    assert.equal(signedIn.byId('passwordForm').hidden, false);
     assert.equal(signedIn.byId('config').hidden, false);
     assert.equal(signedIn.byId('webuser').value, 'operator');
     signedIn.byId('webpass').value = 'simulated-new-password';
     await signedIn.byId('passwordForm').onsubmit(event);
     assert.equal(signedIn.calls.at(-1)[0], '/api/config');
     assert.equal(signedIn.calls.at(-1)[1].body.get('webpass'), 'simulated-new-password');
-    assert(signedIn.reloaded());
+    assert.equal(signedIn.byId('administration').hidden, true);
+    assert(!signedIn.reloaded());
 
     const web = fixture(false);
     await tick();
@@ -109,10 +126,12 @@ const event = {preventDefault() {}};
     assert.match(web.byId('message').textContent, /Reload/);
     await web.byId('reload').onclick();
     assert.equal(inputs.locator.value, 'JO31');
+    const before = web.calls.length;
     await web.byId('changePassword').onclick();
-    assert.equal(web.byId('passwordPanel').hidden, false);
-    assert.equal(web.byId('webuser').value, 'operator');
-    web.byId('cancelPassword').onclick();
-    assert.equal(web.byId('passwordPanel').hidden, true);
-    console.log('PASS embedded web page: no automatic login/default password gate, explicit protected sign-in/change, changed fields only, five categories, locator validation, generation sync, password omission');
+    assert.equal(web.byId('administration').hidden, false);
+    assert.equal(web.byId('passwordForm').hidden, true);
+    assert.equal(web.calls.length, before);
+    web.byId('closeAdmin').onclick();
+    assert.equal(web.byId('administration').hidden, true);
+    console.log('PASS embedded configuration: anonymous defaults, explicit administration and password change without reload, changed fields only, locator validation, generation sync, password omission');
 })().catch(err => { console.error(err); process.exitCode = 1; });
