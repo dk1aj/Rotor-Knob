@@ -8,7 +8,7 @@ from pathlib import Path
 
 def main():
     root = Path(__file__).resolve().parents[2]
-    build = root / 'build_rotorknob'
+    build = Path(os.environ.get('ROTOR_BUILD_DIR', root / 'build_rotorknob')).resolve()
     build.mkdir(exist_ok=True)
     source = (root / 'components/webcfg/webcfg.c').read_text(encoding='utf-8')
 
@@ -20,6 +20,7 @@ def main():
     handlers += part('static esp_err_t send_json(', '/* Address of a netif')
     handlers += part('static bool pw_forced(httpd_req_t *r)\n{', '/* A receiver')
     handlers += part('static esp_err_t rotor_json(', '\n#endif')
+    handlers += part('static void json_esc(', '/* ---------------------------------------------------------------- config */')
     (build / 'web_handlers.inc').write_text(handlers, encoding='utf-8')
 
     # Verify the original entry guard for each administrative route. Execute
@@ -34,10 +35,9 @@ def main():
         guard = re.search(rf'static esp_err_t {name}\(httpd_req_t \*r\)\s*\{{\s*REQUIRE_AUTH\(r\);', source)
         assert guard, f'missing administrative entry guard: {name}'
         guards.append(guard.group() + '\n    return ESP_OK;\n}')
-    for name in ('status_get', 'tz_get'):
-        guard = re.search(rf'static esp_err_t {name}\(httpd_req_t \*r\)\s*\{{\s*#if !VFO_RADIO_ROTORKNOB\s+REQUIRE_AUTH\(r\);\s+#endif', source)
-        assert guard, f'missing public read policy: {name}'
-        guards.append(guard.group() + '\n    return ESP_OK;\n}')
+    guard = re.search(r'static esp_err_t tz_get\(httpd_req_t \*r\)\s*\{\s*#if !VFO_RADIO_ROTORKNOB\s+REQUIRE_AUTH\(r\);\s+#endif', source)
+    assert guard, 'missing public read policy: tz_get'
+    guards.append(guard.group() + '\n    return ESP_OK;\n}')
     assert 'ota_upload_run(r)' in part('static esp_err_t ota_upload_post(', '\n}')
     guards.append('static esp_err_t ota_upload_post(httpd_req_t *r) { return ota_upload_run(r); }')
     for name in ('scan_get', 'join_post', 'join_get'):
@@ -81,9 +81,10 @@ def main():
     output = build / 'web-api-offline.exe'
     subprocess.run([
         'gcc', '-std=c11', '-O1', '-DVFO_RADIO_ROTORKNOB=1',
-        '-Ibuild_rotorknob', '-Itools/rotorhost/stub',
+        f'-I{build}', '-Itools/rotorhost/stub',
         '-Icomponents/net_prov/include', '-Icomponents/vfo_core/include',
         '-Icomponents/rotor_client/include', f'-I{cjson}',
+        '-Icomponents/audio/include', '-Icomponents/radio/include', '-Icomponents/kvstore/include',
         'tools/rotorhost/web_api_offline.c', 'components/net_prov/rotor_settings.c',
         'components/vfo_core/src/rotor_config.c', 'components/vfo_core/src/rotor.c',
         'components/rotor_client/rotor_client.c', str(cjson / 'cJSON.c'),
@@ -91,6 +92,7 @@ def main():
     ], cwd=root, check=True)
     subprocess.run([str(output)], cwd=root, check=True)
     subprocess.run([str(output), 'park'], cwd=root, check=True)
+    subprocess.run([str(output), 'connectivity'], cwd=root, check=True)
 
 
 if __name__ == '__main__':

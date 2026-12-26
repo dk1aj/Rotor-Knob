@@ -7,6 +7,10 @@
 #undef main
 #include "rotor.h"
 #include "cJSON.h"
+#include "audio_out.h"
+#include "kvstore.h"
+#include "ptt_fsm.h"
+#include "radio.h"
 #include <stdlib.h>
 #include <strings.h>
 
@@ -60,11 +64,27 @@ static uint32_t rotor_web_session=12345678;
 #include "web_resources.inc"
 #define MALLOC_CAP_INTERNAL 1
 #define MALLOC_CAP_SPIRAM 2
+#define EXT_RAM_BSS_ATTR
 static size_t heap_caps_get_free_size(int caps) { (void)caps; return 1000; }
 static size_t heap_caps_get_total_size(int caps) { (void)caps; return 2000; }
 static size_t heap_caps_get_minimum_free_size(int caps) { (void)caps; return 900; }
-static const struct { char version[32]; } app={ROTOR_TEST_VERSION};
-#define esp_app_get_description() (&app)
+typedef struct { char version[32]; } esp_app_desc_t;
+static const esp_app_desc_t fixture_app={ROTOR_TEST_VERSION};
+#define esp_app_get_description() (&fixture_app)
+void audio_out_stats(audio_stats_t *out) { *out=(audio_stats_t){0}; }
+uint8_t net_prov_boot_count(void) { return 0; }
+uint8_t net_prov_volume(void) { return 0; }
+void kv_status(kv_status_t *out) { *out=(kv_status_t){0}; }
+const char *kv_where_word(kv_where_t where) { (void)where; return "memory"; }
+const char *ptt_state_name(ptt_state_t state) { assert(state==PTT_IDLE); return "IDLE"; }
+enum { KNOB_PWR_USB=1, KNOB_PWR_BATTERY };
+typedef struct { int src, mv, pct; } board_power_t;
+static void board_power_get(board_power_t *out) { *out=(board_power_t){.mv=-1,.pct=-1}; }
+static void netif_addr(const char *key,char *out,size_t cap)
+{
+    assert(!strcmp(key,"ETH_DEF") || !strcmp(key,"WIFI_STA_DEF"));
+    snprintf(out,cap,"%s",connected && !strcmp(key,"WIFI_STA_DEF") ? "192.0.2.50" : "");
+}
 typedef enum { UI_ROTOR_NONE, UI_ROTOR_GO, UI_ROTOR_STOP, UI_ROTOR_PARK, UI_ROTOR_CONFIG } ui_rotor_action_t;
 static uint16_t ui_rotor_target(void) { return selected; }
 static bool ui_rotor_select_target(uint16_t target)
@@ -180,7 +200,7 @@ UNUSED_ROUTE(join_get)
 bool net_prov_ap_active(void) { return hotspot; }
 /* CMake selects clock_client for rotorknob. It is always ready and supplies
  * no additional web routes when ROTOR_KNOB_NO_CLOCK_WEB is defined. */
-static bool radio_is_ready(void) { return true; }
+bool radio_is_ready(void) { return true; }
 static size_t radio_web_endpoints(const httpd_uri_t **out) { *out=NULL;return 0; }
 static uint32_t esp_random(void) { return 12345678; }
 static esp_err_t httpd_start(httpd_handle_t *handle,const httpd_config_t *config)
@@ -298,11 +318,32 @@ static cJSON *read_state(void)
 static unsigned number(const cJSON *obj,const char *key)
 { const cJSON *v=cJSON_GetObjectItemCaseSensitive(obj,key);assert(cJSON_IsNumber(v));return (unsigned)v->valuedouble; }
 
+static void check_connectivity(bool network, bool controller, bool demo)
+{
+    httpd_req_t r=route_request("/api/status",HTTP_GET,NULL,200);
+    cJSON *status=cJSON_Parse(r.response);
+    assert(status);
+    assert(!strcmp(cJSON_GetObjectItem(status,"transport")->valuestring,network ? "WiFi" : "offline"));
+    assert(!strcmp(cJSON_GetObjectItem(status,"link")->valuestring,controller ? "READY" : "DOWN"));
+    cJSON_Delete(status);
+
+    status=read_state();
+    assert(cJSON_IsTrue(cJSON_GetObjectItem(status,"wifi_connected"))==network);
+    assert(cJSON_IsTrue(cJSON_GetObjectItem(status,"link_ok"))==(controller || demo));
+    assert(cJSON_IsTrue(cJSON_GetObjectItem(status,"simulated"))==demo);
+    cJSON_Delete(status);
+    puts("PASS HTTP status distinguishes WLAN, live rotor feedback and DEMO");
+}
+
 int main(int argc,char **argv)
 {
     cJSON_Hooks hooks={web_malloc,web_free};
     cJSON_InitHooks(&hooks);
     check_routes();
+    if(argc==2 && !strcmp(argv[1],"connectivity")) {
+        observe_link=check_connectivity;
+        return firmware_offline_main();
+    }
     assert(rotor_settings_load()==ESP_OK);
     rotor_config_t config;uint32_t gen=rotor_settings_get(&config);
     config.demo=1;

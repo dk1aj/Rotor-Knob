@@ -141,102 +141,86 @@ nav a[aria-current="page"]::after { content:""; position:absolute; height:1px; b
 }
 @media (prefers-reduced-motion:reduce) { * { scroll-behavior:auto !important; } }
 
-/* ORDER #027 Liquid Glass. Inline to keep the page self-contained. */
+/* ORDER #032 Liquid Glass. Shared visual tokens are inline for both pages. */
 /* SPDX-License-Identifier: Apache-2.0 */
 :root {
   color-scheme: dark;
-  --body: #0c202a;
-  --header: #122e39;
-  --panel: #183541;
-  --inner: #234653;
-  --text: #f0f9fc;
-  --muted: #bdd3dc;
-  --dim: #9dc1ce;
-  --ring: #e3f4f9;
-  --actual: #f7fbff;
-  --target: #ffdb67;
-  --yellow: #ffdb67;
-  --button-text: #332508;
-  --ok: #48df99;
-  --alert: #ff9a9f;
-  --line: #2b4c58;
-  --cross: #30515e;
-  --dial: #0e2732;
-  --link: #b6e4f2;
-  --focus: #ffe085;
-  --canvas: radial-gradient(ellipse at 11% 1%, #245668 0%, transparent 62%),
-            radial-gradient(ellipse at 98% 73%, #143946 0%, transparent 54%),
-            linear-gradient(142deg, #102b37, #07151e);
-  --glass: linear-gradient(144deg, #72afc32b, transparent 53%),
-           linear-gradient(165deg, #193c49d9, #102731f0);
-  --glass-edge: #8bc8dc54;
-  --reflection: #dcf7ff29;
-  --shadow: #020b146b;
-  --nav-glass: linear-gradient(#78bfd225, transparent 87%), #0b2430e8;
-  --control-glass: linear-gradient(165deg, #3f667383, #1d394aba);
-  --control-edge: #87bcc44d;
-  --field: linear-gradient(#132e3b, #1e3c4a);
-  --select-fill: linear-gradient(145deg, #eac45a29, #eac45a0a);
-  --select-edge: #eac45a97;
+  --body: #041016; --header: #0b232c; --panel: #132d37; --inner: #234653;
+  --text: #f0f9fc; --muted: #bdd3dc; --dim: #9dc1ce;
+  --ring: #e3f4f9; --actual: #f7fbff; --target: #ffdb67; --yellow: #ffdb67;
+  --button-text: #332508; --ok: #48df99; --alert: #ff9a9f;
+  --line: #2b4c58; --cross: #30515e; --link: #b6e4f2; --focus: #ffe085;
+  --canvas: radial-gradient(ellipse at 24% 43%, #2b91a448, transparent 53%),
+            radial-gradient(ellipse at 82% 17%, #40b0b33b, transparent 37%),
+            radial-gradient(ellipse at 92% 91%, #1c6a8b2e, transparent 53%),
+            radial-gradient(ellipse at 48% 28%, #081c24, #041016 84%);
+  --glass-fill: linear-gradient(150deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+  --glass-fallback: #102832;
+  --glass-tint: #081d2647;
+  --rim: rgba(224,251,255,.30);
+  --rim-far: #030e166e;
+  --reflection: rgba(255,255,255,.25);
+  --volume: rgba(0,0,0,.35);
+  --shadow: #010a1280;
+  --nav-glass: linear-gradient(155deg, #d3faff14, #07172265), #12313b;
+  --control-glass: linear-gradient(150deg, #f3fbff12, #f3fbff04), #091f2840;
+  --control-edge: #a9ddef39;
+  --field: linear-gradient(155deg, #0b202bcc, #152e3acc);
+  --select-fill: linear-gradient(177deg, #fff5c436, #fff5c400 48%),
+                 linear-gradient(155deg, #f2c65d36, #7d541a28);
+  --select-edge: #ffdb677f;
   --nav-highlight: #91dbec;
   --theme-icon: #ffda72;
-  --warm-glass: linear-gradient(169deg, #fff4bb 0%, #fff4bb00 49%),
-                linear-gradient(#f8d76c 38%, #eeb344 100%);
+  --warm-glass: linear-gradient(178deg, #fffbedba, #fff5cd38 42%, #fff5cd00 53%),
+                linear-gradient(166deg, #ffdb67 30%, #eeb344 85%, #d89330);
   --warm-edge: #ffdf7b;
-  --warm-shadow: #130f0a78;
+  --warm-shadow: #edac222d;
   --red-edge: #b43835;
-  --red-shadow: #bd4d4865;
+  --red-shadow: #d7444968;
+  --dial-top: #91e9fb23; --dial-base: #0b283344; --dial-depth: #020d1699;
+  --dial-rim-top: #c9faff26; --dial-rim-bottom: #010910a0;
+  --hub-top: #b3eaf594; --hub-body: #315d70; --hub-base: #0a2330;
+  --hub-edge: #79b9cd78;
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --header: #e5f3f5;
-  --body: #d3e7ed;
-  --panel: #e8f4f7;
-  --inner: #d6e9ef;
-  --text: #142f3a;
-  --muted: #365764;
-  --dim: #40616e;
-  --ring: #214653;
-  --actual: #153c50;
-  --target: #795103;
-  --button-text: #332508;
-  --ok: #097b4e;
-  --alert: #98273b;
-  --line: #bad4dc;
-  --cross: #a4c4d0;
-  --dial: #e4f2f5;
-  --link: #1b5367;
-  --focus: #075d80;
-  --canvas: radial-gradient(ellipse at 3% 2%, #faffff 0%, transparent 57%),
-            radial-gradient(ellipse at 92% 70%, #b1d1dc 0%, transparent 65%),
-            linear-gradient(143deg, #dceef2, #c0d8e1);
-  --glass: linear-gradient(145deg, #ffffffc7, transparent 57%),
-           linear-gradient(163deg, #f3fbfec9, #cfe3e9ee);
-  --glass-edge: #527b8b68;
-  --reflection: #ffffffd9;
-  --shadow: #264b6826;
-  --nav-glass: linear-gradient(#ffffffca, #d7ecf2e6);
-  --control-glass: linear-gradient(164deg, #fbfeffee, #c5dfe6c4);
-  --control-edge: #507b8c65;
-  --field: linear-gradient(#f7fdff, #e6f3f8);
-  --select-fill: linear-gradient(145deg, #fff1bd, #f0dda0);
+  --body: #dcebf0; --header: #e8f4f6; --panel: #e8f4f7; --inner: #d6e9ef;
+  --text: #142f3a; --muted: #365764; --dim: #40616e; --ring: #214653;
+  --actual: #153c50; --target: #795103; --ok: #097b4e; --alert: #98273b;
+  --line: #bad4dc; --cross: #a4c4d0; --link: #1b5367; --focus: #075d80;
+  --canvas: radial-gradient(ellipse at 12% 9%, #ffffffed, transparent 50%),
+            radial-gradient(ellipse at 28% 58%, #b4e3eb9e, transparent 51%),
+            radial-gradient(ellipse at 88% 16%, #a9cddd, transparent 52%),
+            radial-gradient(ellipse at 76% 92%, #c1e0e6, #e0edf1 80%);
+  --glass-fill: linear-gradient(150deg, #ffffff83, #ffffff20);
+  --glass-fallback: #dbeaf0;
+  --glass-tint: #d3eaf131;
+  --rim: #ffffffed; --rim-far: #789dad67; --reflection: #ffffffb8;
+  --volume: #6d9fac2f; --shadow: #345b7440;
+  --nav-glass: linear-gradient(154deg, #ffffffde, #d2e8eea0), #d9eaf0;
+  --control-glass: linear-gradient(150deg, #ffffff9e, #edf9fc32), #cae0e36b;
+  --control-edge: #648e9e56;
+  --field: linear-gradient(150deg, #fbfeff, #e5f1f5);
+  --select-fill: linear-gradient(177deg, #fffef4d4, #fffce200 54%),
+                 linear-gradient(155deg, #fff0b5, #e8c879);
   --select-edge: #ac802b;
   --nav-highlight: #286178;
   --theme-icon: #214d61;
-  --warm-edge: #9a6e26;
-  --warm-shadow: #6248263a;
-  --red-edge: #a62e2d;
-  --red-shadow: #a33a3a48;
+  --warm-edge: #9a6e26; --warm-shadow: #8e59193c;
+  --red-edge: #a62e2d; --red-shadow: #a33a3a58;
+  --dial-top: #ffffffc6; --dial-base: #e2f5f76c; --dial-depth: #92bece65;
+  --dial-rim-top: #ffffffb3; --dial-rim-bottom: #57879d45;
+  --hub-top: #ffffff; --hub-body: #ccedf2; --hub-base: #8fbfcc;
+  --hub-edge: #5092aa72;
 }
 
-body { background: var(--canvas); color: var(--text); }
+body { background: var(--canvas), var(--body); color: var(--text); }
 :is(button, input, select, svg, a):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .header, .config-page header {
   background: var(--nav-glass);
   color: var(--text);
-  box-shadow: inset 0 1px var(--reflection), inset 0 -1px var(--glass-edge),
-              0 4px 12px var(--shadow);
+  box-shadow: inset 0 1px 1px var(--reflection), inset 0 -1px var(--rim-far), 0 4px 12px var(--shadow);
 }
 .header nav {
   border-radius: 9px;
@@ -251,26 +235,39 @@ body { background: var(--canvas); color: var(--text); }
 .header .version { color: var(--muted); }
 .header #lang { background: transparent; }
 .header #theme { color: var(--theme-icon); }
-.simulation {
-  color: var(--target);
-  background: var(--select-fill);
-  border-color: var(--select-edge);
-}
+.simulation { color: var(--target); background: var(--select-fill); border-color: var(--select-edge); }
+
 .panel, .config-page fieldset, .config-page #administration {
-  background: var(--glass);
-  box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px var(--reflection),
-              0 5px 15px var(--shadow);
+  background: var(--glass-fill), var(--glass-fallback);
+  box-shadow: inset 1px 1px var(--rim), inset -1px -1px var(--rim-far),
+              inset 0 1px 1px var(--reflection), inset 0 -8px 20px var(--volume),
+              0 8px 21px -5px var(--shadow);
 }
-.compass-background { fill: var(--dial); stroke: var(--dial); }
-.hub { stroke: var(--dial); }
+@supports ((backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px))) {
+  /* Slots and other glass layers tint the shared surface to avoid a blur per button. */
+  .panel, .config-page fieldset, .config-page #administration {
+    background: var(--glass-fill), var(--glass-tint);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(160%);
+  }
+}
+.compass-background { fill: url(#dial-glass); stroke: url(#dial-rim); }
+.dial-glint { stop-color: var(--dial-top); }
+.dial-field { stop-color: var(--dial-base); }
+.dial-depth { stop-color: var(--dial-depth); }
+.dial-rim-top { stop-color: var(--dial-rim-top); }
+.dial-rim-bottom { stop-color: var(--dial-rim-bottom); }
+.hub { fill: url(#hub-glass); stroke: var(--hub-edge); }
+.hub-glint { stop-color: var(--hub-top); }
+.hub-body { stop-color: var(--hub-body); }
+.hub-base { stop-color: var(--hub-base); }
+
 .readouts, .instrument-state, .telemetry-state, .favorite-edit, .favorite-select {
   background: var(--control-glass);
-  box-shadow: inset 0 0 0 1px var(--control-edge), inset 0 1px var(--reflection);
+  box-shadow: inset 1px 1px var(--control-edge), inset -1px -1px var(--rim-far),
+              inset 0 1px 1px var(--reflection);
 }
-.instrument-state {
-  border-color: transparent;
-  color: var(--text);
-}
+.instrument-state { border-color: transparent; color: var(--text); }
 .telemetry-state { border-color: transparent; color: var(--muted); }
 .instrument-state[data-kind="reached"] { color: var(--ok); border-color: var(--ok); }
 .instrument-state[data-kind="moving"] { color: var(--target); border-color: var(--select-edge); }
@@ -286,7 +283,8 @@ body { background: var(--canvas); color: var(--text); }
 .favorite-select.selected:not(:disabled):hover {
   background: var(--select-fill);
   color: var(--target);
-  box-shadow: inset 0 0 0 1px var(--select-edge), inset 0 1px var(--reflection);
+  box-shadow: inset 0 0 0 1px var(--select-edge), inset 0 1px 1px var(--reflection),
+              0 2px 9px var(--warm-shadow);
 }
 .favorite-dot circle { fill: var(--yellow); }
 .manual input, .favorite-editor input, .config-page input, .config-page select {
@@ -298,26 +296,22 @@ body { background: var(--canvas); color: var(--text); }
 .command-row button, .manual button, .editor-actions button, .config-page button.primary {
   color: var(--button-text);
   background: var(--warm-glass);
-  box-shadow: inset 0 0 0 1px var(--warm-edge), inset 0 1px #fff8d2,
-              inset 0 -2px #6b430940, 0 2px 5px var(--warm-shadow);
+  box-shadow: inset 0 0 0 1px var(--warm-edge), inset 0 1px 1px #fff8d2,
+              inset 0 -3px 6px #75460851, 0 3px 9px var(--warm-shadow);
 }
 .command-row #stop {
-  box-shadow: inset 0 0 0 1px var(--red-edge), inset 0 1px #fff8d2,
-              inset 0 -4px var(--red-edge), 0 2px 5px var(--red-shadow);
+  box-shadow: inset 0 0 0 1px var(--red-edge), inset 0 1px 1px #fff8d2,
+              inset 0 -4px var(--red-edge), 0 3px 9px var(--red-shadow);
 }
+:is(.command-row button, .manual button, .favorite-select.selected):not(:disabled):hover { filter: brightness(1.07); }
+:is(.command-row button, .manual button, .favorite-select.selected):not(:disabled):active { filter: brightness(.91); }
 .diagnostics, .config-page a { color: var(--link); }
 
-.config-page { background: var(--body); }
-.config-page header {
-  border-color: var(--glass-edge);
-  border-radius: 12px;
-  padding-inline: 16px;
-}
+.config-page { background: var(--canvas), var(--body); }
+.config-page body { background: transparent; }
+.config-page header { border-color: var(--rim-far); border-radius: 12px; padding-inline: 16px; }
 .config-page header a { text-underline-offset: 3px; }
-.config-page fieldset {
-  border-color: var(--glass-edge);
-  box-shadow: inset 0 1px var(--reflection), 0 5px 15px var(--shadow);
-}
+.config-page fieldset { border-color: transparent; }
 .config-page #administration { border-radius: 10px; padding: 18px; }
 .config-page legend, .config-page h2 { color: var(--target); }
 .config-page input, .config-page select, .config-page button { border-color: transparent; }
@@ -343,6 +337,18 @@ body { background: var(--canvas); color: var(--text); }
       <span class="instrument-state" id="instrumentState">—</span>
       <span class="telemetry-state" id="telemetryState">—</span>
       <svg id="compass" viewBox="0 0 420 356" role="img" aria-label="Geografischer Kompass, Zielwahl auf der Skala">
+        <defs>
+          <radialGradient id="dial-glass" cx="30%" cy="17%" r="83%">
+            <stop class="dial-glint" offset="0"/><stop class="dial-field" offset=".55"/><stop class="dial-depth" offset="1"/>
+          </radialGradient>
+          <linearGradient id="dial-rim" x1="0" y1="0" x2="1" y2="1">
+            <stop class="dial-rim-top" offset="0"/><stop class="dial-rim-bottom" offset="1"/>
+          </linearGradient>
+          <linearGradient id="hub-glass" x1=".2" y1="0" x2=".7" y2="1">
+            <stop class="hub-glint" offset="0"/><stop class="hub-body" offset=".39"/>
+            <stop class="hub-body" offset=".48"/><stop class="hub-base" offset="1"/>
+          </linearGradient>
+        </defs>
         <circle class="compass-background" cx="210" cy="178" r="163"/>
         <path class="compass-cross" d="M210 48 V308 M80 178 H340"/>
         <circle class="compass-cross" cx="210" cy="178" r="99"/>

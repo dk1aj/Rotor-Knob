@@ -375,3 +375,17 @@ The operator confirmed acceptance of firmware v0.1.13 in ORDER #024.
 - Context: The approved primary protocol works with a matching responder. The original signed v1.33.0 distribution uses another OTA layout. The existing factory image, both recovery backups and the physical UART nets are identified.
 - Decision: Retain the primary's verified signed v0.1.18 application. Build a minimal v0.1.0 companion using the existing link codec. Use the existing factory slot and preserve the original bootloader, table and device data. Verify hardware startup before testing reconnection and the operator-approved 30-minute observation.
 - Recovery boundary: Preserve both verified backups. Limit any same-device rollback to the application sectors touched by this install. Bootloader and partition-table updates require separate authorization.
+
+## DEC-054 — Render Liquid Glass on the existing web surfaces
+
+- Status: Approved by ORDER #032 for local implementation, offline verification and signed package preparation. Operator installation and visual acceptance are pending.
+- Context: The accepted v0.1.18 dashboard already defines the compass geometry, responsive layout, hit areas and amber/cyan accents. Both browser pages are self-contained resources served by the primary.
+- Decision: Use inline gradients, inset rims and backdrop filtering on card surfaces. The compass uses SVG paint on its existing shapes. Favorite slots use the filtered card backdrop with individual lens tints to limit compositing work. Browsers without backdrop filters use tinted gradient fills.
+- Alternatives and risk: Individual filters on every small control multiply the number of compositing surfaces. Compare renderer measurements with v0.1.18 and validate geometry, contrast, pointer hit areas and both themes in the production-page fixture.
+
+## DEC-055 — Start Rotor-Knob networking from WLAN profiles
+
+- Status: The operator accepted the installed v0.1.20 primary as the stable baseline and authorized publication of the reviewed source and documentation on `rotorknob`. See the [final acceptance](docs/rotor/order033-transceiver-independence.md#final-operator-acceptance).
+- Context: The v0.1.19 ELF reached the inherited radio address resolver from its supervisor. HTTP and rotor UDP already had independent startup paths. The shared Clock client supplied misleading readiness in diagnostics.
+- Decision: Select the dedicated WLAN supervisor for the Rotor-Knob build. Retain the shared no-radio compatibility component where common code still needs its interfaces. Report real rotor feedback separately from WLAN and DEMO.
+- Alternatives and risk: A dummy address would satisfy only one legacy condition and leave unnecessary name resolution. Replacing the complete network stack would risk provisioning and persistence. The targeted supervisor reuses the established WLAN setup and joined-network behavior. Offline fixtures verify both paths. The operator confirmed hardware operation with no transceiver.

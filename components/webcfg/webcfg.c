@@ -282,18 +282,23 @@ static void json_esc(const char *in, char *out, size_t cap)
 
 static esp_err_t status_get(httpd_req_t *r)
 {
-#if !VFO_RADIO_ROTORKNOB
+#if VFO_RADIO_ROTORKNOB
+    /* Keep the status schema. The link refers to real rotor feedback. */
+    radio_status_t st = {0};
+    rotor_status_t rotor;
+    rotor_client_status(&rotor);
+    const char *link = rotor.link_ok && !rotor.simulated ? "READY" : "DOWN";
+#else
     REQUIRE_AUTH(r);
-#endif
     radio_status_t st;
     radio_get_status(&st);
-
-    audio_stats_t a;
-    audio_out_stats(&a);
-
     static const char *L[] = { "DOWN", "CONNECTING", "GREETING", "READY",
                                "DEGRADED" };
     const char *link = st.link < 5 ? L[st.link] : "?";
+#endif
+
+    audio_stats_t a;
+    audio_out_stats(&a);
 
     char usb_ip[20], wifi_ip[20];
     netif_addr("ETH_DEF", usb_ip,  sizeof usb_ip);   /* the USB netif */

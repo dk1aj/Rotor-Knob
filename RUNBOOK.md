@@ -1,10 +1,20 @@
 # Rotor-Knob Runbook
 
-## Accepted primary v0.1.18 and companion v0.1.0
+## Stable baseline v0.1.20
+
+Use the signed primary package in `dist/Rotor-Knob-v0.1.20/` with the existing [Windows installation procedure](#windows-installation-and-recovery). The operator accepted installation, startup without a transceiver, WLAN, controller connectivity, dashboard and rotor operation. For future authorized installations, check WLAN association and dashboard access with the transceiver switched off, then check live rotor feedback separately. An absent rotor controller should leave Dashboard and CONFIG available when WLAN is up. GO/PARK require fresh live feedback, and STOP retains its existing priority. See the [ORDER #033 acceptance](docs/rotor/order033-transceiver-independence.md#final-operator-acceptance).
+
+For offline verification, run `python tools/rotorhost/startup_offline.py` from the repository root with the approved host GCC on `PATH`. Set `ROTOR_BUILD_DIR` to the isolated firmware build before running `python tools/rotorhost/web_api_check.py` against its linked web resources. Both fixtures are local simulations.
+
+## Historical Liquid Glass v0.1.19 reference
+
+ORDER #032 uses `dist/Rotor-Knob-v0.1.19/` for the signed primary package. Use the existing [Windows installation procedure](#windows-installation-and-recovery) with the verified primary identity, live partition table, hashes and non-erase plan. Keep v0.1.18 as the primary recovery reference and v0.1.0 on the companion. The [verification record](docs/rotor/order032-liquid-glass-v2.md) describes the production screenshots, browser measurements and limits. Installation and operator visual acceptance are separate from local package verification.
+
+## Historical v0.1.18 and companion v0.1.0 acceptance
 
 ORDER #031 closed the hardware acceptance of this pair. The ESP32-S3 remains the rotor control head. The ESP32-U4WDH companion responds to UART1 HELLO and sequenced PING requests on diagnostic protocol 6. The operator accepted automatic reconnection and the 30-minute test with 361/361 valid LIVE samples. See the [acceptance record](docs/rotor/order031-dual-processor.md#final-operator-acceptance).
 
-## Accepted baseline
+## Historical primary baselines
 
 The operator accepted Rotor-Knob v0.1.12 in hardware on 2026-12-22. Build environment: ESP-IDF 5.5.5, ESP32-S3, `VFO_RADIO=rotorknob`, LVGL 9.3.0 and the original RSA-3072 key. The verified installation package in `dist/Rotor-Knob-v0.1.12/` is the accepted reference. Its application SHA-256 is `5693D8D74E3E36FEE6F4A35301A4686C63F8362D6EC96C172EBB3A78B74B7B68`. Preserve all previous packages and device backups.
 

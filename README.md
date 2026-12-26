@@ -1,6 +1,6 @@
 # Rotor-Knob
 
-Rotor-Knob is an independent control head for the Yaesu-G1000DXC-Remote rotor controller. The accepted firmware pair is **Rotor-Knob v0.1.18** and **Rotor-Knob-Companion v0.1.0**. Both applications were built with ESP-IDF 5.5.5 and signed with RSA-3072. The primary uses LVGL 9.3.0. See the [controller project](https://github.com/dk1aj/Yaesu-G1000DXC-Remote) and the [hardware acceptance record](docs/rotor/order031-dual-processor.md#final-operator-acceptance).
+Rotor-Knob is an independent control head for the Yaesu-G1000DXC-Remote rotor controller. The stable firmware pair is **Rotor-Knob v0.1.20** and **Rotor-Knob-Companion v0.1.0**. Both applications were built with ESP-IDF 5.5.5 and signed with RSA-3072. The primary uses LVGL 9.3.0. The operator verified startup, WLAN, controller connectivity, dashboard and rotor operation without a transceiver. See the [controller project](https://github.com/dk1aj/Yaesu-G1000DXC-Remote) and the [v0.1.20 hardware acceptance](docs/rotor/order033-transceiver-independence.md#final-operator-acceptance).
 
 ## Physical knob
 
@@ -16,7 +16,7 @@ The hardware uses a 360 × 360 round touch display and a rotary encoder. The enc
 
 | Processor | Accepted firmware | Responsibility |
 | --- | --- | --- |
-| Primary ESP32-S3 | Rotor-Knob v0.1.18 | Owns the display, inputs, settings, Wi-Fi, webserver and UDP controller communication. Retains sole rotor authority and continues operating if the companion is absent. |
+| Primary ESP32-S3 | Rotor-Knob v0.1.20 | Owns the display, inputs, settings, Wi-Fi, webserver and UDP controller communication. Retains sole rotor authority and continues operating if the companion is absent. |
 | Secondary ESP32-U4WDH | Rotor-Knob-Companion v0.1.0 | Responds to UART diagnostics and reports its firmware and protocol version. |
 
 The crossed UART1 nets connect primary GPIO38 TX to companion GPIO18 RX and companion GPIO23 TX to primary GPIO48 RX. Protocol 6 uses 2,000,000 baud, 8N1, no hardware flow control and `A5 5A` frames with CRC-16/CCITT-FALSE. The primary initiates **HELLO**, and the companion replies with its identity. The primary sends a sequenced **PING** about every five seconds, and the companion echoes the sequence in **PONG**. The primary clears presence after the 15-second timeout and automatically retries HELLO. Rotor commands use the primary's existing UDP path.
@@ -25,13 +25,13 @@ Use the read-only `GET /api/companion` endpoint from the trusted LAN or `@compan
 
 ## Web interface
 
-The local web interface follows the approved RotorControl layout at its native 800 × 480 landscape resolution. v0.1.17 adds the operator-approved Liquid Glass styling in dark and light, including CONFIG. The compass, yellow control buttons and ten favorites fit without scrolling. Target selection alone never starts a movement.
+The local web interface follows the approved RotorControl layout at its native 800 × 480 landscape resolution. v0.1.20 carries forward the refined Liquid Glass dashboard and CONFIG in dark and light. The compass, yellow control buttons and ten favorites fit without scrolling. Target selection alone never starts a movement.
 
 | Liquid Glass dark | Liquid Glass light |
 | --- | --- |
-| ![Production dark dashboard, simulated feedback, 800 × 480](docs/rotor/previews/v0.1.17/web-800x480-en-dark.png) | ![Production light dashboard, simulated feedback, 800 × 480](docs/rotor/previews/v0.1.17/web-800x480-en-light.png) |
+| ![Production dark dashboard, simulated feedback, 800 × 480](docs/rotor/previews/v0.1.19/dashboard-800x480-dark.png) | ![Production light dashboard, simulated feedback, 800 × 480](docs/rotor/previews/v0.1.19/dashboard-800x480-light.png) |
 
-![Production CONFIG in the light theme, simulated network settings](docs/rotor/previews/v0.1.17/web-config-passwordless.png)
+![Production CONFIG in the light theme, simulated network settings](docs/rotor/previews/v0.1.19/config-800px-light.png)
 
 The browser captures use the production HTML with simulated telemetry and settings. The dashboard, CONFIG, TARGET, GO, STOP, PARK, favorites and ordinary settings work without a web login. Use **Configuration → Administration** for sensitive operations. Open the device by IP address or as `rotor-knob.local`. Web and diagnostic access are intended for a trusted LAN. Keep HTTP and the existing TCP diagnostic stream off the public Internet. Wi-Fi authentication and controller-side authorization remain in force.
 
@@ -39,7 +39,7 @@ The device queries the existing controller protocol over UDP (local port 12001, 
 
 ## Installation and recovery
 
-The signed packages are stored locally in `dist/Rotor-Knob-v0.1.18/` and `dist/Rotor-Knob-Companion-v0.1.0/`. The primary uses the verified non-erase installation plan. For primary recovery, identify the native ESP32-S3 USB Serial/JTAG interface, verify the live chip, MAC, flash capacity, security state and layout, then follow the approved package or same-device restore procedure in the [runbook](RUNBOOK.md#windows-installation-and-recovery).
+The signed packages are stored locally in `dist/Rotor-Knob-v0.1.20/` and `dist/Rotor-Knob-Companion-v0.1.0/`. The primary uses the verified non-erase installation plan. For primary recovery, identify the native ESP32-S3 USB Serial/JTAG interface, verify the live chip, MAC, flash capacity, security state and layout, then follow the approved package or same-device restore procedure in the [runbook](RUNBOOK.md#windows-installation-and-recovery).
 
 Companion recovery uses the separate CH340 USB route. Identify the companion by USB topology and ROM chip and MAC, verify the 4 MiB flash and factory layout, and compare the bootloader and table against the two verified same-device backups. The accepted companion installation writes only the signed factory application starting at `0x10000`. Its rollback uses the original bytes for those same application sectors, followed by independent readback and normal boot verification. Full-device restoration requires its own authorization. See the [recovery qualification](docs/rotor/order029-companion-recovery.md) and [application recovery procedure](RUNBOOK.md#companion-recovery-qualification).
 
@@ -75,7 +75,7 @@ Relevant tests are in `tools/rotorhost` (UDP, NVS, HTTP, browser and embedded re
 - [Specification](SPEC.md), [plan](PLAN.md), [status](STATUS.md) and [decisions](DECISIONS.md)
 - [Change history](CHANGELOG.md) and [runbook](RUNBOOK.md)
 
-Read-only LAN samples recorded heap, PSRAM and HTTP response times on v0.1.17. The accepted firmware pair recorded UART heartbeat round-trip times from 454 to 2,170 µs with a median of 1,016 µs. Per-core CPU utilization, UDP round-trip latency and UART throughput remain **NOT MEASURED**. See the [earlier measurements](docs/rotor/order028-dual-processor.md#resource-measurements) and the [accepted pair's results](docs/rotor/order031-dual-processor.md#30-minute-stability-verification).
+Read-only LAN samples recorded heap, PSRAM and HTTP response times on v0.1.17. The v0.1.18 primary and v0.1.0 companion recorded UART heartbeat round-trip times from 454 to 2,170 µs with a median of 1,016 µs. Per-core CPU utilization, UDP round-trip latency and UART throughput remain **NOT MEASURED**. See the [earlier measurements](docs/rotor/order028-dual-processor.md#resource-measurements) and the [v0.1.18 stability results](docs/rotor/order031-dual-processor.md#30-minute-stability-verification).
 
 ## Third-party credits
 

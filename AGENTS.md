@@ -14,6 +14,14 @@ These rules apply to the entire repository `D:\DOKU\GURU\Rotor-Knob`. More speci
 
 Inspect the existing state, describe files, commands, risks and verification, execute the authorized scope, verify the result and maintain STATUS.md and DECISIONS.md. When an order grants end-to-end approval, proceed through its authorized phases without additional intermediate approval. Otherwise obtain explicit approval before mutations and hardware operations. Record exactly one next step upon completion.
 
+### ORDER #033 — Independent rotor startup (accepted)
+
+The operator accepts v0.1.20 after successful installation and hardware verification, including startup without a transceiver. Final acceptance authorizes documentation closure, one commit of the related accepted source and documentation, and a normal push to `rotorknob`. Preserve the signed local non-erase package, prior releases and third-party credits. Further firmware changes, hardware access and flashing require separate authorization.
+
+### ORDER #032 — Liquid Glass web refinement
+
+The operator authorizes the v0.1.19 web styling, production-browser captures and regressions, and the signed local non-erase primary package using v0.1.18 as the accepted baseline. Preserve web geometry, typography, supported languages, themes, inputs and controller behavior. Preserve the physical display, DK1AJ boot screen, companion v0.1.0, hardware protections and prior packages. Finish at operator installation and visual acceptance. Flashing, Git commit and push require separate authorization.
+
 ### ORDER #031 — Final acceptance and publication
 
 The operator accepts primary v0.1.18 and companion v0.1.0, including the 30-minute test. The operator confirmed deliberate GO and PARK commands and no unintended movement. The 60-minute test is cancelled. Close ORDER #030 and ORDER #031. Publish one reviewed source and documentation commit to `rotorknob` and create the annotated `v0.1.18` and `companion-v0.1.0` tags. Preserve `main`, previous tags and third-party credits. Firmware changes, builds, hardware operations, further tests and force-push are outside this order.

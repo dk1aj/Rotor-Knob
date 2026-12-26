@@ -31,6 +31,7 @@ static uint16_t bound_port, dest_port;
 static uint32_t dest_ip;
 static char last_packet[80];
 static jmp_buf completed;
+static void (*observe_link)(bool network, bool controller, bool demo);
 
 esp_err_t nvs_open(const char *ns, int mode, nvs_handle_t *out)
 { assert(!strcmp(ns,"rotorcfg")); if (!active.size && mode == NVS_READONLY) return ESP_ERR_NVS_NOT_FOUND; *out = 1; return ESP_OK; }
@@ -155,11 +156,14 @@ void vTaskDelay(unsigned ticks)
     rotor_status_t s;rotor_client_status(&s);
     uint32_t gen=rotor_settings_get(NULL);
     if(stage==0){assert(s.simulated&&s.position_valid&&sockets==0&&sends==0);uint32_t rev=rotor_client_command_revision();
+        if (observe_link) observe_link(true, false, true);
         assert(rotor_client_command_checked(ROTOR_CMD_GO,128,gen,rev)==ESP_OK);
         assert(rotor_client_command_checked(ROTOR_CMD_GO,128,gen,rev)==ESP_ERR_INVALID_STATE);
         rotor_client_test();stage=1;}
     else if(stage==1){assert(s.simulated&&s.geographic_tenths>720&&sends==0);assert(rotor_client_command(ROTOR_CMD_PARK,0,gen)==ESP_OK);live(false,"192.0.2.10",13000,13001);stage=2;}
-    else if(stage==8){assert(!s.position_valid&&!s.link_ok&&closes==1&&moves==0);connected=true;stage=9;}
+    else if(stage==8){assert(!s.position_valid&&!s.link_ok&&closes==1&&moves==0);
+        if (observe_link) observe_link(false, false, false);
+        connected=true;stage=9;}
     else if(stage==13){assert(s.simulated&&s.position_valid&&sockets==3&&closes==3&&moves==1);uint32_t rev=rotor_client_command_revision();
         assert(rotor_client_command(ROTOR_CMD_STOP,0,gen)==ESP_OK);
         assert(rotor_client_command_checked(ROTOR_CMD_PARK,0,gen,rev)==ESP_ERR_INVALID_STATE);
@@ -185,8 +189,12 @@ int fake_recvfrom(int fd,void *buf,size_t n,int flags,struct sockaddr *a,socklen
     struct sockaddr_in *from=(struct sockaddr_in *)a;from->sin_family=AF_INET;from->sin_port=dest_port;from->sin_addr.s_addr=dest_ip;
     const char *reply="AZ:72.0\r";
     if(stage==2){assert(sockets==1&&bound_port==htons(13001)&&dest_port==htons(13000)&&!strcmp(last_packet,"<PST>AZ?</PST>")&&moves==0);stage=3;}
-    else if(stage==3){assert(s.position_valid&&s.link_ok&&!s.simulated&&s.geographic_tenths==720&&moves==0);reply="AZ:invalid\r";stage=4;}
-    else if(stage==4){assert(!s.position_valid&&!s.link_ok&&s.invalid_replies==1);from->sin_port=htons(12099);stage=5;}
+    else if(stage==3){assert(s.position_valid&&s.link_ok&&!s.simulated&&s.geographic_tenths==720&&moves==0);
+        if (observe_link) observe_link(true, true, false);
+        reply="AZ:invalid\r";stage=4;}
+    else if(stage==4){assert(!s.position_valid&&!s.link_ok&&s.invalid_replies==1);
+        if (observe_link) observe_link(true, false, false);
+        from->sin_port=htons(12099);stage=5;}
     else if(stage==5){assert(!s.position_valid&&s.invalid_replies==2);reply="AZ:359.9\r";stage=6;}
     else if(stage==6){assert(s.position_valid&&s.geographic_tenths==3599);now+=3000000;stage=7;return -1;}
     else if(stage==7){assert(!s.position_valid&&!s.link_ok&&moves==0&&!strcmp(last_packet,"<PST>AZ?</PST>"));connected=false;stage=8;return -1;}
@@ -212,6 +220,8 @@ int fake_recvfrom(int fd,void *buf,size_t n,int flags,struct sockaddr *a,socklen
 int main(void)
 {
     validate_storage();
+    /* Migration used the old setting; the running rotor has its own endpoint. */
+    old_cfg.radio_host[0] = '\0';
     assert(rotor_client_start()==ESP_OK&&task_fn);
     if(!setjmp(completed))task_fn(NULL);
     puts("PASS actual UDP task: Demo isolation, exact query framing, invalid/source/stale rejection, wrap, query-only reconnect, explicit GO, discarded queued PARK, local Demo STOP");

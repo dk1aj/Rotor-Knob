@@ -1,5 +1,16 @@
 # Rotor-Knob Changelog
 
+## 2026-12-26 — ORDER #033, v0.1.20 accepted stable release
+
+- Rotor-Knob starts networking from its WLAN profiles and keeps access point provisioning for missing or unavailable WLAN. The inherited transceiver address lookup and its retry messages are removed from the Rotor-Knob startup path.
+- Serial and HTTP status distinguish WLAN association from fresh LIVE rotor feedback. DEMO remains independent. The signed release carries forward the v0.1.19 Liquid Glass pages and existing settings.
+- The operator confirmed successful installation, hardware verification, startup without a transceiver, WLAN, rotor-controller connectivity, dashboard and rotor operation. ORDER #033 is closed and v0.1.20 is the stable primary baseline. See the [acceptance and test report](docs/rotor/order033-transceiver-independence.md).
+
+## 2026-12-26 — ORDER #032, v0.1.19 Liquid Glass candidate
+
+- Refined the production dashboard and CONFIG glass styling in both themes. Browser comparisons verified the v0.1.18 layout, fonts and controls. Captured both 800 × 480 dashboards, both CONFIG themes and a mobile dashboard using simulated data.
+- Passed the browser and offline regressions and prepared the RSA-3072-signed primary non-erase package. Operator installation and visual acceptance are pending. See the [verification record](docs/rotor/order032-liquid-glass-v2.md).
+
 ## 2026-12-26 — ORDER #031, primary v0.1.18 and companion v0.1.0
 
 - Installed the signed companion v0.1.0 application in the existing factory slot. Verified application readback, preserved flash regions, live HELLO/PING/PONG exchange with primary v0.1.18, automatic reconnection and 30 minutes of stable hardware operation. See the [implementation record](docs/rotor/order031-dual-processor.md).

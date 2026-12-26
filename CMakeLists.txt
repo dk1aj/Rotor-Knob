@@ -27,5 +27,5 @@ if(VFO_KV_TEST)
     message(WARNING "VFO_KV_TEST: this build has the settings' test endpoints")
 endif()
 
-set(PROJECT_VER "v0.1.18")
+set(PROJECT_VER "v0.1.20")
 project(vfo-knob-${VFO_RADIO})

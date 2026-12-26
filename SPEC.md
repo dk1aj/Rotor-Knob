@@ -1,8 +1,20 @@
 # Rotor-Knob Firmware Specification
 
-## Current accepted release — primary v0.1.18 and companion v0.1.0
+## Current accepted release — primary v0.1.20 and companion v0.1.0
 
-ORDER #031 records operator acceptance of the primary ESP32-S3 and the dedicated ESP32-U4WDH responder. The primary remains the sole rotor authority for physical controls, configuration, Wi-Fi, webserver and UDP. The companion provides UART diagnostics. ORDER #028 records acceptance of the Liquid Glass web interface and integrated ORDER #026 access policy retained by v0.1.18. See the [current hardware acceptance](docs/rotor/order031-dual-processor.md#final-operator-acceptance) and [previous release](docs/rotor/releases/v0.1.17/acceptance.md).
+ORDER #033 records operator acceptance of primary v0.1.20, including startup without a transceiver. The primary ESP32-S3 remains the sole rotor authority for physical controls, configuration, Wi-Fi, webserver and UDP. The ESP32-U4WDH companion provides UART diagnostics. Its v0.1.0 acceptance is recorded in ORDER #031. See the [primary acceptance](docs/rotor/order033-transceiver-independence.md#final-operator-acceptance) and [companion acceptance](docs/rotor/order031-dual-processor.md#final-operator-acceptance).
+
+## ORDER #033 — v0.1.20 independent startup
+
+- The primary's WLAN supervisor starts from the saved WLAN profiles and runs the existing provisioning flow when necessary. The transceiver address, discovery, handshake and connection state are outside the Rotor-Knob startup path.
+- The production dashboard and CONFIG are served independently of live rotor feedback. The rotor task opens its UDP socket only when WLAN and the configured rotor-controller IPv4 address are available. Fresh, validated `AZ?` replies establish live controller status. GO and PARK retain their fresh-feedback requirement. STOP retains its existing priority and delivery rules.
+- WLAN association, live controller feedback and DEMO are separate diagnostic states. The physical `NO LINK` indicator denotes missing fresh rotor-controller feedback. `/api/status` retains its existing fields and uses real live rotor feedback for `link`. `/api/rotor` retains `wifi_connected`, `position_valid`, `link_ok` and `simulated`.
+
+## ORDER #032 — v0.1.19 Liquid Glass web refinement
+
+- The dashboard and CONFIG use theme-specific ambient lighting, translucent glass cards and static directional highlights. The browser renders the backdrop filter locally. The fallback uses the same visual geometry and tinted surfaces without requiring filter support.
+- Preserve the v0.1.18 dashboard's 800 × 480 layout, existing typography, compass hit area and scale, needles, favorite values and positions, language switching, theme inheritance and responsive behavior. Retain the current HTTP, UDP, settings and companion behavior.
+- The signed v0.1.19 package was the web resource reference for v0.1.20. ORDER #033 carries those resources forward byte for byte.
 
 ## ORDER #030 — v0.1.18 diagnostic UART
 

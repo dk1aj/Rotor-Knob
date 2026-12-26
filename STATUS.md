@@ -8,7 +8,7 @@ PLANNED, IN_PROGRESS, DONE, BLOCKED, FAILED
 
 DONE
 
-- CONFIRMED — DONE: The current supported baseline is primary v0.1.18 and companion v0.1.0. The operator accepted both firmware versions and the 30-minute stability test. ORDER #030 and ORDER #031 are closed. See the [final acceptance record](docs/rotor/order031-dual-processor.md#final-operator-acceptance).
+- CONFIRMED — DONE: The stable baseline is primary v0.1.20 and companion v0.1.0. The operator accepted primary installation and hardware operation under ORDER #033. The companion was accepted in ORDER #031. See the [v0.1.20 acceptance](docs/rotor/order033-transceiver-independence.md#final-operator-acceptance) and the [companion acceptance](docs/rotor/order031-dual-processor.md#final-operator-acceptance).
 - CONFIRMED — DONE: The operator confirmed v0.1.12 was installed and hardware-accepted on 2026-12-22. Authorized read-only device checks independently confirmed the exact production dashboard/configuration resources, passwordless access, protected API routes and native 800 × 480 layout. The operator explicitly approved Option 2, accepting CPU utilization as **NOT MEASURED**. Orders #018, #019 and #020 have completed their agreed implementation and acceptance gates. See `docs/rotor/order019-integration.md` and the preserved release metadata under `docs/rotor/releases/`.
 
 - CONFIRMED — DONE: The operator reported successful physical hardware acceptance of the earlier v0.1.9 baseline under ORDER #014. The application hash is `E39D87C2E9051F7B59E97B295801B4619DCFDE132185538FCE0FE3F6FC320181`, 1,773,568 bytes. All four package file sizes and SHA-256 values were independently rechecked. The package manifest preserves its original offline packaging evidence; this status record adds the operator's subsequent hardware acceptance. Individual physical measurements or live readback traces were not collected in ORDER #014.
@@ -44,6 +44,7 @@ All recorded orders below are DONE. References to earlier requirements or test l
 | #011.5 | DONE | Reproducible ESP-IDF 5.5.5 build environment. |
 | #012, #012.1, #012.2 | DONE | Encoder-only dial, final operator XML, signed v0.1.9 non-erase package and ORDER #014 acceptance. |
 | #014 | DONE | Baseline acceptance, cancellation and documentation/TODO consolidation. |
+| #033 | DONE | Operator accepted the installed v0.1.20, including startup without a transceiver, WLAN, controller link, dashboard and rotor operation. |
 
 ## Confirmed findings
 
@@ -370,6 +371,19 @@ Final build uses ESP-IDF v5.5.5, target `esp32s3`, variant `rotorknob`, build id
 - CONFIRMED — DONE: The primary detected the deliberate companion-only interruption and automatically resumed PING/PONG after the companion booted normally. All 41 LAN samples during the reconnection check showed valid LIVE feedback and continuous primary uptime.
 - CONFIRMED — DONE: The accepted 30-minute test recorded 361/361 valid LIVE measurements and companion presence in every sample. The primary logged 360 additional PONGs with no additional timeout. Both processors stayed up and the logs showed no new watchdog, panic or brownout. The operator confirmed the observed GO and PARK were deliberate, confirmed no unintended movement, and cancelled the 60-minute test and any further stability testing. See the [verification record](docs/rotor/order031-dual-processor.md).
 
+## ORDER #032 — Liquid Glass web refinement
+
+- CONFIRMED — DONE: The production dashboard and CONFIG use theme-specific ambient light, directional glass rims, local backdrop filtering and a tinted fallback. The Edge fixture matched v0.1.18 in all 14 geometry snapshots and verified the fallback, real touch interaction and both themes.
+- CONFIRMED — DONE: The five production browser captures and all offline HTTP, browser, UDP, UART, LVGL, NVS and Flasher regressions passed. The browser comparison recorded a median frame interval of 16.7 ms and the same idle request cadence as v0.1.18. Installed-device measurements for v0.1.19 are **NOT MEASURED**.
+- CONFIRMED — DONE: The RSA-3072-signed primary app and verified non-erase package are ready in `dist/Rotor-Knob-v0.1.19/`. SHA-256 is `707DD142FAB87D953633A2836B7C9B425CB6ED4682872F1C4F83BC50B255D569`. Operator installation and visual acceptance are **PLANNED**. See the [verification record](docs/rotor/order032-liquid-glass-v2.md).
+
+## ORDER #033 — Independent rotor startup (DONE)
+
+- CONFIRMED — DONE: The v0.1.19 ELF used the legacy radio resolver in its supervisor. The HTTP server and rotor task already started independently of that route. See the [root-cause analysis](docs/rotor/order033-transceiver-independence.md).
+- CONFIRMED — DONE: The Rotor-Knob WLAN supervisor and separate WLAN and live controller diagnostics passed offline startup, browser, HTTP, UDP, paired UART, NVS, native LVGL and Flasher regressions. The dashboard, CONFIG and provisioning resources are byte-identical to signed v0.1.19. See the [ORDER #033 test report](docs/rotor/order033-transceiver-independence.md#abnahmematrix).
+- CONFIRMED — DONE: The signed RSA-3072 v0.1.20 ESP32-S3 package is available under `dist/Rotor-Knob-v0.1.20/` with the verified non-erase plan, manifest and checksums. Application SHA-256 is `62FFF637721C727798E4BC44FD81F0F00436C32EACDD16C2E4F94D1B5E14CED2`.
+- CONFIRMED — DONE: The operator reports PASS for installation, hardware verification, startup without a transceiver, WLAN, rotor-controller connectivity, dashboard and rotor operation. v0.1.20 is accepted as the stable primary baseline. See the [final operator acceptance](docs/rotor/order033-transceiver-independence.md#final-operator-acceptance).
+
 ## Exactly one next step
 
-Use the accepted v0.1.18 and v0.1.0 pair as the baseline for the next separately authorized order.
+Await the next approved order.

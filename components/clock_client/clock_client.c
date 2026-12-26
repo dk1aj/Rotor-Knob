@@ -16,7 +16,14 @@
 #include "clock_client.h"
 #include "net_prov.h"
 
-const char *radio_link_name(void) { return "CLOCK"; }
+const char *radio_link_name(void)
+{
+#ifdef ROTOR_KNOB_NO_CLOCK_WEB
+    return "ROTORKNOB";
+#else
+    return "CLOCK";
+#endif
+}
 
 esp_err_t radio_start(const char *host, uint16_t port, const char *user, const char *pass)
 {

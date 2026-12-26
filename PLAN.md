@@ -1,5 +1,18 @@
 # Rotor-Knob Development Plan
 
+## ORDER #033 — Independent rotor startup and v0.1.20 (DONE)
+
+- Confirm the v0.1.19 startup path and distinguish the legacy transceiver gate from the WLAN join and Rotor-Knob UDP feedback path. Replace only the obsolete supervisor path and misleading diagnostics.
+- Verify saved-network startup with empty and obsolete radio settings, provisioning and independent dashboard and UDP behavior. Run HTTP, browser, UDP, paired UART, NVS, LVGL and Flasher regressions. Use the v0.1.19 signed web resources as the visual baseline.
+- Build the ESP32-S3 `rotorknob` target with ESP-IDF 5.5.5, LVGL 9.3.0 and `sdkconfig.rotorknob` in `build_order033/idf/`. Verify the original RSA-3072 signing reference, linked resources, image integrity and non-erase package. Record physical acceptance criteria as NOT TESTED until installation.
+- The operator accepted the installed firmware and hardware operation. See the [final acceptance](docs/rotor/order033-transceiver-independence.md#final-operator-acceptance).
+
+## ORDER #032 — Liquid Glass v0.1.19
+
+- Refine the production dashboard and CONFIG glass styling while preserving the original layout, typography, theme inheritance and event handling. Compare both themes and desktop and mobile layouts with v0.1.18 using the loopback browser fixture.
+- Run browser, HTTP, UDP, UART, LVGL, NVS and Flasher regressions. Capture the five requested production views. Record timed browser work and the measurement limits separately from hardware behavior.
+- Build the ESP32-S3 `rotorknob` target with ESP-IDF 5.5.5, LVGL 9.3.0 and `sdkconfig.rotorknob` in `build_order032/idf/`. Match the established RSA-3072 signing reference. Verify the signed app, embedded web resources and retained partition layout before assembling the local non-erase package. Stop at installation and visual acceptance.
+
 ## ORDER #031 — Final acceptance and publication
 
 - Record the verified bidirectional HELLO/PING/PONG exchange, automatic reconnection and 361/361 LIVE measurements. The operator accepted the 30-minute test and cancelled the 60-minute test. Close ORDER #030 and ORDER #031.

@@ -1002,13 +1002,18 @@ static void console_task(void *arg)
      * has a real button on the screen, so the console keeps only commands that
      * are safe to receive by accident: unkey and the aborts both STOP a
      * transmission, and the rest are read-only. */
+#if VFO_RADIO_ROTORKNOB
+    ESP_LOGI(TAG, "console: s=rotor/Wi-Fi status  r=rotate  x=screenshot  @companion=UART status");
+#else
     ESP_LOGI(TAG, "console: u=unkey  s=status  r=rotate  x=screenshot");
     ESP_LOGI(TAG, "         p=abort:pong-stale  d=abort:link-down");
+#endif
 
     for (;;) {
         uint8_t ch;
         if (usb_serial_jtag_read_bytes(&ch, 1, pdMS_TO_TICKS(200)) != 1) continue;
         switch (ch) {
+#if !VFO_RADIO_ROTORKNOB
         /* No key/toggle: see the banner above. Unkey stays -- it can only
          * ever make things safer. */
         case 'u': ESP_LOGI(TAG, "console: unkey");  radio_ptt_unkey();  break;
@@ -1016,6 +1021,7 @@ static void console_task(void *arg)
                   radio_ptt_force_abort(PTT_AB_PONG_STALE); break;
         case 'd': ESP_LOGI(TAG, "console: forcing link-down abort");
                   radio_ptt_force_abort(PTT_AB_LINK_DOWN);  break;
+#endif
         case 'x': ui_screenshot(); break;      /* read-only: tools/snap.py */
         case 'r': ui_cycle_rotation();
                   ESP_LOGI(TAG, "rotation -> %u degrees", ui_rotation() * 90u);
@@ -1039,6 +1045,13 @@ static void console_task(void *arg)
             break;
         }
         case 's': {
+#if VFO_RADIO_ROTORKNOB
+            rotor_status_t rotor;
+            rotor_client_status(&rotor);
+            ESP_LOGI(TAG, "Wi-Fi: %s; rotor controller: %s",
+                     net_prov_is_connected() ? "connected" : "offline",
+                     rotor.simulated ? "DEMO" : rotor.link_ok ? "fresh AZ? feedback" : "no fresh AZ? feedback");
+#else
             radio_status_t st; radio_get_status(&st);
             ESP_LOGI(TAG, "ptt=%s rung=%u reason=%s permit=0x%03X%s "
                           "pong=%ldms refusals=%u",
@@ -1047,6 +1060,7 @@ static void console_task(void *arg)
                      (unsigned)st.permit,
                      st.permit == PERMIT_ALL ? " (may key)" : " (BLOCKED)",
                      (long)st.pong_age_ms, (unsigned)st.ptt_refusals);
+#endif
             break;
         }
         default: break;
@@ -2756,6 +2770,7 @@ static void ui_task(void *arg)
     }
 }
 
+#if !VFO_RADIO_ROTORKNOB
 /* Does anything answer on this address and port? A plain TCP connect, used to
  * choose a transport.
  *
@@ -2778,6 +2793,7 @@ static bool host_answers(const char *ip, uint16_t port, int timeout_ms)
     close(fd);
     return ok;
 }
+#endif
 #endif
 
 /* Only now is WiFi worth its memory. Started once, whichever way it comes
@@ -2861,6 +2877,7 @@ static bool bt_radio_chosen(const vfo_cfg_t *cfg)
  * contain AetherSDR's LAN address, so the knob has to talk to the host's
  * cable-side address instead. WiFi is held back briefly so that a cable that
  * is merely slower to come up still wins. */
+#if !VFO_RADIO_ROTORKNOB
 static const char *pick_transport(const vfo_cfg_t *cfg, char *ip, size_t iplen,
                                   bool *via_usb)
 {
@@ -3005,6 +3022,7 @@ static const char *pick_transport(const vfo_cfg_t *cfg, char *ip, size_t iplen,
 #endif
     return ip;
 }
+#endif
 
 /* --- updates, asked on the dial ------------------------------------------
  *
@@ -3980,6 +3998,22 @@ RADIO_ONLY_FN static void second_chip_step_aside(void)
     bt_link_update_stop(BTL_UPD_WHY_KNOB);
 }
 
+#if VFO_RADIO_ROTORKNOB
+static void rotor_net_task(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        /* Provisioning owns the hotspot until a station network is available. */
+        if (wifi_setup()) {
+            vTaskDelay(pdMS_TO_TICKS(250));
+            continue;
+        }
+        if (net_prov_wifi_count() > 0) wifi_start_once();
+        ui_dim_tick(false);
+        vTaskDelay(pdMS_TO_TICKS(2000));
+    }
+}
+#else
 /* How long the way back to the setup firmware waits, from boot, for WiFi
  * before it settles for the SD card's copy: past a cable's grace, and a join. */
 #if CONFIG_VFO_USB_NET
@@ -4360,6 +4394,7 @@ RADIO_ONLY_FN static void net_task(void *arg)
         vTaskDelay(pdMS_TO_TICKS(2000));
     }
 }
+#endif
 
 #if CONFIG_VFO_PANEL_SELFTEST
 static void selftest_task(void *arg)
@@ -4615,7 +4650,12 @@ static size_t report_head(char *out, size_t cap)
     else
         n = addf(out, cap, n, "network: none joined\n");
 
-#if !VFO_RADIO_SETUP
+#if VFO_RADIO_ROTORKNOB
+    rotor_status_t rotor;
+    rotor_client_status(&rotor);
+    n = addf(out, cap, n, "rotor controller: %s\n", rotor.simulated ? "DEMO" :
+             rotor.link_ok ? "fresh AZ? feedback" : "no fresh AZ? feedback");
+#elif !VFO_RADIO_SETUP
     static const char *L[] = { "DOWN", "CONNECTING", "GREETING", "READY", "DEGRADED" };
     EXT_RAM_BSS_ATTR static radio_status_t st;     /* the server's one task: not its stack */
     radio_get_status(&st);
@@ -4631,7 +4671,12 @@ static size_t report_head(char *out, size_t cap)
              (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
 
-#if !VFO_RADIO_SETUP
+#if VFO_RADIO_ROTORKNOB
+    EXT_RAM_BSS_ATTR static char companion[BT_DIAG_JSON_SIZE];
+    int len = bt_diag_json(companion, sizeof companion);
+    if (len > 0 && len < (int)sizeof companion)
+        n = addf(out, cap, n, "companion UART: %s\n", companion);
+#elif !VFO_RADIO_SETUP
     EXT_RAM_BSS_ATTR static bt_link_status_t b;
     bt_link_status(&b);
     if (!b.companion)
@@ -4936,6 +4981,8 @@ void app_main(void)
 #if VFO_RADIO_SETUP
         /* TLS, for the firmwares' versions, on its own stack. */
         xTaskCreatePinnedToCore(setup_task, "setup", 10240, NULL, 3, NULL, 0);
+#elif VFO_RADIO_ROTORKNOB
+        xTaskCreatePinnedToCore(rotor_net_task, "net_sup", 6144, NULL, 3, NULL, 0);
 #else
         xTaskCreatePinnedToCore(net_task, "net_sup", 6144, NULL, 3, NULL, 0);
 #endif

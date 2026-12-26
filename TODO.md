@@ -1,6 +1,6 @@
 # Rotor-Knob maintenance priorities
 
-The operator accepted primary v0.1.18 and companion v0.1.0 in ORDER #031. ORDERS #030 and #031 are closed. Earlier firmware packages, Git tags and recovery images remain under their existing preservation rules.
+The stable baseline is primary v0.1.20, accepted in ORDER #033, and companion v0.1.0, accepted in ORDER #031. Earlier firmware packages, Git tags and recovery images remain under their existing preservation rules.
 
 | Priority | Genuine outstanding work |
 | --- | --- |
