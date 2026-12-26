@@ -26,6 +26,7 @@
 #include "phone_client.h"
 #endif
 #if VFO_RADIO_ROTORKNOB
+#include "bt_diag.h"
 #include "rotor_client.h"
 #include "rotor.h"
 #include "rotor_settings.h"
@@ -1023,6 +1024,13 @@ static void console_task(void *arg)
             char l[CON_LINE] = "@";
             if (!con_line(l + 1, sizeof l - 1, 1000)) break;
             if (!strncmp(l, "@wifi ", 6)) con_wifi(l + 6);
+#if VFO_RADIO_ROTORKNOB
+            else if (!strcmp(l, "@companion")) {
+                char json[BT_DIAG_JSON_SIZE];
+                int n = bt_diag_json(json, sizeof json);
+                if (n > 0 && n < (int)sizeof json) printf("@companion %s\n", json);
+            }
+#endif
 #if VFO_RADIO_SETUP
             /* tools/install-setup.sh's "@card begin", too late: only on the
              * start right after it wrote the knob (card_console_task). */
@@ -4962,6 +4970,9 @@ void app_main(void)
     /* Core 1 is the "feel" core: knob, haptics, touch and LVGL. Core 0 is
      * reserved for WiFi and lwIP, whose burst timing we cannot control. */
     xTaskCreatePinnedToCore(encoder_task, "enc_input", 4096, NULL, 15, NULL, 1);
+#if VFO_RADIO_ROTORKNOB
+    if (!safe) bt_diag_start();
+#endif
 #if VFO_RADIO_PHONE
     for (int c = 0; c < 2; c++)
         xTaskCreatePinnedToCoreWithCaps(probe_task, c ? "probe1" : "probe0", 4096,

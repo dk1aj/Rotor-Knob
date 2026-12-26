@@ -1,5 +1,9 @@
 # Rotor-Knob Runbook
 
+## Accepted primary v0.1.18 and companion v0.1.0
+
+ORDER #031 closed the hardware acceptance of this pair. The ESP32-S3 remains the rotor control head. The ESP32-U4WDH companion responds to UART1 HELLO and sequenced PING requests on diagnostic protocol 6. The operator accepted automatic reconnection and the 30-minute test with 361/361 valid LIVE samples. See the [acceptance record](docs/rotor/order031-dual-processor.md#final-operator-acceptance).
+
 ## Accepted baseline
 
 The operator accepted Rotor-Knob v0.1.12 in hardware on 2026-12-22. Build environment: ESP-IDF 5.5.5, ESP32-S3, `VFO_RADIO=rotorknob`, LVGL 9.3.0 and the original RSA-3072 key. The verified installation package in `dist/Rotor-Knob-v0.1.12/` is the accepted reference. Its application SHA-256 is `5693D8D74E3E36FEE6F4A35301A4686C63F8362D6EC96C172EBB3A78B74B7B68`. Preserve all previous packages and device backups.
@@ -13,6 +17,14 @@ The operator confirmed installation and authorized publication of v0.1.15 in ORD
 ## Accepted v0.1.17
 
 The operator accepted v0.1.17 in ORDER #028. Select `dist/Rotor-Knob-v0.1.17/` in Rotor-Knob-Flasher. Its manifest retains the non-erase plan. CONFIG follows the dashboard theme. Keep web and TCP diagnostic access on the trusted LAN. Treat an unverified USB bridge as an unknown device. A companion backup or restore requires a separately verified device identity and recovery path. See the [acceptance record](docs/rotor/releases/v0.1.17/acceptance.md).
+
+## Companion recovery qualification
+
+The control head has one USB-C socket. The archived upstream guide describes native ESP32-S3 USB in one orientation and the companion's CH340 in the other. ORDER #029 requires a confirmed device-side orientation change, matching Windows USB topology and the expected ROM chip and MAC before a companion flash read. Keep full device backups outside Git. Follow the [qualification record and recovery procedure](docs/rotor/order029-companion-recovery.md). Restoration requires a separate order.
+
+The accepted signed primary package is in `dist/Rotor-Knob-v0.1.18/`. Use the primary's native USB orientation and the [Windows installation procedure](#windows-installation-and-recovery) for an authorized installation or recovery. Verify the partition table and use the signed non-erase plan. For post-installation diagnosis, use `GET /api/companion` on the trusted LAN or `@companion` on the primary console. Check `uart_running`, presence, version, protocol, round-trip latency and communication counters.
+
+The accepted signed companion package is in `dist/Rotor-Knob-Companion-v0.1.0/`. For a separately authorized companion recovery, select the CH340 route by its USB topology and independently verify the ESP32-U4WDH ROM MAC, 4 MiB flash, protection state, bootloader and factory partition table against the same-device backups. Verify the signed package and its SHA-256 before using the factory application range `0x10000`–`0x38fff`. Preserve all regions outside that range. For an application rollback, use the original bytes from the verified same-device backup within the same range. Verify the independent readback and normal SPI flash boot before checking HELLO and the PING/PONG counters again. Use the private device recovery record for a separately authorized full restoration.
 
 ## ORDER #026 historical build
 
@@ -50,6 +62,13 @@ Pop-Location
 ```
 
 The DK1AJ source image is `components/ui/assets/dk1aj_2_inverted.png`. Use `python tools/mklogo.py` with Pillow to regenerate the 322 × 322 RGB565A8 image, scaled according to the visible alpha boundary and trimmed of transparent padding. The splash check links the production startup and update screens and exercises both rotations, the normal transition, screen replacement during boot and repeat cleanup. It also captures the backdrop and the ring at maximum zoom. Host allocator measurements are PC results.
+
+Run the production companion protocol against the host UART fixture:
+
+```powershell
+gcc -std=c11 -O1 -Wall -Wextra -Werror -Icomponents/bt_link -Icomponents/bt_link/include tools/rotorhost/companion_diag_offline.c components/bt_link/bt_diag_protocol.c -o build_rotorknob/companion-diag-offline.exe
+.\build_rotorknob\companion-diag-offline.exe
+```
 
 Run the linked production NVS and UDP host fixture:
 

@@ -344,3 +344,34 @@ The operator confirmed acceptance of firmware v0.1.13 in ORDER #024.
 - Options: Keep all Rotor-Knob functions on the S3, add peer diagnostics, or move the webserver to the companion.
 - Decision: Retain the current S3-only architecture. A separately authorized read-only monitoring experiment is the lowest-risk future option after confirming the companion recovery path and a measurable objective.
 - Rationale: Keep one control authority, one existing controller-facing IP/port and reliable physical controls. Splitting the webserver adds RF, security, versioning and recovery dependencies. See the [evaluation](docs/rotor/order028-dual-processor.md).
+
+## DEC-050 — Qualify the companion through the documented USB-C orientation
+
+- Status: ORDER #029 authorizes read-only qualification after explicit hardware confirmation. A restoration test remains separately authorized.
+- Context: The operator has one USB-C cable. The original source documents the second chip behind a CH340 in the opposite device-side orientation. The visible CP210x bridge did not follow disconnection of the primary USB route.
+- Decision: Correlate a controlled device-side orientation change with Windows USB topology, then require the expected ROM chip and MAC before inspecting flash contents. Preserve the existing signed vendor application as a recovery reference and verify a separately acquired full dump where supported.
+- Rationale: The bridge and COM number alone cannot identify the flash device. The staged evidence prevents attaching esptool to an unrelated bridge or to the main ESP32-S3.
+- Result: The chip and MAC matched and two full reads were identical. The deployed factory layout uses `TAIJI_KNOB_32` version `1`, with no OTA slots. The archived update procedure cannot restore that layout. Keep the device-specific direct recovery reference with the verified backup. The passive capture confirms normal SPI boot and Bluetooth startup by the factory app. Direct restoration remains experimentally unverified.
+
+## DEC-051 — Separate diagnostic UART traffic from the legacy companion feature task
+
+- Status: ORDER #030 is closed. ORDER #029 supplied the recovery qualification, and the operator accepted the installed v0.1.18 primary with the v0.1.0 companion in ORDER #031.
+- Context: The primary needs peer detection and latency without taking a dependency for display, networking or rotor control. The installed companion firmware differs from the archived OTA image.
+- Options: Reuse the complete legacy task with feature flags or share its UART initialization and framing with a dedicated low-priority worker.
+- Decision: Use a dedicated UART worker with HELLO, PING and PONG and a bounded snapshot for HTTP and serial reads. Exclude the legacy Bluetooth and companion update endpoints in the Rotor-Knob build. Keep all existing primary firmware protections.
+- Verification and risks: Host tests cover missing and delayed peers, invalid frames, timeout and reconnection. ELF inspection confirms the legacy task and updater are absent. Protocol compatibility and memory pressure on the actual device require live acceptance.
+- Installation result: Verified non-erase installation under separate operator approval. The initial peer was incompatible and the initial run contained unexpected primary resets. The three-minute LAN-only follow-up recorded no further reset. ORDER #031 confirmed the live exchange with the dedicated companion, automatic reconnection and stable operation for the accepted 30 minutes.
+
+## DEC-052 — Preserve the original companion and qualify a matching peer separately
+
+- Status: Historical troubleshooting decision. The operator separately approved the dedicated factory-slot responder recorded in DEC-053.
+- Context: The installed companion factory image uses 921,600 baud and a separate packet protocol. The signed archived v1.33.0 uses the primary's 2 Mbaud and CRC frame format, with a different flash table and bootloader.
+- Decision: Preserve the verified factory backups and the installed firmware. Recommend qualifying the complete matched archived bench package on spare equivalent hardware before considering migration of the installed companion.
+- Alternatives and risk: A baud-only change still leaves incompatible framing. An app-only replacement leaves the OTA-layout mismatch. A factory-protocol implementation requires a separately approved scope and passive capture before sending commands. See the [investigation](docs/rotor/order031-companion-uart.md).
+
+## DEC-053 — Use a dedicated responder in the existing factory slot
+
+- Status: ORDER #031 is closed. The factory-slot installation, bidirectional UART exchange and companion-only reconnection passed. The operator accepted the 30-minute run with 361/361 LIVE measurements, confirmed the deliberate GO and PARK commands and no unintended movement, and cancelled the original 60-minute test.
+- Context: The approved primary protocol works with a matching responder. The original signed v1.33.0 distribution uses another OTA layout. The existing factory image, both recovery backups and the physical UART nets are identified.
+- Decision: Retain the primary's verified signed v0.1.18 application. Build a minimal v0.1.0 companion using the existing link codec. Use the existing factory slot and preserve the original bootloader, table and device data. Verify hardware startup before testing reconnection and the operator-approved 30-minute observation.
+- Recovery boundary: Preserve both verified backups. Limit any same-device rollback to the application sectors touched by this install. Bootloader and partition-table updates require separate authorization.

@@ -19,9 +19,11 @@
 #include "freertos/task.h"
 #include "nvs.h"
 
+#include "bt_link_uart.h"
+
 static const char *TAG = "bt";
 
-#define LINK_UART   UART_NUM_1
+#define LINK_UART   BTL_UART
 /* The driver's rings: the heap puts them in PSRAM (the driver asks for
  * MALLOC_CAP_DEFAULT; init logs what it took of internal RAM, ~130 bytes).
  * Out, 2 kB is 10 ms of the wire, which empties it four times as fast as the
@@ -1982,25 +1984,9 @@ esp_err_t bt_link_init(void)
     s_tx = xSemaphoreCreateMutex();
     s_rx = heap_caps_calloc(1, sizeof *s_rx, MALLOC_CAP_SPIRAM);
     ESP_RETURN_ON_FALSE(s_tx && s_rx, ESP_ERR_NO_MEM, TAG, "memory");
-    const uart_config_t c = {
-        .baud_rate  = BTL_BAUD,
-        .data_bits  = UART_DATA_8_BITS,
-        .parity     = UART_PARITY_DISABLE,
-        .stop_bits  = UART_STOP_BITS_1,
-        .flow_ctrl  = UART_HW_FLOWCTRL_DISABLE,
-        .source_clk = UART_SCLK_DEFAULT,
-    };
     const size_t before = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
-    ESP_RETURN_ON_ERROR(uart_driver_install(LINK_UART, RX_RING, TX_RING, 0, NULL, 0), TAG, "uart");
+    ESP_RETURN_ON_ERROR(bt_link_uart_open(RX_RING, TX_RING), TAG, "uart");
     const size_t driver = before - heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
-    ESP_RETURN_ON_ERROR(uart_param_config(LINK_UART, &c), TAG, "uart config");
-    ESP_RETURN_ON_ERROR(uart_set_pin(LINK_UART, BOARD_PIN_COMPANION_TX, BOARD_PIN_COMPANION_RX,
-                                     UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE), TAG, "uart pins");
-    /* The receive FIFO's 128 bytes last 0.64 ms at 2 Mbit/s: the driver's
-     * default asks for them at 120, 40 us to spare. At 32 there are 0.5 ms --
-     * the headset's microphone comes this way, 50 kB/s of it. */
-    ESP_RETURN_ON_ERROR(uart_set_rx_full_threshold(LINK_UART, 32), TAG, "uart threshold");
-    ESP_RETURN_ON_ERROR(uart_set_rx_timeout(LINK_UART, 4), TAG, "uart timeout");
     audio_out_set_tap(tap);
     audio_in_set_ext_hook(mic_hook);
     ESP_RETURN_ON_FALSE(xTaskCreatePinnedToCoreWithCaps(link_task, "btlink", 4096, NULL, 5, NULL, 0,

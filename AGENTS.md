@@ -14,6 +14,18 @@ These rules apply to the entire repository `D:\DOKU\GURU\Rotor-Knob`. More speci
 
 Inspect the existing state, describe files, commands, risks and verification, execute the authorized scope, verify the result and maintain STATUS.md and DECISIONS.md. When an order grants end-to-end approval, proceed through its authorized phases without additional intermediate approval. Otherwise obtain explicit approval before mutations and hardware operations. Record exactly one next step upon completion.
 
+### ORDER #031 — Final acceptance and publication
+
+The operator accepts primary v0.1.18 and companion v0.1.0, including the 30-minute test. The operator confirmed deliberate GO and PARK commands and no unintended movement. The 60-minute test is cancelled. Close ORDER #030 and ORDER #031. Publish one reviewed source and documentation commit to `rotorknob` and create the annotated `v0.1.18` and `companion-v0.1.0` tags. Preserve `main`, previous tags and third-party credits. Firmware changes, builds, hardware operations, further tests and force-push are outside this order.
+
+### ORDER #030 — Companion UART diagnostics (closed)
+
+ORDER #030 implemented the primary v0.1.18 diagnostics and prepared the signed non-erase package. UART1 uses the existing pins and CRC-16 framing with HELLO, PING and PONG. Serial and HTTP diagnostics are read-only, and the primary retains sole rotor authority. ORDER #029 supplied the recovery qualification, and ORDER #031 supplied live hardware acceptance.
+
+### ORDER #029 — Companion access and recovery qualification
+
+The operator authorizes verification of the accepted v0.1.17 baseline, passive USB inventory, archive review and device-specific recovery documentation. Companion-only ROM identification and full read-only backup are authorized after independent target identification and operator confirmation of any physical steps and safe stationary conditions. Keep the primary ESP32-S3 operating normally. Stop at ambiguous identity, possible effect on the primary, restricted reads or unexpected behavior. Keep the verified ORDER #022 archive read-only. Write private companion data only to the authorized external backup directory after qualifying access. Restore the original normal boot state after authorized diagnostics. Compilation, firmware writes, security changes and Git writes are outside this order.
+
 ### ORDER #028 — Publish accepted v0.1.17 and investigate the companion
 
 The operator accepts v0.1.17 and authorizes release verification, current production UI captures and documentation, one release commit, an annotated v0.1.17 tag and normal push to `rotorknob`. Maintain the default branch, main and existing tags. The investigation authorizes read-only diagnostics and archive inspection. Stop at unverified hardware identity or unavailable read-only backup access. Preserve both processors, all firmware and backups, signatures and eFuses, GPIO and controller behavior. Firmware changes, flashing and implementation of a dual-processor design require separate authorization.

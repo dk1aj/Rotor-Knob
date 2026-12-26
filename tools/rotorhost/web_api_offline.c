@@ -46,8 +46,11 @@ static httpd_handle_t s_srv;
 #define WIFI_URIS 2
 #define SDR_URIS 0
 #define RADIOS_URIS 3
-#define BT_URIS 3
-#define ROTOR_URIS 2
+#define BT_URIS 0
+#define ROTOR_URIS 3
+#define BT_DIAG_JSON_SIZE 448
+static int bt_diag_json(char *buffer, size_t capacity)
+{ return snprintf(buffer, capacity, "{\"uart_running\":true,\"present\":false}"); }
 static bool default_login;
 static bool hotspot;
 static const char *request_host = "192.0.2.50";
@@ -217,6 +220,15 @@ static httpd_req_t route_request(const char *uri,int method,const char *authoriz
 static void check_routes(void)
 {
     assert(webcfg_start()==ESP_OK && server.count==server.max);
+    httpd_req_t diag=route_request("/api/companion",HTTP_GET,NULL,200);
+    assert(!diag.auth_challenge[0] && strstr(diag.response,"\"present\":false"));
+    route_request("/api/companion",HTTP_POST,NULL,404);
+    route_request("/api/bt",HTTP_GET,NULL,404);
+    route_request("/api/bt",HTTP_POST,NULL,404);
+    route_request("/api/bt/update",HTTP_POST,NULL,404);
+    hotspot=true;
+    route_request("/api/companion",HTTP_GET,NULL,404);
+    hotspot=false;
     httpd_req_t r=route_request("/config",HTTP_GET,NULL,200);
     assert(!r.auth_challenge[0] && r.sent==rotor_html_start);
     r=route_request("/config?login=1",HTTP_GET,NULL,200);
@@ -241,8 +253,8 @@ static void check_routes(void)
     route_request("/api/radio/set",HTTP_POST,auth,404);
     route_request("/api/status",HTTP_GET,NULL,200);
     route_request("/tz.txt",HTTP_GET,NULL,200);
-    const char *protected_gets[]={"/api/config","/api/ota","/api/coredump","/api/report","/api/screenshot","/api/bt","/api/wifi","/api/radios"};
-    const char *protected_posts[]={"/api/config","/api/ota","/api/ota/upload","/api/reboot","/api/card","/api/bt","/api/bt/update","/api/wifi","/api/radios","/api/radios/switch"};
+    const char *protected_gets[]={"/api/config","/api/ota","/api/coredump","/api/report","/api/screenshot","/api/wifi","/api/radios"};
+    const char *protected_posts[]={"/api/config","/api/ota","/api/ota/upload","/api/reboot","/api/card","/api/wifi","/api/radios","/api/radios/switch"};
     for(size_t i=0;i<sizeof protected_gets/sizeof *protected_gets;++i)
         route_request(protected_gets[i],HTTP_GET,NULL,403);
     for(size_t i=0;i<sizeof protected_posts/sizeof *protected_posts;++i){
@@ -266,7 +278,7 @@ static void check_routes(void)
     assert(!strcmp(r.location,"http://192.168.4.1/"));
     route_request("/api/config",HTTP_GET,auth,403);
     hotspot=false;
-    puts("PASS production routes: public dashboard/settings/status, 18 administrative method guards, default-login enrollment, captive portal, no authentication challenges");
+    puts("PASS production routes: public dashboard/settings/status, 15 administrative method guards, read-only companion diagnostics, legacy Bluetooth routes excluded, captive portal, no authentication challenges");
 }
 static httpd_req_t request(const char *authorization,const char *csrf,const char *body,int expected)
 {

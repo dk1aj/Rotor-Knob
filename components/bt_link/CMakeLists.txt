@@ -3,7 +3,8 @@
 # bt_level.c, a device's level, and bt_known.c, the devices connected before,
 # are plain C: test/host tests them.
 idf_component_register(
-    SRCS "bt_link.c" "bt_level.c" "bt_known.c"
+    SRCS "bt_link.c" "bt_link_uart.c" "bt_level.c" "bt_known.c"
+         "bt_diag.c" "bt_diag_protocol.c"
     INCLUDE_DIRS "include"
     REQUIRES board audio
     PRIV_REQUIRES esp_driver_uart esp_timer nvs_flash

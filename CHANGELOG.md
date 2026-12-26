@@ -1,5 +1,20 @@
 # Rotor-Knob Changelog
 
+## 2026-12-26 — ORDER #031, primary v0.1.18 and companion v0.1.0
+
+- Installed the signed companion v0.1.0 application in the existing factory slot. Verified application readback, preserved flash regions, live HELLO/PING/PONG exchange with primary v0.1.18, automatic reconnection and 30 minutes of stable hardware operation. See the [implementation record](docs/rotor/order031-dual-processor.md).
+- The operator accepted all 361/361 LIVE measurements, confirmed the deliberate GO and PARK commands with no unintended movement, and cancelled the original 60-minute test. ORDER #030 and ORDER #031 are closed.
+
+## 2026-12-24 — ORDER #031, companion link investigation
+
+- Identified the factory companion's distinct UART bit rate and framing from its verified flash backup. Confirmed the primary's expected pins and documented the signed v1.33.0 archive's compatibility and layout prerequisites. See the [investigation](docs/rotor/order031-companion-uart.md).
+
+## 2026-12-24 — ORDER #030, v0.1.18 candidate
+
+- Added asynchronous UART1 companion diagnostics for HELLO negotiation, heartbeat, version, latency, errors and reconnection. Read the status on the primary serial console or via the trusted-LAN JSON endpoint.
+- Excluded legacy companion Bluetooth and update routes from the Rotor-Knob build. The primary retains rotor control and its existing interfaces.
+- Installed the signed primary package with independent readback and matching settings storage. The dashboard, configuration, physical screen and LIVE feedback passed read-only checks. The companion handshake was not observed and reset investigation keeps hardware acceptance open. See [installation verification](docs/rotor/order030-installation.md).
+
 ## 2026-12-24 — ORDER #028, acceptance and publication of v0.1.17
 
 - Recorded operator acceptance of Liquid Glass and integrated passwordless operation. Verified the signed package and non-erase manifest. Captured the production LVGL, web and Windows Flasher interfaces with simulated input.

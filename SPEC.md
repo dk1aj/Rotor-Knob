@@ -1,8 +1,20 @@
 # Rotor-Knob Firmware Specification
 
-## Current accepted release — v0.1.17
+## Current accepted release — primary v0.1.18 and companion v0.1.0
 
-ORDER #028 records operator acceptance of the Liquid Glass web interface and integrated ORDER #026 access policy. The ESP32-S3 remains the sole rotor authority for the physical controls, Wi-Fi, webserver and existing UDP identity. Companion features are excluded from active Rotor-Knob initialization. See the [acceptance record](docs/rotor/releases/v0.1.17/acceptance.md) and [architecture report](docs/rotor/order028-dual-processor.md).
+ORDER #031 records operator acceptance of the primary ESP32-S3 and the dedicated ESP32-U4WDH responder. The primary remains the sole rotor authority for physical controls, configuration, Wi-Fi, webserver and UDP. The companion provides UART diagnostics. ORDER #028 records acceptance of the Liquid Glass web interface and integrated ORDER #026 access policy retained by v0.1.18. See the [current hardware acceptance](docs/rotor/order031-dual-processor.md#final-operator-acceptance) and [previous release](docs/rotor/releases/v0.1.17/acceptance.md).
+
+## ORDER #030 — v0.1.18 diagnostic UART
+
+- The ESP32-S3 starts companion diagnostics asynchronously in normal mode. UART1 uses the existing GPIO38 TX and GPIO48 RX, 2,000,000 baud, 8N1 and CRC-16/CCITT-FALSE framing. The primary retries HELLO every second while the peer is absent. It sends a sequenced PING every five seconds when connected and clears presence after 15 seconds without a valid exchange.
+- The serial console command `@companion` and trusted-LAN `GET /api/companion` report presence, advertised firmware and protocol, correlated round-trip latency, communication counters and sampled UART-driver heap deltas. The provisioning hotspot excludes this endpoint. The dashboard makes no diagnostic requests.
+- The primary handles only HELLO, PING and PONG on this link. Bluetooth audio, PTT, updates, OTA KEEP, rollback control, settings, reset and rotor forwarding are excluded. The primary remains operational with an absent or unresponsive companion. Installation follows ORDER #029 and requires explicit approval.
+
+## ORDER #031 — Dedicated companion and accepted UART exchange
+
+- Protocol 6 uses `A5 5A` framed messages over the crossed UART1 nets. Primary GPIO38 TX feeds companion GPIO18 RX, and companion GPIO23 TX feeds primary GPIO48 RX. Companion v0.1.0 replies to HELLO with protocol and firmware version and echoes the four-byte PING sequence in PONG.
+- The companion application uses the existing factory slot at `0x10000` with its qualified bootloader and partition table. Keep the same-device recovery backups private and follow the [recovery runbook](RUNBOOK.md#companion-recovery-qualification).
+- The live link, automatic reconnection and 361/361 valid LIVE samples passed. The operator confirmed the observed GO and PARK commands were intentional and confirmed no unintended movement. The accepted observation lasted 30 minutes. The original 60-minute requirement was cancelled.
 
 ## ORDER #026 — v0.1.16 trusted-LAN web operation
 

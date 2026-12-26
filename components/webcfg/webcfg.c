@@ -60,6 +60,7 @@
 #include "wallclock.h"
 #include "usb_net.h"
 #if VFO_RADIO_ROTORKNOB
+#include "bt_diag.h"
 #include "esp_random.h"
 #include "rotor_settings.h"
 #include "rotor_client.h"
@@ -69,7 +70,7 @@ extern const char rotor_html_start[] asm("_binary_rotor_html_start");
 extern const char rotor_html_end[] asm("_binary_rotor_html_end");
 extern const char dashboard_html_gz_start[] asm("_binary_dashboard_html_gz_start");
 extern const char dashboard_html_gz_end[] asm("_binary_dashboard_html_gz_end");
-#define ROTOR_URIS 2
+#define ROTOR_URIS 3
 static uint32_t rotor_web_session;
 #else
 #define ROTOR_URIS 0
@@ -2125,7 +2126,7 @@ static esp_err_t sdr_test_h(httpd_req_t *r)
 
 /* ------------------------------------------ Bluetooth headset or speaker */
 
-#if !VFO_RADIO_SETUP
+#if !VFO_RADIO_SETUP && !VFO_RADIO_ROTORKNOB
 #define BT_URIS 3
 
 static void bda_text(const uint8_t *b, char *s)
@@ -2711,6 +2712,15 @@ static esp_err_t rotor_json(httpd_req_t *r, bool export_config)
 static esp_err_t rotor_get(httpd_req_t *r)
 {
     return rotor_json(r, false);
+}
+
+static esp_err_t companion_get(httpd_req_t *r)
+{
+    if (net_prov_ap_active()) return httpd_resp_send_404(r);
+    char json[BT_DIAG_JSON_SIZE];
+    int n = bt_diag_json(json, sizeof json);
+    if (n < 0 || n >= (int)sizeof json) return httpd_resp_send_500(r);
+    return send_json(r, json);
 }
 
 static unsigned rotor_field_id(const char *key)
@@ -3428,6 +3438,7 @@ esp_err_t webcfg_start(void)
     const httpd_uri_t rotor_uris[] = {
         { .uri = "/api/rotor", .method = HTTP_GET, .handler = rotor_get },
         { .uri = "/api/rotor", .method = HTTP_POST, .handler = rotor_post },
+        { .uri = "/api/companion", .method = HTTP_GET, .handler = companion_get },
     };
     for (size_t i = 0; i < sizeof rotor_uris / sizeof rotor_uris[0]; ++i)
         httpd_register_uri_handler(s_srv, &rotor_uris[i]);
@@ -3463,7 +3474,7 @@ esp_err_t webcfg_start(void)
     for (size_t i = 0; i < sizeof sdr_uris / sizeof sdr_uris[0]; i++)
         httpd_register_uri_handler(s_srv, &sdr_uris[i]);
 #endif
-#if !VFO_RADIO_SETUP
+#if BT_URIS
     static const httpd_uri_t bt_uris[] = {
         { .uri = "/api/bt", .method = HTTP_GET,  .handler = bt_get_h },
         { .uri = "/api/bt", .method = HTTP_POST, .handler = bt_post_h },

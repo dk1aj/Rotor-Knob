@@ -1,6 +1,6 @@
 # Rotor-Knob
 
-Rotor-Knob is the independent ESP32-S3 control head for the Yaesu-G1000DXC-Remote rotor controller. The operator accepted **v0.1.17**, built with ESP-IDF 5.5.5, LVGL 9.3.0 and RSA-3072 application signing. See the [controller project](https://github.com/dk1aj/Yaesu-G1000DXC-Remote) and the [v0.1.17 acceptance record](docs/rotor/releases/v0.1.17/acceptance.md).
+Rotor-Knob is an independent control head for the Yaesu-G1000DXC-Remote rotor controller. The accepted firmware pair is **Rotor-Knob v0.1.18** and **Rotor-Knob-Companion v0.1.0**. Both applications were built with ESP-IDF 5.5.5 and signed with RSA-3072. The primary uses LVGL 9.3.0. See the [controller project](https://github.com/dk1aj/Yaesu-G1000DXC-Remote) and the [hardware acceptance record](docs/rotor/order031-dual-processor.md#final-operator-acceptance).
 
 ## Physical knob
 
@@ -12,7 +12,16 @@ The images were rendered by the native v0.1.17 LVGL harness at the round display
 
 The hardware uses a 360 × 360 round touch display and a rotary encoder. The encoder selects the mechanical TARGET request from 0 to 450 degrees. White ACTUAL is validated geographic feedback from the controller. GO and PARK require explicit action, and STOP stays accessible. The needles are display-only. Wi-Fi setup, persistent CONFIG settings, haptics, favorites and the existing diagnostics are available.
 
-The dual-core ESP32-S3 owns the display, inputs, configuration, Wi-Fi, webserver and rotor state. The board also has a secondary ESP32-U4WDH used by the original firmware for Classic Bluetooth over UART. Rotor-Knob v0.1.17 operates independently of that companion link. See the [dual-processor investigation](docs/rotor/order028-dual-processor.md).
+## Dual-processor architecture
+
+| Processor | Accepted firmware | Responsibility |
+| --- | --- | --- |
+| Primary ESP32-S3 | Rotor-Knob v0.1.18 | Owns the display, inputs, settings, Wi-Fi, webserver and UDP controller communication. Retains sole rotor authority and continues operating if the companion is absent. |
+| Secondary ESP32-U4WDH | Rotor-Knob-Companion v0.1.0 | Responds to UART diagnostics and reports its firmware and protocol version. |
+
+The crossed UART1 nets connect primary GPIO38 TX to companion GPIO18 RX and companion GPIO23 TX to primary GPIO48 RX. Protocol 6 uses 2,000,000 baud, 8N1, no hardware flow control and `A5 5A` frames with CRC-16/CCITT-FALSE. The primary initiates **HELLO**, and the companion replies with its identity. The primary sends a sequenced **PING** about every five seconds, and the companion echoes the sequence in **PONG**. The primary clears presence after the 15-second timeout and automatically retries HELLO. Rotor commands use the primary's existing UDP path.
+
+Use the read-only `GET /api/companion` endpoint from the trusted LAN or `@companion` on the primary serial console to inspect presence, identity, counters and round-trip time. Hardware verification confirmed traffic in both directions, automatic recovery after a companion-only interruption and 361/361 valid LIVE samples during the accepted 30-minute test. See the [verification record](docs/rotor/order031-dual-processor.md).
 
 ## Web interface
 
@@ -30,7 +39,9 @@ The device queries the existing controller protocol over UDP (local port 12001, 
 
 ## Installation and recovery
 
-The accepted signed package is stored locally in `dist/Rotor-Knob-v0.1.17/`. The existing partition table is verified before installation. The installation uses the non-erase plan and preserves NVS, storage and the alternate OTA slot. See the [manifest](docs/rotor/releases/v0.1.17/manifest.json), [SHA-256 checksums](docs/rotor/releases/v0.1.17/SHA256SUMS.txt) and [installation runbook](RUNBOOK.md).
+The signed packages are stored locally in `dist/Rotor-Knob-v0.1.18/` and `dist/Rotor-Knob-Companion-v0.1.0/`. The primary uses the verified non-erase installation plan. For primary recovery, identify the native ESP32-S3 USB Serial/JTAG interface, verify the live chip, MAC, flash capacity, security state and layout, then follow the approved package or same-device restore procedure in the [runbook](RUNBOOK.md#windows-installation-and-recovery).
+
+Companion recovery uses the separate CH340 USB route. Identify the companion by USB topology and ROM chip and MAC, verify the 4 MiB flash and factory layout, and compare the bootloader and table against the two verified same-device backups. The accepted companion installation writes only the signed factory application starting at `0x10000`. Its rollback uses the original bytes for those same application sectors, followed by independent readback and normal boot verification. Full-device restoration requires its own authorization. See the [recovery qualification](docs/rotor/order029-companion-recovery.md) and [application recovery procedure](RUNBOOK.md#companion-recovery-qualification).
 
 The v0.1.15 baseline has a recorded operator installation. v0.1.16 is the signing reference and functional basis for v0.1.17. Keep signed images and device recovery backups in private storage. See the [baseline manifest](docs/rotor/releases/v0.1.15/manifest.json), [SHA-256 checksums](docs/rotor/releases/v0.1.15/SHA256SUMS.txt), [verification report](docs/rotor/order025-logo.md) and [operator acceptance record](docs/rotor/releases/v0.1.15/acceptance.md).
 
@@ -64,7 +75,7 @@ Relevant tests are in `tools/rotorhost` (UDP, NVS, HTTP, browser and embedded re
 - [Specification](SPEC.md), [plan](PLAN.md), [status](STATUS.md) and [decisions](DECISIONS.md)
 - [Change history](CHANGELOG.md) and [runbook](RUNBOOK.md)
 
-READ-ONLY LAN samples recorded heap, PSRAM and HTTP response times on the installed v0.1.17. Per-core CPU utilization, UDP round-trip latency and live UART throughput remain **NOT MEASURED**. See the [measurements and limitations](docs/rotor/order028-dual-processor.md#resource-measurements).
+Read-only LAN samples recorded heap, PSRAM and HTTP response times on v0.1.17. The accepted firmware pair recorded UART heartbeat round-trip times from 454 to 2,170 µs with a median of 1,016 µs. Per-core CPU utilization, UDP round-trip latency and UART throughput remain **NOT MEASURED**. See the [earlier measurements](docs/rotor/order028-dual-processor.md#resource-measurements) and the [accepted pair's results](docs/rotor/order031-dual-processor.md#30-minute-stability-verification).
 
 ## Third-party credits
 

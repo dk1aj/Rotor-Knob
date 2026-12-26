@@ -1,5 +1,16 @@
 # Rotor-Knob Development Plan
 
+## ORDER #031 — Final acceptance and publication
+
+- Record the verified bidirectional HELLO/PING/PONG exchange, automatic reconnection and 361/361 LIVE measurements. The operator accepted the 30-minute test and cancelled the 60-minute test. Close ORDER #030 and ORDER #031.
+- Document both processor roles, the UART protocol and device-specific recovery. Publish the reviewed source and documentation to `rotorknob` with the annotated `v0.1.18` and `companion-v0.1.0` tags. Verify the default branch, GitHub README, both tag targets and preserved refs.
+
+## ORDER #030 — Diagnostic UART and signed v0.1.18 (completed)
+
+- Reuse UART1 and the shared CRC-framed codec with a low-priority worker. Keep the three diagnostic messages and leave the existing rotor and display paths independent.
+- Verify framing, absence, delayed startup, timeout, reconnection, restricted UART and HTTP operations, and affected host regressions. Compare linker resources against v0.1.17 and measure runtime memory after approved installation.
+- Prepare the signed primary non-erase package. Gate installation on ORDER #029 qualification and operator approval, then check live peer identity, latency, resource deltas and stability.
+
 ## ORDER #028 — Accepted release and dual-processor investigation
 
 - Verify the installed and signed v0.1.17 release, its non-erase plan, credits and current production previews. Record operator acceptance and close ORDERS #026 and #027.
