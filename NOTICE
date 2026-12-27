@@ -1,3 +1,10 @@
+Rotor-Knob
+Copyright 2026 DK1AJ for the original Rotor-Knob contributions documented in
+docs/rotor/order041-license-audit.md.
+
+Rotor-Knob is an independent amateur radio project derived from VFO-Knob.
+Original project and component notices apply to their respective material.
+
 VFO-Knob
 Copyright 2026 Joeri Van Dooren / Guru-RF
 
@@ -19,15 +26,25 @@ as components/ui/assets/dk1aj_2_inverted.png.
 Third-party components distributed with, or built into, the firmware are
 listed in THIRD_PARTY_LICENSES.
 
-Rotor-Knob v0.1.5 embeds adapted compass coordinate and cardinal-direction
+The Rotor-Knob dashboard carries adapted compass coordinate and cardinal-direction
 functionality from RotorControl (stefan-wr/esp-rotor-control), Apache-2.0,
 revision 5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44. Modifications implement
-Rotor-Knob's shared target, explicit movement requests, local authenticated
+Rotor-Knob's shared target, explicit movement requests, local
 HTTP API and instrument design. See docs/rotor/web-upstream.md.
 
-Rotor-Knob v0.1.12 also adapts the RotorControl petrol-blue CSS palette,
+From v0.1.12, Rotor-Knob also adapts the RotorControl petrol-blue CSS palette,
 panel arrangement, compass scale/needle styling and favorite markers from
 the same Apache-2.0 revision for the approved 800 x 480 dashboard. The
 production page uses the existing Rotor-Knob HTTP request, authorization,
 geographic feedback and explicit command semantics. See
 docs/rotor/order019-phase-a/report.md and docs/rotor/web-upstream.md.
+
+DK1AJ's original project contributions include the rotor-specific firmware,
+physical dial, Yaesu and external target integration, GO indication,
+Companion diagnostics and firmware, web refinements, map generator, Windows
+Flasher integration, recovery procedures and rotor regression tests.
+
+Made with Natural Earth. The current Beam Map uses Natural Earth public-domain
+data. Historical AFU Beam Map imagery is courtesy of Tom (NS6T).
+ESP-IDF, LVGL, the fonts and bundled runtime components are credited in
+THIRD_PARTY_LICENSES with the applicable notices.

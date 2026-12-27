@@ -1,5 +1,9 @@
 # Rotor-Knob Changelog
 
+## ORDER #041 — Copyright, licensing and credits
+
+- Updated project origins, DK1AJ contribution credits, dependency and asset licensing, and the publication review. See the [license audit](docs/rotor/order041-license-audit.md).
+
 ## 2026-12-26 — ORDER #033, v0.1.20 accepted stable release
 
 - Rotor-Knob starts networking from its WLAN profiles and keeps access point provisioning for missing or unavailable WLAN. The inherited transceiver address lookup and its retry messages are removed from the Rotor-Knob startup path.

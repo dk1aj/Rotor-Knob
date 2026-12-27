@@ -6,6 +6,10 @@
 - Use the project skill for protocol, hardware constraints, approved ACTUAL semantics, and simulator procedures. Use `esp32-embedded` for the pinned ESP-IDF environment, LVGL host checks, and embedded diagnostics/testing practices.
 - If a skill conflicts with the approved SPEC.md or current order, follow the approved project requirements and update the skill when authorized.
 
+## Copyright and publication
+
+Retain original authorship, license texts and modification notices. Verify component versions against lock files and binary inventories where applicable. Review the exact Git tree for private station data, maps, installation packages, credentials, signing keys, backups and station screenshots before publishing. ORDER #041 authorizes the audited documentation commit and push to `rotorknob`. [License audit](docs/rotor/order041-license-audit.md)
+
 ## Scope
 
 These rules apply to the entire repository `D:\DOKU\GURU\Rotor-Knob`. More specific AGENTS.md files may add compatible rules.

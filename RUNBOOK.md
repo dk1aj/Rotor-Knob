@@ -1,5 +1,9 @@
 # Rotor-Knob Runbook
 
+## License notices and distribution
+
+Use the [license inventory](THIRD_PARTY_LICENSES) and [audit](docs/rotor/order041-license-audit.md) when preparing a distribution. Include applicable original license texts and notices. Check the contents of the frozen Flasher and its GPL-covered dependencies before distributing it. Inspect the candidate Git diff and tree for private station data, firmware packages, backups, credentials, signing keys and location-specific captures.
+
 ## Stable baseline v0.1.20
 
 Use the signed primary package in `dist/Rotor-Knob-v0.1.20/` with the existing [Windows installation procedure](#windows-installation-and-recovery). The operator accepted installation, startup without a transceiver, WLAN, controller connectivity, dashboard and rotor operation. For future authorized installations, check WLAN association and dashboard access with the transceiver switched off, then check live rotor feedback separately. An absent rotor controller should leave Dashboard and CONFIG available when WLAN is up. GO/PARK require fresh live feedback, and STOP retains its existing priority. See the [ORDER #033 acceptance](docs/rotor/order033-transceiver-independence.md#final-operator-acceptance).

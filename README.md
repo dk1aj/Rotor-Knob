@@ -77,11 +77,22 @@ Relevant tests are in `tools/rotorhost` (UDP, NVS, HTTP, browser and embedded re
 
 Read-only LAN samples recorded heap, PSRAM and HTTP response times on v0.1.17. The v0.1.18 primary and v0.1.0 companion recorded UART heartbeat round-trip times from 454 to 2,170 µs with a median of 1,016 µs. Per-core CPU utilization, UDP round-trip latency and UART throughput remain **NOT MEASURED**. See the [earlier measurements](docs/rotor/order028-dual-processor.md#resource-measurements) and the [v0.1.18 stability results](docs/rotor/order031-dual-processor.md#30-minute-stability-verification).
 
-## Third-party credits
+## Project Origin
 
-- [VFO-Knob by Joeri Van Dooren / Guru-RF](https://github.com/Guru-RF/VFO-Knob), Apache-2.0, is the firmware foundation. Original author and contributor notices are preserved. The historical RF.Guru boot branding is credited in [NOTICE](NOTICE) and [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES). The DK1AJ mark is supplied by the operator.
-- [RotorControl by stefan-wr and contributors](https://github.com/stefan-wr/esp-rotor-control), Apache-2.0. Rotor-Knob adapts compass coordinate/cardinal methods, palette, panel arrangement, compass scale, needles and favorite markers from [revision 5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44](https://github.com/stefan-wr/esp-rotor-control/tree/5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44). The [original screenshot](docs/rotor/order019-phase-a/reference-controller.png), [prototype](docs/rotor/order019-phase-a/prototype.html), [upstream review and attribution](docs/rotor/web-upstream.md) and [Apache-2.0 license](docs/rotor/order019-phase-a/LICENSE) document its origin.
-- Espressif ESP-IDF, LVGL, FreeRTOS, lwIP, Mbed TLS, TinyUSB, Waveshare's display initialization sequence, Hack and Noto Sans font sources, and the remaining firmware components are credited in the [third-party inventory](THIRD_PARTY_LICENSES).
-- Python, Tcl/Tk, esptool, IntelHex, pyserial and PyInstaller provide the portable Windows Flasher runtime. Their versions and credits are in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) and the [Flasher documentation](tools/Rotor-Knob-Flasher/README.md).
+Rotor-Knob is an independent amateur radio project developed by DK1AJ from the original VFO-Knob firmware by Joeri Van Dooren / Guru-RF. It uses the Waveshare ESP32-S3-Knob-Touch-LCD-1.8. [VFO-Knob](https://github.com/Guru-RF/VFO-Knob) · [Waveshare board and demos](https://www.waveshare.com/wiki/ESP32-S3-Knob-Touch-LCD-1.8)
 
-The project is licensed under [Apache-2.0](LICENSE). Retain the [NOTICE](NOTICE), applicable third-party license texts and modification notices with redistribution.
+## Development by DK1AJ
+
+DK1AJ developed the rotor dial, Yaesu client, independent ACTUAL and TARGET state, external azimuth handling and GO notification. The separate Yaesu controller reads WSJT-X Status. DK1AJ also developed the dedicated Companion and UART diagnostics, Premium Liquid Glass, resolution presets, Natural Earth SVG generator, Short Path/Long Path display, Windows Flasher integration, recovery workflow and automated rotor tests. [Yaesu controller](https://github.com/dk1aj/Yaesu-G1000DXC-Remote) · [WSJT-X](https://wsjtx.github.io/wsjtx/) · [Development and provenance](docs/rotor/order041-license-audit.md)
+
+## Third-Party Components
+
+The firmware uses ESP-IDF and LVGL. Its web dashboard adapts algorithms and design elements from RotorControl. The Windows Flasher uses esptool and pyserial. The inventory includes exact pins, fonts and other assets. [ESP-IDF](https://github.com/espressif/esp-idf) · [LVGL](https://github.com/lvgl/lvgl) · [RotorControl](https://github.com/stefan-wr/esp-rotor-control) · [esptool](https://github.com/espressif/esptool) · [Inventory](THIRD_PARTY_LICENSES)
+
+## Credits and Acknowledgements
+
+Thanks to Guru-RF for VFO-Knob, Waveshare for the board demo, stefan-wr and contributors for RotorControl, and Tom (NS6T) for the historical map. Made with Natural Earth. The operator supplied the DK1AJ artwork. [NS6T](https://ns6t.net/azimuth/azimuth.html) · [Natural Earth](https://www.naturalearthdata.com/) · [NOTICE](NOTICE)
+
+## Licensing
+
+The project software uses Apache License 2.0. Preserve original notices and the licenses for incorporated software, fonts and other assets. Keep private maps, coordinates, firmware, credentials, signing keys, backups and station screenshots local. [LICENSE](LICENSE) · [License audit](docs/rotor/order041-license-audit.md)

@@ -384,6 +384,10 @@ Final build uses ESP-IDF v5.5.5, target `esp32s3`, variant `rotorknob`, build id
 - CONFIRMED — DONE: The signed RSA-3072 v0.1.20 ESP32-S3 package is available under `dist/Rotor-Knob-v0.1.20/` with the verified non-erase plan, manifest and checksums. Application SHA-256 is `62FFF637721C727798E4BC44FD81F0F00436C32EACDD16C2E4F94D1B5E14CED2`.
 - CONFIRMED — DONE: The operator reports PASS for installation, hardware verification, startup without a transceiver, WLAN, rotor-controller connectivity, dashboard and rotor operation. v0.1.20 is accepted as the stable primary baseline. See the [final operator acceptance](docs/rotor/order033-transceiver-independence.md#final-operator-acceptance).
 
+## ORDER #041 — Copyright, licensing and credits
+
+- **CONFIRMED — DONE.** Audited inherited sources, DK1AJ contributions, fonts, map data, pinned libraries and tool packaging. Updated the repository notices and documented open redistribution and provenance questions. [License audit](docs/rotor/order041-license-audit.md)
+
 ## Exactly one next step
 
 Await the next approved order.

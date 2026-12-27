@@ -1,26 +1,43 @@
 # Third-party components
 
-## Retained Rotor-Knob firmware and build dependencies
+## Firmware, source assets and build dependencies
 
-The accepted Rotor-Knob variant retains the following firmware components
-and build inputs. The pinned versions of managed dependencies are recorded
-in `dependencies.rotorknob.lock`.
+Versions are from the pinned `dependencies.rotorknob.lock`, generated asset headers and the ESP-IDF 5.5.5 installation. The local v0.1.30 image map was used to verify retained font and LVGL library objects. A dependency lock identifies build inputs. Redistributors should also retain the component-level notices for the actual target and configuration.
 
-| Component | Licence / attribution |
-|---|---|
-| VFO-Knob (Joeri Van Dooren / Guru-RF) | Apache-2.0 |
-| ESP-IDF 5.5.5 (Espressif), ESP-IDF display/touch drivers and LVGL port, CMake utilities, mDNS | Apache-2.0 |
-| RotorControl (stefan-wr/esp-rotor-control), rev. 5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44 | Apache-2.0; see `docs/rotor/web-upstream.md` and the prototype LICENSE/NOTICE |
-| LVGL 9.3.0 | MIT |
-| FreeRTOS | MIT |
-| lwIP | BSD-3-Clause |
-| Mbed TLS | Apache-2.0 |
-| TinyUSB (the existing USB networking build dependency) | MIT |
-| Waveshare SH8601 display initialization sequence | Apache-2.0; original notice below |
-| Hack 3.003 (Source Foundry), `font_hack_46.c`, `font_hack_96.c` | MIT / Bitstream Vera License; `components/ui/fonts/Hack-LICENSE.md` |
-| Noto Sans CJK JP 2.004 (Adobe), `font_matrix_18.c` | SIL OFL 1.1; `components/ui/fonts/NotoSansCJK-LICENSE.txt` |
-| tzdata, embedded `components/webcfg/www/tz.txt` | public domain |
-| DK1AJ boot logo, `components/ui/assets/dk1aj_2_inverted.png` | Original operator-provided transparent image (ORDER #024). The previous ORDER #023 source is preserved as `components/ui/assets/dk1aj_2_inverted-v0.1.13.png`. |
+| Component and authors | Version or revision | License and original source | Use |
+| --- | --- | --- | --- |
+| VFO-Knob, Joeri Van Dooren / Guru-RF and contributors | Inherited Git history, including board commit `ba2b1a6117df16b64891ecb9bc94fa2e4bd8c53c` | Apache-2.0, [VFO-Knob](https://github.com/Guru-RF/VFO-Knob) | Firmware, board and UI foundation |
+| RotorControl, stefan-wr and contributors | `5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44`, UI 0.10.2 | Apache-2.0, [upstream](https://github.com/stefan-wr/esp-rotor-control), [review](docs/rotor/web-upstream.md) | Polar coordinates, cardinal indexing, compass, favorites and styling adaptations, plus the attributed historical reference screenshot |
+| ESP-IDF, Espressif Systems and contributors | 5.5.5 | Apache-2.0 and component-specific terms, [ESP-IDF](https://github.com/espressif/esp-idf) | Primary and Companion SDK, bootloader, storage, communications and build |
+| ESP LCD SH8601, LCD Touch, CST816S, Espressif | 2.0.1~1, 1.2.1, 1.1.2 | Apache-2.0, [Espressif Component Registry](https://components.espressif.com/) | Panel and touch drivers |
+| ESP LVGL Port and CMake Utilities, Espressif | 2.9.0, 0.5.3 | Apache-2.0, [Espressif Component Registry](https://components.espressif.com/) | LVGL platform glue and build utilities |
+| ESP mDNS and ESP TinyUSB wrapper, Espressif | 1.13.1, 1.7.6~2 | Apache-2.0, [Espressif Component Registry](https://components.espressif.com/) | Device discovery and USB integration |
+| TinyUSB, Ha Thach and contributors | Espressif package 0.21.0~2 | MIT, [TinyUSB](https://github.com/hathach/tinyusb), [notice](docs/rotor/license-texts/TinyUSB-MIT.txt) | USB device stack |
+| FreeRTOS Kernel, Amazon Web Services and contributors | 10.5.1, ESP-IDF variant | MIT, [FreeRTOS](https://github.com/FreeRTOS/FreeRTOS-Kernel), [notice](docs/rotor/license-texts/FreeRTOS-MIT.md) | RTOS kernel |
+| lwIP, Swedish Institute of Computer Science and contributors | ESP-IDF 5.5.5 submodule | BSD-3-Clause, [Espressif lwIP](https://github.com/espressif/esp-lwip), [notice](docs/rotor/license-texts/lwIP-BSD.txt) | TCP/IP networking |
+| Mbed TLS, Arm and contributors | 3.6.6 in ESP-IDF | [Mbed TLS](https://github.com/Mbed-TLS/mbedtls), [bundled license terms](docs/rotor/license-texts/Mbed-TLS.txt) | Crypto and TLS SDK component |
+| LVGL, LVGL authors and contributors | 9.3.0 | MIT, [LVGL](https://github.com/lvgl/lvgl), [notice](docs/rotor/license-texts/LVGL-MIT.txt) | Display, touch widgets and rendering |
+| TLSF, Matthew Conte, based on Miguel Masmano's specification | 3.1, LVGL 9.3.0 variant | BSD-3-Clause, [TLSF](https://github.com/mattconte/tlsf), [notice](docs/rotor/license-texts/LVGL-TLSF-BSD.txt) | LVGL allocator |
+| Embedded printf, Marco Paland | LVGL 9.3.0 variant | MIT, [printf](https://github.com/mpaland/printf), [notice](docs/rotor/license-texts/LVGL-sprintf-MIT.txt) | LVGL formatting |
+| SH8601 register table, Waveshare Electronics | `08_LVGL_Test` board demo | Apache-2.0 per recorded correspondence, [board and demo](https://www.waveshare.com/wiki/ESP32-S3-Knob-Touch-LCD-1.8) | Panel initialization, distinct from the Espressif driver |
+| Hack, Source Foundry Authors and Bitstream Inc. | 3.003 | MIT and Bitstream Vera License, [Hack](https://github.com/source-foundry/Hack), [notices](components/ui/fonts/Hack-LICENSE.md) | Generated digits for the dial and digital clock |
+| Noto Sans CJK JP, Adobe and contributors | 2.004 | SIL OFL 1.1, [Noto CJK](https://github.com/notofonts/noto-cjk), [notice](components/ui/fonts/NotoSansCJK-LICENSE.txt) | Generated Matrix screensaver glyph subset |
+| Montserrat Project Authors | LVGL 9.3.0 Montserrat Medium subsets | SIL OFL 1.1, [Montserrat](https://github.com/JulietaUla/Montserrat), [notice](docs/rotor/license-texts/Montserrat-OFL.txt) | Dial, menu and screen text |
+| Font Awesome Free, Fonticons, Inc. | Font Awesome 5 glyphs bundled in LVGL 9.3.0 | SIL OFL 1.1 for font glyphs, [upstream terms](https://fontawesome.com/license/free), [LVGL notice](docs/rotor/license-texts/Font-Awesome-Free.txt) | Symbols in generated LVGL font objects |
+| IANA Time Zone Database, tz contributors | Snapshot version unknown | Public-domain data, [IANA tzdb](https://www.iana.org/time-zones) | Embedded zone rules generated by `tools/tz_table.py` |
+| Natural Earth contributors | 1:110m land and boundaries, vector revision `ca96624a56bd078437bca8184e78163e5039ad19`, country labels v5.1.2 | Public-domain geographic data, [Natural Earth vector source](https://github.com/nvkelso/natural-earth-vector), [terms](https://www.naturalearthdata.com/about/terms-of-use/) | Coastlines, boundaries and label positions for the DK1AJ generator |
+| Historical AFU Beam Map, Tom (NS6T) | v0.1.23 and v0.1.24 integration | [Original generator](https://ns6t.net/azimuth/azimuth.html), no general redistribution grant verified for the PNG | Historical map source and credit |
+| DK1AJ boot artwork, supplied by the operator | ORDER #023 and #024 files | Operator-supplied artwork, separate from software licensing | Source PNG and generated splash artwork |
+
+Made with Natural Earth. The data credit applies to the geographic inputs. The map generator and its local output workflow are DK1AJ developments. Browser dashboard fonts use system families.
+
+## Interoperability and development tools
+
+- [Yaesu G-1000 DXC Remote](https://github.com/dk1aj/Yaesu-G1000DXC-Remote), DK1AJ, source baseline `e2ce989e8b78493b83eb21828f885c96f4ef542c` with local ORDER #040.2 additions. The reviewed baseline has no root license file. The controller is separate and communicates via the PstRotator-style UDP interface.
+- [WSJT-X](https://wsjtx.github.io/wsjtx/), the WSJT Development Group, GPL-3.0-or-later per its [user guide](https://wsjtx.github.io/wsjtx/guide-full.html). The Yaesu controller reads WSJT-X Status messages over UDP. The installed WSJT-X version was outside the audit.
+- [PstRotator](https://www.pstrotator.com/), Codrut Buda YO3DMU, external protocol reference. The Knob uses compatible command framing. Distributor terms for the external application are separate.
+- [Playwright](https://github.com/microsoft/playwright), Microsoft and contributors, 1.66.1, Apache-2.0. The browser audit uses the separately installed Microsoft Edge runtime. Playwright and its core package are development dependencies. Edge is governed by Microsoft's terms.
+- [Python](https://www.python.org/), PSF and contributors, [Node.js](https://nodejs.org/), OpenJS Foundation and contributors, and host compiler tools support generation and tests. The browser and generator do not ship those tools in the firmware.
 
 ## Historical upstream attribution
 
@@ -87,7 +104,7 @@ paperwork.
 
 ## Portable Windows Flasher
 
-The ORDER #020 PyInstaller archive contains these additional runtime
+The ORDER #020 and #035 PyInstaller archives contain these additional runtime
 components. Versions and licensing are recorded from the installed package
 metadata and licence files, and the archive analysis.
 
@@ -95,12 +112,19 @@ metadata and licence files, and the archive analysis.
 |---|---|
 | [Python 3.10.11](https://www.python.org/), Python Software Foundation and contributors | PSF licence and associated notices |
 | [Tcl/Tk 8.6](https://www.tcl.tk/), Tcl/Tk contributors | Tcl/Tk licence |
-| [esptool 4.11.0](https://github.com/espressif/esptool), Fredrik Ahlberg, Angus Gratton, Espressif Systems and contributors | GPL-2.0-or-later; bundled stub assets include Apache-2.0 and MIT licence texts |
-| [IntelHex 2.3.0](https://github.com/python-intelhex/intelhex), Alexander Belchenko and contributors | BSD |
-| [pyserial 3.5](https://github.com/pyserial/pyserial), Chris Liechti and contributors | BSD |
+| [esptool 4.11.0](https://github.com/espressif/esptool), Fredrik Ahlberg, Angus Gratton, Espressif Systems and contributors | GPL-2.0-or-later, [GPL text](docs/rotor/license-texts/esptool-GPL.txt); bundled stub assets include Apache-2.0 and MIT licence texts |
+| [IntelHex 2.3.0](https://github.com/python-intelhex/intelhex), Alexander Belchenko and contributors | BSD-3-Clause |
+| [pyserial 3.5](https://github.com/pyserial/pyserial), Chris Liechti and contributors | BSD-3-Clause |
 | [PyInstaller 6.19.0](https://github.com/pyinstaller/pyinstaller), PyInstaller developers and contributors | GPL-2.0-or-later with the PyInstaller distribution exception |
 
 The pinned build instructions and the project-specific Flasher source are in
 `tools/Rotor-Knob-Flasher/`. The original runtime component licence texts
 remain in the installed Python distribution and package distributions. The
 firmware's own licence inventory above remains applicable to the ESP32 images.
+
+The source Flasher imports esptool and pyserial. The analyzed portable archive
+also contains IntelHex. For distribution of a frozen executable, verify its
+actual package inventory, accompanying notices and source obligations for
+GPL-covered components. The [PyInstaller exception](https://pyinstaller.org/en/stable/license.html)
+covers PyInstaller's bundle mechanism. The Flasher license questions are
+recorded in the [audit](docs/rotor/order041-license-audit.md).
