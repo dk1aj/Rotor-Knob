@@ -521,3 +521,9 @@ The operator confirmed acceptance of firmware v0.1.13 in ORDER #024.
 - ORDER #044.1 corrects the weak visibility reported on the installed v0.1.33 dial.
 - The ring switch and opacity govern the inactive decoration. The red arc and active PARK segments have their own fixed widths, saturated colors and full opacity. Their visibility continues to depend on valid telemetry and existing display state.
 - Verify real RGB565 pixel values and the partial transfer transform in both rotations. Live panel acceptance is pending an authorized installation.
+
+## DEC-077 — Clockwise geographic angle on the red arc
+
+- ORDER #045 defines the red arc as the clockwise geographic angle from measured ACTUAL to TARGET in every motion state.
+- Derive the arc directly from the two needle bearings. Check exact equality before rounding the span for LVGL. Keep whole-degree readouts and the existing PARK segments. Leave the PARK status field blank at geographic north.
+- Verify the affected LVGL paths in both rotations and validate the signed non-erase package.

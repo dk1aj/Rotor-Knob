@@ -6282,20 +6282,25 @@ static bool rotor_ring_has_style(uint32_t color)
     return false;
 }
 
-static int rotor_progress_span(uint32_t color)
+static lv_obj_t *rotor_progress_arc(uint32_t color)
 {
     lv_obj_t *version = label_from(lv_screen_active(), ROTOR_HOST_VERSION);
-    if (!version) return 0;
+    if (!version) return NULL;
     lv_obj_t *root = lv_obj_get_parent(version);
     for (uint32_t i = 0; i < lv_obj_get_child_count(root); ++i) {
         lv_obj_t *arc = lv_obj_get_child(root, i);
         if (lv_obj_check_type(arc, &lv_arc_class) && !lv_obj_has_flag(arc, LV_OBJ_FLAG_HIDDEN) &&
-            lv_color_eq(lv_obj_get_style_arc_color(arc, LV_PART_MAIN), lv_color_hex(color))) {
-            const int span = lv_arc_get_bg_angle_end(arc) - lv_arc_get_bg_angle_start(arc);
-            return span < 0 ? span + 360 : span;
-        }
+            lv_color_eq(lv_obj_get_style_arc_color(arc, LV_PART_MAIN), lv_color_hex(color))) return arc;
     }
-    return 0;
+    return NULL;
+}
+
+static int rotor_progress_span(uint32_t color)
+{
+    lv_obj_t *arc = rotor_progress_arc(color);
+    if (!arc) return 0;
+    const int span = lv_arc_get_bg_angle_end(arc) - lv_arc_get_bg_angle_start(arc);
+    return span < 0 ? span + 360 : span;
 }
 
 static void rotor_progress_check(const char *dir, rotor_config_t config)
@@ -6306,7 +6311,7 @@ static void rotor_progress_check(const char *dir, rotor_config_t config)
         muted.opacity = inverted ? 0 : 40;
         ui_rotor_config_sync(&muted, inverted ? 11 : 10, "", "Muted ambient ring");
         ui_set_turned(!inverted);
-        where = "explicitly selected CW path, measured progress, idle frame and STOP";
+        where = "clockwise geographic arc, measured progress, idle frame and STOP";
         ui_rotor_set_status(true, true, 1200, false);
         CHECK(ui_rotor_select_target(260)); run(100);
         CHECK(rotor_progress_span(0xFF3030) == 140 && !ui_rotor_take_action(NULL,NULL));
@@ -6331,12 +6336,57 @@ static void rotor_progress_check(const char *dir, rotor_config_t config)
         CHECK(!rotor_ring_has_style(0xFF3030));
         picture(dir, inverted ? "order0441-reached-inverted" : "order0441-reached");
 
-        where = "mechanical route is allowed to exceed the short geographic arc";
-        ui_rotor_set_status(true, true, 3200, false);
+        where = "red arc starts at ACTUAL, ends at TARGET and always draws clockwise";
+        const struct { int actual, target, span; } pairs[] = {
+            {30, 120, 90}, {120, 30, 270}, {350, 10, 20}, {10, 350, 340},
+        };
+        for (unsigned i = 0; i < sizeof pairs / sizeof pairs[0]; ++i) {
+            ui_rotor_set_status(true, true, pairs[i].actual * 10, false);
+            CHECK(ui_rotor_select_target(pairs[i].target)); run(100);
+            lv_obj_t *arc = rotor_progress_arc(0xFF3030);
+            CHECK(arc && lv_arc_get_bg_angle_start(arc) == pairs[i].actual &&
+                  lv_arc_get_bg_angle_end(arc) == pairs[i].target && lv_arc_get_rotation(arc) == 270);
+            CHECK(arc && lv_obj_get_style_arc_width(arc, LV_PART_MAIN) == 6 &&
+                  lv_obj_get_style_arc_opa(arc, LV_PART_MAIN) == LV_OPA_COVER);
+            CHECK(rotor_progress_span(0xFF3030) == pairs[i].span);
+            const float painted = (pairs[i].actual + pairs[i].span / 2.0f) * 0.01745329252f;
+            const float empty = (pairs[i].actual + (pairs[i].span + 360) / 2.0f) * 0.01745329252f;
+            CHECK(rotor_pixel_near(180 + lroundf(169 * sinf(painted)),
+                                   180 - lroundf(169 * cosf(painted)), 0xF986));
+            CHECK(!rotor_pixel_near(180 + lroundf(169 * sinf(empty)),
+                                    180 - lroundf(169 * cosf(empty)), 0xF986));
+            CHECK(!ui_rotor_take_action(NULL,NULL));
+            char name[48];
+            snprintf(name,sizeof name,"order045-%03d-%03d%s",pairs[i].actual,pairs[i].target,
+                     inverted ? "-inverted" : "");
+            picture(dir,name);
+        }
+
+        where = "measured CCW motion keeps the display arc clockwise after GO and STOP";
+        ui_rotor_set_status(true, true, 1200, false);
         CHECK(ui_rotor_select_target(30)); run(100);
-        CHECK(rotor_progress_span(0xFF3030) == 290);
-        CHECK(ui_rotor_select_target(450)); run(100);
-        CHECK(rotor_progress_span(0xFF3030) == 130);
+        tap_at(inverted ? 179 : 181, inverted ? 141 : 218, 80);
+        rotor_expect_action(UI_ROTOR_GO, 30); run(100);
+        ui_rotor_set_status(true, true, 750, false); run(100);
+        CHECK(rotor_progress_span(0xFF3030) == 315);
+        tap_at(inverted ? 257 : 102, inverted ? 69 : 290, 80);
+        rotor_expect_action(UI_ROTOR_STOP, 30); run(100);
+        CHECK(rotor_progress_span(0xFF3030) == 315);
+        ui_rotor_set_status(false, false, 750, true); run(100);
+        CHECK(!rotor_progress_arc(0xFF3030));
+
+        where = "bearing equality, mechanical overlap and sub-degree north wrap";
+        CHECK(ui_rotor_select_target(450));
+        ui_rotor_set_status(true, true, 900, false); run(100);
+        CHECK(!rotor_progress_arc(0xFF3030));
+        CHECK(ui_rotor_select_target(0));
+        ui_rotor_set_status(true, true, 3599, false); run(100);
+        CHECK(rotor_progress_span(0xFF3030) == 1);
+        ui_rotor_set_status(true, true, 1, false); run(100);
+        CHECK(rotor_progress_span(0xFF3030) == 359);
+        ui_rotor_set_status(true, true, 0, false); run(100);
+        CHECK(!rotor_progress_arc(0xFF3030));
+
         ui_rotor_set_status(true, true, 3570, false);
         CHECK(ui_rotor_select_target(4)); run(100);
         CHECK(rotor_progress_span(0xFF3030) == 7);
@@ -6350,12 +6400,14 @@ static void rotor_progress_check(const char *dir, rotor_config_t config)
         CHECK(shown("PARK MIN 210°") && rotor_ring_has_style(0xFFAE00) && !rotor_ring_has_style(0xFF3030));
         CHECK(fb[60 * W + 299] == 0xFD60 && !rotor_ring_has_style(0x78879A));
         picture(dir, inverted ? "order0441-park-inverted" : "order0441-park");
-        ui_rotor_set_status(true, true, 400, false); run(100);
-        CHECK(shown("PARK MIN 40°") && rotor_ring_has_style(0xFFAE00));
+        ui_rotor_set_status(true, true, 407, false); run(100);
+        lv_obj_t *park_readout = label_from(lv_screen_active(), "PARK MIN 40°");
+        CHECK(park_readout && shown("040°") && rotor_ring_has_style(0xFFAE00));
         ui_rotor_set_status(false, false, 0, true); run(100);
         CHECK(shown("ACTUAL STALE") && !rotor_ring_has_style(0xFFAE00));
         ui_rotor_set_status(true, true, 0, false); run(100);
-        CHECK(shown("PARK UNVERIFIED") && shown("000°") && !rotor_ring_has_style(0xFFAE00));
+        CHECK(park_readout && lv_label_get_text(park_readout)[0] == '\0');
+        CHECK(shown("000°") && !rotor_ring_has_style(0xFFAE00) && !rotor_ring_has_style(0xFF3030));
         CHECK(!ui_rotor_take_action(NULL,NULL));
         if (inverted) break;
     }

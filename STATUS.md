@@ -8,7 +8,7 @@ PLANNED, IN_PROGRESS, DONE, BLOCKED, FAILED
 
 DONE
 
-- CONFIRMED — DONE: The operator confirmed successful hardware acceptance under ORDER #044.3. Rotor-Knob v0.1.34 is the officially accepted primary firmware baseline. [Primary hardware acceptance](docs/rotor/order0441-display-contrast.md#final-hardware-acceptance) · [Companion v0.1.0 hardware acceptance under ORDER #031](docs/rotor/order031-dual-processor.md#final-operator-acceptance)
+- CONFIRMED — DONE: The operator confirmed installation, verification and hardware acceptance under ORDER #045.1. Rotor-Knob v0.1.35 is the accepted primary firmware baseline. [Primary hardware acceptance](docs/rotor/order045-clockwise-arc.md#hardware-acceptance) · [Companion v0.1.0 hardware acceptance under ORDER #031](docs/rotor/order031-dual-processor.md#final-operator-acceptance)
 - CONFIRMED — DONE: The operator confirmed v0.1.12 was installed and hardware-accepted on 2026-12-22. Authorized read-only device checks independently confirmed the exact production dashboard/configuration resources, passwordless access, protected API routes and native 800 × 480 layout. The operator explicitly approved Option 2, accepting CPU utilization as **NOT MEASURED**. Orders #018, #019 and #020 have completed their agreed implementation and acceptance gates. See `docs/rotor/order019-integration.md` and the preserved release metadata under `docs/rotor/releases/`.
 
 - CONFIRMED — DONE: The operator reported successful physical hardware acceptance of the earlier v0.1.9 baseline under ORDER #014. The application hash is `E39D87C2E9051F7B59E97B295801B4619DCFDE132185538FCE0FE3F6FC320181`, 1,773,568 bytes. All four package file sizes and SHA-256 values were independently rechecked. The package manifest preserves its original offline packaging evidence; this status record adds the operator's subsequent hardware acceptance. Individual physical measurements or live readback traces were not collected in ORDER #014.
@@ -505,6 +505,16 @@ Final build uses ESP-IDF v5.5.5, target `esp32s3`, variant `rotorknob`, build id
 - **CONFIRMED — DONE.** The operator confirmed successful hardware acceptance of Rotor-Knob v0.1.34. ORDER #044 and supplements #044.1, #044.2 and #044.3 are closed. [Acceptance record](docs/rotor/order0441-display-contrast.md#final-hardware-acceptance)
 - **CONFIRMED — DONE.** The active and archived private packages each match all eleven recorded SHA-256 checksums. Both passed RSA-3072 signature verification, ESP32-S3 image validation and offline Flasher non-erase preflight. The archived package is the recovery reference for the accepted baseline.
 
+## ORDER #045 — Clockwise red progress arc
+
+- **CONFIRMED — DONE.** The corrected order passed 137 focused native LVGL checks in both rotations. The red arc remains clockwise, the angle readouts use whole degrees, and the PARK text field is blank at geographic north.
+- **CONFIRMED — DONE.** The corrected private package at `dist/Rotor-Knob-v0.1.35/` passed RSA-3072, manifest and checksum validation. The superseded candidate is archived. [ORDER #045 evidence](docs/rotor/order045-clockwise-arc.md)
+
+## ORDER #045.1 — Final hardware acceptance
+
+- **CONFIRMED — DONE.** The operator installed, verified and accepted v0.1.35 on hardware. ORDER #045 is closed and v0.1.35 is the accepted primary baseline. [Acceptance](docs/rotor/order045-clockwise-arc.md#hardware-acceptance)
+- **CONFIRMED — DONE.** The private recovery copy matches all eleven active package files. RSA-3072, SHA-256 and the offline non-erase package preflight passed. [Recovery](RUNBOOK.md#order-0451--accepted-v0135-baseline-and-recovery)
+
 ## Exactly one next step
 
-Await explicit operator authorization before pushing the local v0.1.34 commits to GitHub.
+Use v0.1.35 as the baseline for the next authorized order.

@@ -11,7 +11,7 @@ $sdkconfig = Join-Path $buildDir 'sdkconfig'
 $defaults = Join-Path $root 'sdkconfig.rotorknob'
 $key = 'C:/Users/dl9oc/AppData/Local/Rotor-Knob/keys/ota_signing_key.pem'
 if (-not $ReferenceImage) {
-    $ReferenceImage = Join-Path $root 'dist/Rotor-Knob-v0.1.34/rotorknob.bin'
+    $ReferenceImage = Join-Path $root 'dist/Rotor-Knob-v0.1.35/rotorknob.bin'
     if (-not (Test-Path -LiteralPath $ReferenceImage -PathType Leaf)) {
         $ReferenceImage = Join-Path $root 'release-archive/order043-accepted-v0.1.31/Rotor-Knob-v0.1.31/rotorknob.bin'
     }

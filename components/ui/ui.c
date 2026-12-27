@@ -3681,22 +3681,21 @@ static int rotor_ring_resolve(int actual, int target)
     return target;
 }
 
-static void rotor_progress_draw(int actual, int delta, bool geographic)
+static void rotor_progress_draw(int actual, int target, bool visible)
 {
     lv_obj_t *arc = s_rotor_progress;
-    if (abs(delta) <= (geographic ? 0 : ROTOR_CONTROLLER_GO_TOLERANCE_TENTHS)) {
+    const int delta = rotor_geo_normalize_tenths(target - actual);
+    if (!visible || delta == 0) {
         if (!lv_obj_has_flag(arc, LV_OBJ_FLAG_HIDDEN)) lv_obj_add_flag(arc, LV_OBJ_FLAG_HIDDEN);
         return;
     }
-    /* LVGL draws clockwise. Reverse the endpoints on a CCW route and keep
-     * a full mechanical turn visible even when its endpoints coincide. */
-    const int length = LV_MAX(1, (abs(delta) + 5) / 10);
-    const int base = (actual + LV_MIN(delta, 0) + 7200) % 3600;
-    const int start = length >= 360 ? 0 : (base + 5) / 10 % 360;
-    const int end = start + LV_MIN(length, 360);
-    const int last = end > 360 ? end - 360 : end;
-    if (lv_arc_get_bg_angle_start(arc) != start || lv_arc_get_bg_angle_end(arc) != last)
-        lv_arc_set_bg_angles(arc, start, last);
+    /* LVGL draws clockwise at whole-degree resolution. Keep the end on
+     * TARGET and round the span without losing a nonzero difference. */
+    const int length = LV_CLAMP(1, (delta + 5) / 10, 359);
+    const int end = target / 10;
+    const int start = (end - length + 360) % 360;
+    if (lv_arc_get_bg_angle_start(arc) != start || lv_arc_get_bg_angle_end(arc) != end)
+        lv_arc_set_bg_angles(arc, start, end);
     if (lv_obj_has_flag(arc, LV_OBJ_FLAG_HIDDEN)) lv_obj_remove_flag(arc, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -3803,26 +3802,25 @@ static void rotor_face_draw(void)
         lv_obj_add_flag(s_rotor_actual.head_obj,LV_OBJ_FLAG_HIDDEN);
     }
     const bool park = s_rotor_ring_park;
-    int delta = 0;
-    bool geographic = false;
+    const uint16_t target_tenths = (target % 360) * 10;
     if (fresh && park) {
         /* The shared final CCW leg is a lower bound. Geographic north can
          * mean either end of this leg or the overlap at mechanical 360°. */
-        if (actual == 0) snprintf(b,sizeof b,"PARK UNVERIFIED");
-        else snprintf(b,sizeof b,"PARK MIN %u°", actual / 10);
+        b[0] = '\0';
+        if (actual != 0) snprintf(b,sizeof b,"PARK MIN %u°", actual / 10);
         set_text(s_rotor_readout[3], b);
     } else if (fresh && selection.valid) {
         const int endpoint = s_rotor_ring_go ?
             s_rotor_ring_endpoint : rotor_ring_resolve(actual, target * 10);
-        geographic = endpoint < 0 || actual <= 900;
-        delta = geographic ? rotor_geo_delta_tenths(actual, target % 360 * 10) : endpoint - actual;
+        const bool geographic = endpoint < 0 || actual <= 900;
+        const int delta = geographic ? rotor_geo_delta_tenths(actual, target_tenths) : endpoint - actual;
         snprintf(b,sizeof b,geographic ? "%d° GEO" : "%d° REMAINING",abs(delta)/10);
         set_text(s_rotor_readout[3],b);
     } else {
         const char *status = fresh ? "--° REMAINING" : "NO POSITION";
         set_text(s_rotor_readout[3], s_rotor_stale ? "ACTUAL STALE" : status);
     }
-    rotor_progress_draw(actual, delta, geographic);
+    rotor_progress_draw(actual, target_tenths, fresh && selection.valid && !park);
     rotor_park_ring_draw(fresh && park ? actual : 0);
     rotor_obstacles_update();
     if (fresh) rotor_needle_update(&s_rotor_actual, actual, true);
@@ -3831,7 +3829,6 @@ static void rotor_face_draw(void)
         lv_obj_add_flag(s_rotor_target.head_obj,LV_OBJ_FLAG_HIDDEN);
         return;
     }
-    const uint16_t target_tenths = (target % 360) * 10;
     rotor_needle_update(&s_rotor_target, target_tenths, false);
     if (fresh && abs(rotor_geo_delta_tenths(actual, target_tenths)) <= 20) {
         /* Coincident and near-coincident bearings retain both colors even

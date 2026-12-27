@@ -1,5 +1,11 @@
 # Rotor-Knob Changelog
 
+## v0.1.35 — Clockwise physical progress arc and hardware acceptance
+
+- Draw the red arc clockwise from measured ACTUAL to TARGET, including across north. Hide it when their geographic bearings coincide.
+- Keep the angle readouts in whole degrees with the existing measurement precision. Leave the PARK text field blank at geographic north and retain the existing amber PARK segments. [ORDER #045](docs/rotor/order045-clockwise-arc.md)
+- The operator confirmed installation, verification and hardware acceptance under ORDER #045.1. v0.1.35 is the accepted primary baseline.
+
 ## v0.1.34 — Accepted hardware baseline
 
 - Draw the red azimuth arc and amber PARK segments at full opacity in a six-pixel band. Decorative ring settings apply to the inactive ring.

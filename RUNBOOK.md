@@ -22,11 +22,17 @@ The operator confirmed the installed version and reported insufficient ring visi
 
 ## ORDER #044.3 — Accepted v0.1.34 baseline and recovery
 
-The operator confirmed successful hardware acceptance of v0.1.34. The active private package is `dist/Rotor-Knob-v0.1.34/`. The recovery copy retains its original ORDER #044.2 path, `release-archive/order0442-visually-approved-v0.1.34/Rotor-Knob-v0.1.34/`. All eleven files in both copies match the adjacent `SHA256-ALL-FILES.txt`. The archive passed RSA-3072 validation, image validation and the Flasher's offline non-erase package check. [Final hardware acceptance](docs/rotor/order0441-display-contrast.md#final-hardware-acceptance)
+The operator confirmed successful hardware acceptance of v0.1.34. The recovery copy retains its original ORDER #044.2 path, `release-archive/order0442-visually-approved-v0.1.34/Rotor-Knob-v0.1.34/`. The adjacent `SHA256-ALL-FILES.txt` records all eleven hashes. The archive passed RSA-3072 validation, image validation and the Flasher's offline non-erase package check. [Final hardware acceptance](docs/rotor/order0441-display-contrast.md#final-hardware-acceptance)
 
 - For an authorized v0.1.34 recovery, use the archived package if the active copy is missing or damaged. Compare the package manifest and `SHA256SUMS.txt`, then verify the signed application with the existing RSA-3072 verification key. The expected application SHA-256 is `CF249C4EF07B9201A7DD10607D1F5C4E65F1C981EC78DF67CDC7AAAFFB2A7587`.
 - For an authorized rollback, select the intact signed archive for the intended version. The v0.1.33 installed baseline and the v0.1.32 accepted display baseline are listed above. Use the chosen package’s own manifest and hashes.
 - Before a write, confirm the primary ESP32-S3 identity, flash parameters, security state, live partition table at `0x8000` and the selected app slot. The verified v0.1.34 plan writes at `0x0`, `0xF000` and `0x20000`. The table is a comparison reference. Keep full-backup restoration as a separately authorized procedure. [Windows installation and recovery](#windows-installation-and-recovery)
+
+## ORDER #045.1 — Accepted v0.1.35 baseline and recovery
+
+The operator confirmed installation, verification and hardware acceptance of v0.1.35. The active private package is `dist/Rotor-Knob-v0.1.35/`. All eleven files match the recovery package at `release-archive/order0451-accepted-v0.1.35/Rotor-Knob-v0.1.35/`. The adjacent `SHA256-ALL-FILES.txt` records the archive hashes. [Hardware acceptance](docs/rotor/order045-clockwise-arc.md#hardware-acceptance)
+
+For an authorized recovery, use the accepted archive and verify the manifest, RSA-3072 signature and checksums. The expected application SHA-256 is `83A9078035E7AA6A5ECFEAA472EB680B61AE0F2972416C440F12DDB943758AD2`. Follow the existing primary [non-erase installation procedure](#windows-installation-and-recovery).
 
 ## ORDER #040.3 — v0.1.30 installation record
 

@@ -1,8 +1,8 @@
 # Rotor-Knob Firmware Specification
 
-## Accepted firmware baseline — primary v0.1.34 and companion v0.1.0
+## Accepted firmware baseline — primary v0.1.35 and companion v0.1.0
 
-The operator confirmed successful hardware acceptance of primary v0.1.34 under ORDER #044.3. The primary ESP32-S3 remains the sole rotor authority for physical controls, configuration, Wi-Fi, webserver and UDP. The ESP32-U4WDH companion provides UART diagnostics. See the [primary hardware acceptance](docs/rotor/order0441-display-contrast.md#final-hardware-acceptance) and [companion acceptance](docs/rotor/order031-dual-processor.md#final-operator-acceptance).
+The operator confirmed successful hardware acceptance of primary v0.1.35 under ORDER #045.1. The primary ESP32-S3 remains the sole rotor authority for physical controls, configuration, Wi-Fi, webserver and UDP. The ESP32-U4WDH companion provides UART diagnostics. See the [primary hardware acceptance](docs/rotor/order045-clockwise-arc.md#hardware-acceptance) and [companion acceptance](docs/rotor/order031-dual-processor.md#final-operator-acceptance).
 
 ## v0.1.30 — Measured position at startup
 
