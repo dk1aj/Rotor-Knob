@@ -1,6 +1,6 @@
 # Rotor-Knob
 
-The operator visually approved the v0.1.34 physical dial in ORDER #044.2. The six-pixel red arc shows the difference between fresh ACTUAL feedback and the selected TARGET. Amber PARK segments show the lower bound of remaining PARK travel. The saturated controls, brighter text and opaque indicators sit above the Liquid Glass plate. [Progress ring](docs/rotor/order044-progress-ring.md) · [Contrast, verification and visual approval](docs/rotor/order0441-display-contrast.md)
+Rotor-Knob v0.1.34 is the accepted firmware baseline after the operator confirmed successful hardware acceptance in ORDER #044.3. The six-pixel red arc shows the difference between fresh ACTUAL feedback and the selected TARGET. Amber PARK segments show the lower bound of remaining PARK travel. The saturated controls, brighter text and opaque indicators sit above the Liquid Glass plate. [Progress ring](docs/rotor/order044-progress-ring.md) · [Final hardware acceptance](docs/rotor/order0441-display-contrast.md#final-hardware-acceptance)
 
 Rotor-Knob is an independent control head for the Yaesu-G1000DXC-Remote rotor controller. The accepted primary and the **Rotor-Knob-Companion v0.1.0** were built with ESP-IDF 5.5.5 and signed with RSA-3072. The primary uses LVGL 9.3.0. [Controller project](https://github.com/dk1aj/Yaesu-G1000DXC-Remote) · [Independent startup verification](docs/rotor/order033-transceiver-independence.md#final-operator-acceptance)
 

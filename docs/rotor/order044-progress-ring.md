@@ -1,6 +1,6 @@
 # ORDER #044 — Dynamic azimuth progress ring
 
-This record covers v0.1.33. ORDER #044.1 raised the indicator contrast in v0.1.34, which the operator visually approved in ORDER #044.2. [Contrast and visual approval](order0441-display-contrast.md#operator-visual-approval)
+This record covers v0.1.33. ORDER #044.1 raised the indicator contrast in v0.1.34. The operator visually approved v0.1.34 in ORDER #044.2 and confirmed successful hardware acceptance in ORDER #044.3, closing ORDER #044 and all supplements. [Final hardware acceptance](order0441-display-contrast.md#final-hardware-acceptance)
 
 The operator confirmed the physical Liquid Glass display in v0.1.32. The accepted private package is preserved at `release-archive/order044-accepted-v0.1.32/Rotor-Knob-v0.1.32/`. All eleven retained files match the accepted package.
 

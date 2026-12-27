@@ -20,9 +20,9 @@ The verified private recovery copy is at `release-archive/order044-accepted-v0.1
 
 The operator confirmed the installed version and reported insufficient ring visibility. The preserved private image is at `release-archive/order0441-installed-v0.1.33/Rotor-Knob-v0.1.33/`. [Progress ring and verification](docs/rotor/order044-progress-ring.md)
 
-## ORDER #044.2 — Visually approved v0.1.34 and recovery
+## ORDER #044.3 — Accepted v0.1.34 baseline and recovery
 
-The operator visually approved the physical dial. The active private package is `dist/Rotor-Knob-v0.1.34/`. A verified copy of all eleven files is in `release-archive/order0442-visually-approved-v0.1.34/Rotor-Knob-v0.1.34/`. The adjacent `SHA256-ALL-FILES.txt` records hashes for the complete archive. [Contrast, tests and acceptance](docs/rotor/order0441-display-contrast.md)
+The operator confirmed successful hardware acceptance of v0.1.34. The active private package is `dist/Rotor-Knob-v0.1.34/`. The recovery copy retains its original ORDER #044.2 path, `release-archive/order0442-visually-approved-v0.1.34/Rotor-Knob-v0.1.34/`. All eleven files in both copies match the adjacent `SHA256-ALL-FILES.txt`. The archive passed RSA-3072 validation, image validation and the Flasher's offline non-erase package check. [Final hardware acceptance](docs/rotor/order0441-display-contrast.md#final-hardware-acceptance)
 
 - For an authorized v0.1.34 recovery, use the archived package if the active copy is missing or damaged. Compare the package manifest and `SHA256SUMS.txt`, then verify the signed application with the existing RSA-3072 verification key. The expected application SHA-256 is `CF249C4EF07B9201A7DD10607D1F5C4E65F1C981EC78DF67CDC7AAAFFB2A7587`.
 - For an authorized rollback, select the intact signed archive for the intended version. The v0.1.33 installed baseline and the v0.1.32 accepted display baseline are listed above. Use the chosen package’s own manifest and hashes.

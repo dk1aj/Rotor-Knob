@@ -1,10 +1,11 @@
 # Rotor-Knob Changelog
 
-## v0.1.34 — Physical dial contrast correction and visual approval
+## v0.1.34 — Accepted hardware baseline
 
 - Draw the red azimuth arc and amber PARK segments at full opacity in a six-pixel band. Decorative ring settings apply to the inactive ring.
 - Improve the contrast of the physical controls, labels and TARGET needle while retaining the Liquid Glass plate and measured progress behavior.
 - Record the operator’s visual approval in ORDER #044.2. Preserve a verified private copy of the signed non-erase package. [Regression and memory results](docs/rotor/order0441-display-contrast.md#regression-results)
+- The operator confirmed successful hardware acceptance in ORDER #044.3. v0.1.34 is the accepted primary baseline, and ORDER #044 and its supplements are complete. [Final hardware acceptance](docs/rotor/order0441-display-contrast.md#final-hardware-acceptance)
 
 ## v0.1.33 — Physical azimuth progress ring
 

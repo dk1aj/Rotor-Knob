@@ -45,4 +45,10 @@ The native suite passed 8,726 dial checks, 107 startup checks and 11,665 clockfa
 
 The operator gave v0.1.34 visual approval in ORDER #044.2. This records the appearance of the physical display. The firmware regressions, RGB565 transfer results and memory figures above are offline evidence. Device runtime heap, PSRAM usage, CPU load and live station operation were outside this approval.
 
-The sole active private package is `dist/Rotor-Knob-v0.1.34/`. ORDER #044.2 preserved an identical private copy of all eleven files and independently checked the RSA-3072 signature, manifests, checksums and non-erase plan of both copies. Compared with v0.1.33, the v0.1.34 linked image uses eight fewer bytes of internal DRAM BSS and 64 fewer bytes of flash code. The static PSRAM section remains 64,956 bytes. [Recovery references](../../RUNBOOK.md#order-0442--visually-approved-v0134-and-recovery)
+The sole active private package is `dist/Rotor-Knob-v0.1.34/`. ORDER #044.2 preserved an identical private copy of all eleven files and independently checked the RSA-3072 signature, manifests, checksums and non-erase plan of both copies. Compared with v0.1.33, the v0.1.34 linked image uses eight fewer bytes of internal DRAM BSS and 64 fewer bytes of flash code. The static PSRAM section remains 64,956 bytes. [Recovery references](../../RUNBOOK.md#order-0443--accepted-v0134-baseline-and-recovery)
+
+## Final hardware acceptance
+
+The operator confirmed successful hardware acceptance of Rotor-Knob v0.1.34 in ORDER #044.3. v0.1.34 is the officially accepted primary firmware baseline. ORDER #044 and supplements #044.1, #044.2 and #044.3 are **DONE**. The operator's confirmation is the hardware acceptance evidence. The test and memory figures above remain offline measurements.
+
+The active installation package and the private ORDER #044.2 recovery copy passed a fresh comparison of all eleven archived SHA-256 checksums, RSA-3072 signature verification, ESP32-S3 image validation and offline Flasher non-erase preflight. The recovery record retains the existing package bytes and path. [Recovery procedure](../../RUNBOOK.md#order-0443--accepted-v0134-baseline-and-recovery)
