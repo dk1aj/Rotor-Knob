@@ -3,26 +3,33 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "esp_app_desc.h"
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
-#include "esp_mac.h"
 #include "esp_timer.h"
 #include "kv_priv.h"
+#if VFO_RADIO_ROTORKNOB
+#include "esp_system.h"
+#else
+#include "esp_app_desc.h"
+#include "esp_mac.h"
 #include "sd_cache.h"
+#endif
 
 static const char *TAG = "kv";
 
 kv_g_t   kvg;
 kv_ns_t *kv_all;
 int      kv_n;
+#if VFO_RADIO_ROTORKNOB
+static EXT_RAM_BSS_ATTR kv_ns_t s_ns[1];
+#else
 uint8_t *kv_img;
 uint8_t *kv_chk;
-
 static EXT_RAM_BSS_ATTR kv_ns_t s_ns[16];
 static kv_merge_cb s_merge[16];
 static const char *s_merge_ns[16];
+#endif
 static bool s_up;
 
 static int64_t now_us(void) { return esp_timer_get_time(); }
@@ -69,6 +76,9 @@ static void changed(kv_ns_t *n, bool was_clean)
 static esp_err_t put(kv_ns_t *n, uint8_t type, const char *key, const void *v, size_t vlen)
 {
     if (!n || !key) return ESP_ERR_INVALID_ARG;
+#if VFO_RADIO_ROTORKNOB
+    if (n->ro) return ESP_ERR_INVALID_STATE;
+#endif
     if (!kv_key_ok(key)) return strlen(key) ? ESP_ERR_NVS_KEY_TOO_LONG : ESP_ERR_NVS_INVALID_NAME;
     kv_lock(n);
     kv_rec_t x;
@@ -179,6 +189,9 @@ char *kv_dup(kv_handle_t n, const char *key, size_t *len)
 esp_err_t kv_erase_key(kv_handle_t n, const char *key)
 {
     if (!n || !key) return ESP_ERR_INVALID_ARG;
+#if VFO_RADIO_ROTORKNOB
+    if (n->ro) return ESP_ERR_INVALID_STATE;
+#endif
     kv_lock(n);
     const bool clean = n->done == n->gen;
     if (kv_buf_del(&n->val, key)) changed(n, clean);
@@ -189,6 +202,9 @@ esp_err_t kv_erase_key(kv_handle_t n, const char *key)
 esp_err_t kv_erase_all(kv_handle_t n)
 {
     if (!n) return ESP_ERR_INVALID_ARG;
+#if VFO_RADIO_ROTORKNOB
+    if (n->ro) return ESP_ERR_INVALID_STATE;
+#endif
     kv_lock(n);
     if (n->val.len) {
         const bool clean = n->done == n->gen;
@@ -207,6 +223,9 @@ void kv_edit_end(kv_handle_t n) { if (n) kv_unlock(n); }
 esp_err_t kv_commit(kv_handle_t n)
 {
     if (!n) return ESP_ERR_INVALID_ARG;
+#if VFO_RADIO_ROTORKNOB
+    if (n->ro) return ESP_ERR_INVALID_STATE;
+#endif
     n->asked = true;
     kvw_kick();
     return ESP_OK;
@@ -232,6 +251,9 @@ static esp_err_t wait_for(kv_ns_t *n, uint32_t target, uint32_t ms)
 esp_err_t kv_commit_wait(kv_handle_t n, uint32_t ms)
 {
     if (!n) return ESP_ERR_INVALID_ARG;
+#if VFO_RADIO_ROTORKNOB
+    if (n->ro) return ESP_ERR_INVALID_STATE;
+#endif
     const uint32_t target = n->gen;
     if (n->done == target && !n->scrub) return ESP_OK;
     kv_commit_now(n);
@@ -291,6 +313,7 @@ void kv_set_where(kv_where_t w, const char *why)
     snprintf(kvg.why, sizeof kvg.why, "%s", why ? why : "");
 }
 
+#if !VFO_RADIO_ROTORKNOB
 void kv_card_lost(const char *why)
 {
     ESP_LOGE(TAG, "the card is off for this boot: %s; the settings go to NVS", why);
@@ -303,11 +326,15 @@ void kv_card_lost(const char *why)
             kv_all[i].force = true;
         }
 }
+#endif
 
 kv_where_t kv_where(void) { return kvg.where; }
 
 const char *kv_where_word(kv_where_t w)
 {
+#if VFO_RADIO_ROTORKNOB
+    return w == KV_STORAGE_ERROR ? "storage fault" : "memory";
+#else
     switch (w) {
     case KV_ON_CARD: return "card";
     case KV_IN_NVS: return "memory";
@@ -318,6 +345,7 @@ const char *kv_where_word(kv_where_t w)
     case KV_CARD_WIPE: return "wipe";
     }
     return "?";
+#endif
 }
 
 bool kv_on_card(kv_handle_t n) { return n && n->card && kvg.card_ok; }
@@ -331,22 +359,32 @@ void kv_status(kv_status_t *o)
     snprintf(o->why, sizeof o->why, "%s", kvg.why);
     for (int i = 0; i < kv_n; i++) {
         if (!kv_saved(&kv_all[i])) o->pending++;
+#if VFO_RADIO_ROTORKNOB
+        if (kv_all[i].failed && o->where != KV_STORAGE_ERROR) {
+            o->where = KV_STORAGE_ERROR;
+            strlcpy(o->why, "internal NVS write failed", sizeof o->why);
+        }
+#else
         if (kv_all[i].held) {
             const size_t l = strlen(o->held);
             snprintf(o->held + l, sizeof o->held - l, "%s%s", l ? " " : "", kv_all[i].def->name);
         }
+#endif
     }
     o->errors = kvg.errors;
     o->last_ms = kvg.last_ms;
     kvn_stats(&o->nvs_used, &o->nvs_free);
     o->nvs_full = kvg.nvs_full;
+#if !VFO_RADIO_ROTORKNOB
     o->can_prepare = kvg.can_prepare;
     o->can_again = kvg.where == KV_IN_NVS && kvg.kvs_state == KV_CARD_DECLINED;
     memcpy(o->gen, kvg.gen, sizeof o->gen);
+#endif
 }
 
 void kv_confirmed(void) {}
 
+#if !VFO_RADIO_ROTORKNOB
 esp_err_t kv_set_merge(const char *ns, kv_merge_cb fn)
 {
     for (int i = 0; i < 16; i++)
@@ -357,6 +395,7 @@ esp_err_t kv_set_merge(const char *ns, kv_merge_cb fn)
         }
     return ESP_ERR_NO_MEM;
 }
+#endif
 
 esp_err_t kv_open(const char *ns, kv_handle_t *out)
 {
@@ -372,6 +411,41 @@ esp_err_t kv_open(const char *ns, kv_handle_t *out)
     return ESP_ERR_NOT_FOUND;
 }
 
+#if VFO_RADIO_ROTORKNOB
+bool kv_storage_ready(void)
+{
+    return s_up && kvg.where == KV_IN_NVS;
+}
+
+esp_err_t kv_init(const kv_hooks_t *hooks, const kv_boot_t *boot)
+{
+    (void)boot;
+    if (s_up) return ESP_OK;
+    if (hooks) kvg.hooks = *hooks;
+    if (KV_NS_N != sizeof s_ns / sizeof s_ns[0]) return ESP_ERR_INVALID_STATE;
+    kv_all = s_ns;
+    kv_n = KV_NS_N;
+    kv_ns_t *n = &s_ns[0];
+    n->def = &KV_NS[0];
+    n->mx = xSemaphoreCreateRecursiveMutexStatic(&n->mxb);
+    n->c_us = now_us();
+    esp_err_t err = kvn_load(n->def, &n->val);
+    if (err == ESP_OK) err = kvw_start();
+    if (err == ESP_OK) {
+        const esp_err_t handler = esp_register_shutdown_handler(kv_restart);
+        if (handler != ESP_OK) ESP_LOGW(TAG, "Settings restart flush: %s", esp_err_to_name(handler));
+        kv_set_where(KV_IN_NVS, "");
+        ESP_LOGI(TAG, "Settings loaded from internal NVS");
+    } else {
+        n->ro = true;
+        kvg.errors++;
+        kv_set_where(KV_STORAGE_ERROR, esp_err_to_name(err));
+        ESP_LOGE(TAG, "Internal NVS settings unavailable: %s", esp_err_to_name(err));
+    }
+    s_up = true;
+    return err;
+}
+#else
 esp_err_t kv_card_formatted(uint32_t ms) { return kvw_action(KV_DO_FORMATTED, ms); }
 esp_err_t kv_card_prepare(uint32_t ms) { return kvw_action(KV_DO_PREPARE, ms); }
 esp_err_t kv_card_use(bool keep, uint32_t ms) { return kvw_action(keep ? KV_DO_USE : KV_DO_FRESH, ms); }
@@ -624,3 +698,4 @@ esp_err_t kv_init(const kv_hooks_t *hooks, const kv_boot_t *boot)
              (unsigned)((now_us() - t0) / 1000));
     return e;
 }
+#endif

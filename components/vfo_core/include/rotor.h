@@ -9,7 +9,12 @@
 
 #define ROTOR_GEO_TURN_TENTHS 3600
 #define ROTOR_MECH_MAX_DEG 450
+#define ROTOR_EXTERNAL_TARGET_PORT 12002u
+#define ROTOR_TARGET_ANGLE_BITS 9u
+#define ROTOR_TARGET_ANGLE_MASK ((1u << ROTOR_TARGET_ANGLE_BITS) - 1u)
+#define ROTOR_TARGET_REVISION_MASK ((1u << 21) - 1u)
 #define ROTOR_FEEDBACK_STALE_MS 3000u
+#define ROTOR_AZ_UNAVAILABLE "AZ:NA\r"
 #define ROTOR_TOLERANCE_TENTHS 20
 /* Read-only documented controller constants, verified from the accepted
  * Yaesu-G1000DXC-Remote include/virtual_rotor.h (blob 1714a11c...,
@@ -26,6 +31,22 @@ int32_t rotor_geo_delta_tenths(int32_t actual_tenths, int32_t target_tenths);
 
 /* Encoder changes the explicit mechanical request, bounded to 0..450 degrees. */
 uint16_t rotor_target_detents(uint16_t target_deg, int32_t detents);
+
+typedef struct {
+    uint16_t degrees;
+    bool valid;
+    bool external_pending;
+    uint32_t external_revision;
+} rotor_target_state_t;
+
+rotor_target_state_t rotor_target_state(void);
+bool rotor_target_select(uint16_t degrees);
+void rotor_target_turn(int32_t detents);
+void rotor_target_receive_external(uint16_t degrees);
+void rotor_target_acknowledge_external(uint32_t revision);
+
+/* Informational mechanical target, sent separately from measured AZ feedback. */
+bool rotor_parse_external_target(const char *data, size_t len, uint16_t *degrees);
 
 /* True only while validated feedback is younger than the stale threshold.
  * Unsigned subtraction intentionally handles uint32 tick wrap. */

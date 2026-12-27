@@ -70,7 +70,13 @@ extern const char rotor_html_start[] asm("_binary_rotor_html_start");
 extern const char rotor_html_end[] asm("_binary_rotor_html_end");
 extern const char dashboard_html_gz_start[] asm("_binary_dashboard_html_gz_start");
 extern const char dashboard_html_gz_end[] asm("_binary_dashboard_html_gz_end");
+#ifdef ROTOR_BEAM_MAP_AVAILABLE
+extern const char beam_map_svg_gz_start[] asm("_binary_beam_map_svg_gz_start");
+extern const char beam_map_svg_gz_end[] asm("_binary_beam_map_svg_gz_end");
+#define ROTOR_URIS 4
+#else
 #define ROTOR_URIS 3
+#endif
 static uint32_t rotor_web_session;
 #else
 #define ROTOR_URIS 0
@@ -95,7 +101,7 @@ static httpd_handle_t s_srv;
 static bool authorized(httpd_req_t *r)
 {
 #if VFO_RADIO_ROTORKNOB
-    if (net_prov_ap_active()) return false;
+    if (net_prov_ap_active() || !kv_storage_ready()) return false;
 #endif
     char hdr[128];
     if (httpd_req_get_hdr_value_str(r, "Authorization", hdr, sizeof hdr) != ESP_OK)
@@ -329,7 +335,11 @@ static esp_err_t status_get(httpd_req_t *r)
     kv_status(&ks);
     char kwhy[96], kheld[96];
     json_esc(ks.why, kwhy, sizeof kwhy);
+#if !VFO_RADIO_ROTORKNOB
     json_esc(ks.held, kheld, sizeof kheld);
+#else
+    kheld[0] = 0;
+#endif
 
     /* httpd's one task: a static buffer, not 1.6 kB of its stack. */
     static EXT_RAM_BSS_ATTR char buf[1600];
@@ -346,7 +356,13 @@ static esp_err_t status_get(httpd_req_t *r)
         "\"talking\":%s,\"rx\":\"%s\",\"ant\":\"%s\",\"vol\":%u,"
         "\"on_usb\":%s,\"rail_mv\":%d,\"batt\":%d,"
         "\"settings\":\"%s\",\"settings_why\":\"%s\",\"settings_held\":\"%s\",\"settings_pending\":%u,"
-        "\"nvs_free\":%u,\"nvs_full\":%s,\"card_prepare\":%s,\"card_again\":%s}",
+        "\"nvs_free\":%u,\"nvs_full\":%s"
+#if !VFO_RADIO_ROTORKNOB
+        ",\"card_prepare\":%s,\"card_again\":%s"
+#else
+        ",\"settings_errors\":%u"
+#endif
+        "}",
         app->version,
         (long long)(esp_timer_get_time() / 1000000),
         link, (long long)st.f_display, st.mode,
@@ -367,7 +383,12 @@ static esp_err_t status_get(httpd_req_t *r)
         pw.src == KNOB_PWR_USB ? "true" : pw.src == KNOB_PWR_BATTERY ? "false" : "null", (int)pw.mv,
         (int)pw.pct,
         kv_where_word(ks.where), kwhy, kheld, (unsigned)ks.pending, (unsigned)ks.nvs_free,
-        ks.nvs_full ? "true" : "false", ks.can_prepare ? "true" : "false", ks.can_again ? "true" : "false");
+        ks.nvs_full ? "true" : "false",
+#if !VFO_RADIO_ROTORKNOB
+        ks.can_prepare ? "true" : "false", ks.can_again ? "true" : "false");
+#else
+        (unsigned)ks.errors);
+#endif
     if (n < 0 || n >= (int)sizeof buf) return httpd_resp_send_500(r);
 #if NET_PROV_CHAN_STEP
     /* FM and AM's channel step as the knob has it now (GitHub #34): a digit
@@ -1049,6 +1070,7 @@ static esp_err_t reboot_post(httpd_req_t *r)
     return ESP_OK;
 }
 
+#if !VFO_RADIO_ROTORKNOB
 /* The owner's choices for the settings' SD card (kvstore.h): carry on
  * without it, and use it again (then a restart, which merges); prepare one
  * the knob cannot read; use another knob's settings (then a restart, so
@@ -1104,6 +1126,7 @@ static esp_err_t card_post(httpd_req_t *r)
     }
     return ESP_OK;
 }
+#endif
 
 #if VFO_KV_TEST
 /* The settings' bench tests (components/kvstore/kv_test.c): a test build's
@@ -2664,18 +2687,29 @@ static esp_err_t rotor_json(httpd_req_t *r, bool export_config)
     if (!export_config) {
         char ip[20]; rotor_settings_ip(ip, sizeof ip);
         rotor_status_t status; rotor_client_status(&status);
-        if (generation != rotor_settings_get(NULL)) status.position_valid = status.link_ok = false;
+        if (generation != rotor_settings_get(NULL)) {
+            status.position_valid = status.position_stale = status.link_ok = false;
+            status.age_ms = status.link_age_ms = UINT32_MAX;
+        }
         cJSON_AddStringToObject(object, "ip", ip);
         cJSON_AddStringToObject(object, "version", esp_app_get_description()->version);
         cJSON_AddBoolToObject(object, "wifi_password_set", cfg.password[0] != 0);
         cJSON_AddBoolToObject(object, "wifi_connected", net_prov_is_connected());
         cJSON_AddBoolToObject(object, "haptic_available", rotor_settings_haptic_available());
         cJSON_AddBoolToObject(object, "position_valid", status.position_valid);
+        cJSON_AddBoolToObject(object, "position_stale", status.position_stale);
         cJSON_AddBoolToObject(object, "simulated", status.simulated);
         if (status.position_valid) cJSON_AddNumberToObject(object, "position_tenths", status.geographic_tenths);
         else cJSON_AddNullToObject(object, "position_tenths");
         cJSON_AddBoolToObject(object, "link_ok", status.link_ok);
-        cJSON_AddNumberToObject(object, "target", ui_rotor_target());
+        cJSON_AddNumberToObject(object, "link_age_ms", status.link_age_ms);
+        const rotor_target_state_t target = rotor_target_state();
+        cJSON_AddNumberToObject(object, "target", target.degrees);
+        cJSON_AddBoolToObject(object, "target_valid", target.valid);
+        cJSON_AddBoolToObject(object, "external_target_pending", target.external_pending);
+        cJSON_AddNumberToObject(object, "external_target_revision", target.external_revision);
+        cJSON_AddNumberToObject(object, "external_target_packets", status.target_packets);
+        cJSON_AddNumberToObject(object, "invalid_external_target_packets", status.invalid_target_packets);
         cJSON_AddNumberToObject(object, "web_session", rotor_web_session);
         cJSON_AddNumberToObject(object, "command_revision", rotor_client_command_revision());
         cJSON_AddNumberToObject(object, "last_command", status.last_command);
@@ -2702,6 +2736,7 @@ static esp_err_t rotor_json(httpd_req_t *r, bool export_config)
         }
         cJSON_AddNumberToObject(object, "queries", status.queries);
         cJSON_AddNumberToObject(object, "replies", status.replies);
+        cJSON_AddNumberToObject(object, "unavailable_replies", status.unavailable_replies);
         cJSON_AddNumberToObject(object, "invalid_replies", status.invalid_replies);
         cJSON_AddNumberToObject(object, "controller_go_tolerance_deg", ROTOR_CONTROLLER_GO_TOLERANCE_TENTHS / 10.0);
         cJSON_AddNumberToObject(object, "controller_park_tolerance_deg", ROTOR_CONTROLLER_PARK_TOLERANCE_TENTHS / 10.0);
@@ -2870,7 +2905,8 @@ static esp_err_t rotor_post(httpd_req_t *r)
                rotor_uint(json, "target", ROTOR_MECH_MAX_DEG, &target)) {
         /* Another operator may have changed the selection since this page
          * displayed it. Reject the old selection; require a fresh GO tap. */
-        err = target == ui_rotor_target() ? rotor_client_command_checked(ROTOR_CMD_GO, (uint16_t)target, gen, command_revision) : ESP_ERR_INVALID_STATE;
+        const rotor_target_state_t selected = rotor_target_state();
+        err = selected.valid && target == selected.degrees ? rotor_client_command_checked(ROTOR_CMD_GO, (uint16_t)target, gen, command_revision) : ESP_ERR_INVALID_STATE;
         if (err == ESP_OK) ui_rotor_note_command(UI_ROTOR_GO);
     } else if (valid_generation && valid_command && !strcmp(name, "park")) {
         err = rotor_client_command_checked(ROTOR_CMD_PARK, 0, gen, command_revision);
@@ -3377,7 +3413,7 @@ static esp_err_t root_get(httpd_req_t *r)
     httpd_resp_set_hdr(r, "Content-Encoding", "gzip");
     httpd_resp_set_hdr(r, "Cache-Control", "no-store");
     httpd_resp_set_hdr(r, "X-Content-Type-Options", "nosniff");
-    httpd_resp_set_hdr(r, "Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    httpd_resp_set_hdr(r, "Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     return httpd_resp_send(r, dashboard_html_gz_start, dashboard_html_gz_end - dashboard_html_gz_start);
 #else
     REQUIRE_AUTH(r);
@@ -3391,6 +3427,19 @@ static esp_err_t root_get(httpd_req_t *r)
 #endif
 }
 
+#if VFO_RADIO_ROTORKNOB && defined(ROTOR_BEAM_MAP_AVAILABLE)
+static esp_err_t beam_map_get(httpd_req_t *r)
+{
+    if (net_prov_ap_active()) return httpd_resp_send_404(r);
+    httpd_resp_set_type(r, "image/svg+xml");
+    httpd_resp_set_hdr(r, "Content-Encoding", "gzip");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    httpd_resp_set_hdr(r, "X-Content-Type-Options", "nosniff");
+    httpd_resp_set_hdr(r, "Content-Security-Policy", "default-src 'none'; sandbox");
+    return httpd_resp_send(r, beam_map_svg_gz_start, beam_map_svg_gz_end - beam_map_svg_gz_start);
+}
+#endif
+
 esp_err_t webcfg_start(void)
 {
     if (s_srv) return ESP_OK;
@@ -3402,6 +3451,9 @@ esp_err_t webcfg_start(void)
     c.server_port      = 80;
     c.lru_purge_enable = true;
     c.max_uri_handlers = 14 + KV_TEST_URIS + n_extra + PORTAL_URIS + WIFI_URIS + RADIO_URIS + SDR_URIS + RADIOS_URIS + BT_URIS + ROTOR_URIS;
+#if VFO_RADIO_ROTORKNOB
+    --c.max_uri_handlers; /* no card-management route */
+#endif
     /* An upload ends in esp_ota_end() checking the RSA signature, on this
      * task: at 4608 that left 448 bytes (measured), and 416 more on the path
      * overflowed it. Internal RAM, because the same task writes flash. */
@@ -3430,7 +3482,9 @@ esp_err_t webcfg_start(void)
         { .uri = "/api/ota",     .method = HTTP_POST, .handler = ota_post },
         { .uri = "/api/ota/upload", .method = HTTP_POST, .handler = ota_upload_post },
         { .uri = "/api/reboot",  .method = HTTP_POST, .handler = reboot_post },
+#if !VFO_RADIO_ROTORKNOB
         { .uri = "/api/card",    .method = HTTP_POST, .handler = card_post },
+#endif
         { .uri = "/api/coredump", .method = HTTP_GET, .handler = coredump_get },
         { .uri = "/api/report",  .method = HTTP_GET,  .handler = report_get },
         { .uri = "/api/screenshot", .method = HTTP_GET, .handler = screenshot_get },
@@ -3444,6 +3498,9 @@ esp_err_t webcfg_start(void)
         { .uri = "/api/rotor", .method = HTTP_GET, .handler = rotor_get },
         { .uri = "/api/rotor", .method = HTTP_POST, .handler = rotor_post },
         { .uri = "/api/companion", .method = HTTP_GET, .handler = companion_get },
+#ifdef ROTOR_BEAM_MAP_AVAILABLE
+        { .uri = "/beam-map.svg",   .method = HTTP_GET, .handler = beam_map_get },
+#endif
     };
     for (size_t i = 0; i < sizeof rotor_uris / sizeof rotor_uris[0]; ++i)
         httpd_register_uri_handler(s_srv, &rotor_uris[i]);

@@ -1,5 +1,43 @@
 # Rotor-Knob Development Plan
 
+## ORDER #040.3 — Measured ACTUAL at startup
+
+- Correlate passive Yaesu ADC reports, position queries and the first Knob responses at PARK. Verify endpoint qualification and retain the accepted calibration.
+- Show an explicit unavailable position on both interfaces and recover a missed initial needle update at a stationary bearing. Verify startup, handover, reconnect, both rotations and the full dashboard matrix with simulated commands.
+- Build the ESP32-S3 Knob with the pinned ESP-IDF 5.5.5 environment, `sdkconfig.rotorknob`, the private map and RSA-3072 signing. Verify and stage one private v0.1.30 non-erase candidate. Retain the installed controller and Companion.
+
+## ORDER #040.2 — Independent Rotor Feedback & WSJT-X
+
+- Compare the live one-second `AZ?` request cadence with the controller's passive UART log. Identify feedback loss at the controller and preserve the calibrated measurement requirements.
+- Separate controller contact, position freshness and external target selection. Keep the existing poll and protect movement through WSJT-X silence and transport reconnect.
+- Verify both projects offline and prepare the signed private Knob candidate and separate Yaesu application. Physical acceptance follows separately authorized installation.
+
+## ORDER #040.1 — External azimuth bugfix
+
+- Compare the live Knob state with actual controller position datagrams and WSJT-X inputs. Record whether the separate target feed is observable and distinguish verified packet flow from missing evidence.
+- Keep an unselected target distinct from zero. Preserve a valid selection and its alert through missing or invalid position data and network reconfiguration. Keep explicit GO, STOP and PARK behavior and the measured ACTUAL path.
+- Repeat native LVGL, UDP, HTTP and browser regressions. Build and verify the sole RSA-3072 v0.1.28 non-erase candidate with the private QTH map. Preserve the previous package, the Yaesu package and companion firmware.
+
+## ORDER #040 — External azimuth notification
+
+- Deliver a distinct informational controller UDP message, a shared mechanical TARGET and a 1 Hz GO indication on the native dial and dashboard. Preserve position feedback, explicit command paths, motor protections, the station map and companion firmware.
+- Run native display, signed web resource, target transport, command, authorization, disconnection, controller safety, storage, UART and Windows Flasher checks offline.
+- Build the RSA-3072 ESP32-S3 primary with ESP-IDF 5.5.5, `rotorknob`, `sdkconfig.rotorknob` and the confirmed private station SVG. Verify the single private non-erase package and archive v0.1.26. Build and verify the separate `esp32dev` controller application with its established PlatformIO environment.
+- Stop after offline installation-package verification. Device installation requires operator approval.
+
+## ORDER #035 — Dual-processor Windows Flasher
+
+- Preserve the existing portable EXE as the recovery reference. Reuse the package, GUI, serial adapter and simulator for both explicitly selected targets.
+- Keep the v0.1.20 primary non-erase plan. Implement the qualified ORDER #031 companion application-only write, ROM SPI-pad selection and readback. Verify the selected target, security state, approved layout and same-device backups.
+- Build the Windows x64 EXE using the pinned Flasher dependencies. Verify AC-01 through AC-13 with the existing simulation workflows and the accepted packages. Stop for hardware authorization.
+
+## ORDER #035 extension — SD-free operation
+
+- Audit the internal and card-backed setting paths, legacy SD provisioning and caching, and the linked ELF. Preserve the current NVS keys and verify migration prerequisites before installing.
+- Compile out card startup, card management and SD write/repair support. Retain the internal KV worker for persistent settings from LVGL, web and provisioning. Protect administration when credential storage cannot be read.
+- Build and sign the next primary firmware with ESP-IDF 5.5.5 and verify the existing non-erase plan. Run the authorized offline regressions. Confirm actual startup time and runtime memory only after installation.
+- Verify the original companion flash using existing evidence. Keep untested hardware operations separate from offline verification and preserve the private backups.
+
 ## ORDER #033 — Independent rotor startup and v0.1.20 (DONE)
 
 - Confirm the v0.1.19 startup path and distinguish the legacy transceiver gate from the WLAN join and Rotor-Knob UDP feedback path. Replace only the obsolete supervisor path and misleading diagnostics.

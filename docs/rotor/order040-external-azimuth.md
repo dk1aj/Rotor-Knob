@@ -1,0 +1,26 @@
+# ORDER #040 external azimuth notification
+
+The operator accepted Rotor-Knob v0.1.26 as the starting point. The revised order approves a separate advisory transmission from the Yaesu G-1000DXC Remote controller, which already computes and caches WSJT-X targets. Its `AZ?` position reply continues to use measured geographic azimuth and its existing wire format and endpoint.
+
+The controller sends `TARGET:ddd<CR>` from UDP 12002 to the configured Knob on UDP 12001 as soon as the rounded geographic degree changes. The accepted WS target expiry stays at 35 seconds. The transmission repeats every second while the target is fresh to recover packet loss or a Knob reconnect. The controller normalizes rounded bearings to 0°–359°. The Knob accepts mechanical targets from 0° through 450° from this endpoint and plots the needle modulo 360. The Knob validates the configured controller IPv4 address, source port, exact packet framing and range before selecting a target.
+
+A changed external value updates the digital target and amber needle. The Knob dial and dashboard read the same selection and pending state. The dashboard reuses its 900 ms status poll. GO pulses green at 1 Hz with a steady-green reduced-motion setting in the browser. The native dial applies the pulse to the GO border with its existing draw tick. Repeated angles leave the selection and indication unchanged, even after a manual selection or reconnect. Successful local GO and STOP sends acknowledge the associated alert revision. PARK, failed sends and acknowledgements for older alerts leave a newer alert intact. The UDP command protocol has no acknowledgement of controller execution.
+
+## Installation boundary
+
+The canonical Knob package goes in `dist/Rotor-Knob-v0.1.27/`. It uses the RSA-3072 signing key and non-erase plan from the accepted package. The private Natural Earth SVG must match the confirmed local QTH. The controller has a separate package under `dist-controller/Yaesu-G1000DXC-Remote-ORDER040/` and uses its existing PlatformIO ESP32 application format. Compare the controller's live partition table and confirm the active app0 slot before considering its application-only plan. Controller bootloader, partition table, OTA selection, NVS and companion firmware remain outside that plan.
+
+Dynamic ESP32-S3 internal heap and PSRAM use require installed hardware and were not measured in this order. The offline checks cover linked memory sections and native LVGL allocation behavior. Live movement, physical acceptance and installation require operator approval.
+
+## Offline evidence
+
+| Area | Confirmed result |
+| --- | --- |
+| Knob transport and HTTP | Tested the production receive task and HTTP handlers with valid external targets at 0°, 359° and 450°, repeated and rapid changes, the 359°/0° transition, malformed or wrong-source frames, a failed GO send, a successful GO and STOP, PARK, and 100 simulated UDP loss/recovery cycles. The alert produced no automatic commands. Four thousand HTTP responses left zero outstanding allocations. |
+| Native display | All 8,632 Rotor-Knob, 66 splash and 11,665 clockface assertions passed. The alert checks verified both display rotations, the 1 Hz period, touch isolation, target readout and explicit controls. After warmup, the full native run measured 981,864 bytes free before and after 80 notification cycles. The isolated alert run measured 981,880 bytes free before and after the same cycle count. |
+| Dashboard | Edge and Playwright exercised the resources extracted from the signed app, including Compass, the private Map, both desktop presets and themes, the 1 Hz indication, explicit commands and reconnect behavior. The design audit passed five loopback views. |
+| Existing functionality | Nine Rotor-Knob simulator and map tests, ten CTest host regressions, embedded CONFIG, WLAN startup, internal NVS and both UART protocol fixtures passed. The Flasher passed 43 tests and both its source and portable EXE simulations with the verified v0.1.27 package. |
+| Yaesu controller | All nine controller fixtures passed, including distinct target and position messages, update and expiry behavior, precise PARK, movement guards and both calibrated limits. The PlatformIO `esp32dev` build uses 61,196 bytes of static RAM and 787,217 bytes of app space. Its image checksum, validation hash and non-erase app0 layout passed, and the bootloader and partition table match the accepted local build byte for byte. |
+| Primary firmware | ESP-IDF 5.5.5 built and signed the 2,035,712-byte v0.1.27 ESP32-S3 app. The original RSA-3072 key verified both the reference and candidate. Image checksum, validation hash, package checksums and non-erase offsets passed. The private SVG matches the generated map and the v0.1.26 signed resource byte for byte. The linked internal DRAM data, DRAM BSS and PSRAM BSS deltas are all 0 bytes. |
+
+The Knob application SHA-256 is `82AD79FA4BBC2464308395030AE1B1E20EB25F7AA318F718EC640CC1F8A6F7FA`. The separate controller application SHA-256 is `B05423472A11BF72DB46AA445F19B9908D119AC1080A11167D00745EC60EBF4E`. Local build and verification evidence is under `build_order040/`. The retained companion v0.1.0 signed application still matches its accepted SHA-256.

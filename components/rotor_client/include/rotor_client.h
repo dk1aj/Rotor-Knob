@@ -6,9 +6,11 @@
 #include "esp_err.h"
 typedef enum { ROTOR_CMD_GO=1, ROTOR_CMD_STOP, ROTOR_CMD_PARK } rotor_cmd_t;
 typedef struct {
-    bool link_ok, position_valid, simulated;
+    bool link_ok, position_valid, position_stale, simulated;
     uint16_t geographic_tenths;
     uint32_t age_ms, queries, replies, invalid_replies;
+    uint32_t link_age_ms, unavailable_replies;
+    uint32_t target_packets, invalid_target_packets;
     uint8_t last_command;
     bool last_send_ok;
 } rotor_status_t;

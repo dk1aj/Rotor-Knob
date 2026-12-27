@@ -15,12 +15,14 @@ from esp_backend import EspBackend, EspDevice, LogStream
 from esptool.targets.esp32s3 import ESP32S3StubLoader
 from esptool.util import FatalError
 from flasher_app import Settings
-from flasher_core import (DEFAULT_BAUD, TRANSFER_RATES, FLASH_SIZE, LAYOUT, FlasherError, Operations, discover_ports,
-                          load_backup, load_package, sha256)
-from simulator import Simulator, simulated_ports
+from flasher_core import (COMPANION, COMPANION_ADDRESS, COMPANION_FLASH_ID, COMPANION_IMAGE, DEFAULT_BAUD,
+                          PRIMARY, TRANSFER_RATES, FLASH_SIZE, LAYOUT, FlasherError, Operations,
+                          discover_ports, load_backup, load_package, sha256)
+from simulator import COMPANION_SIM_CONTEXT, Simulator, simulated_ports
 
 REPO = Path(__file__).resolve().parents[2]
-PACKAGE = REPO / "dist/Rotor-Knob-v0.1.12"
+PACKAGE = REPO / "dist/Rotor-Knob-v0.1.20"
+COMPANION_PACKAGE = REPO / "dist/Rotor-Knob-Companion-v0.1.0"
 OLD_PACKAGE = None
 
 
@@ -64,7 +66,7 @@ class PackageTests(unittest.TestCase):
 
     def test_release_package_and_snapshot(self):
         package = load_package(self.package_dir)
-        self.assertEqual(package.release, "v0.1.12")
+        self.assertEqual(package.release, "v0.1.20")
         self.assertEqual([s.address for s in package.segments], [0, 0xF000, 0x20000])
         self.assertFalse(package.writes_table)
         (self.package_dir / "bootloader.bin").write_bytes(b"corrupt")
@@ -184,7 +186,7 @@ class OperationTests(unittest.TestCase):
     def test_backup_flash_verify_restore_and_restart(self):
         original = bytes(self.sim.memory)
         path = self.ops.backup(self.port, self.root)
-        self.assertEqual(load_backup(path), original)
+        self.assertEqual(load_backup(path).data, original)
         self.ops.flash(self.port, self.package, confirmed=True)
         self.assertEqual([address for address, _ in self.sim.writes], [0, 0xF000, 0x20000])
         self.assertEqual(self.sim.memory[0x9000:0x9008], b"settings")
@@ -203,7 +205,6 @@ class OperationTests(unittest.TestCase):
         package = load_package(OLD_PACKAGE)
         # Model a future non-erase manifest requesting the complete four-part plan.
         package = replace(package, erase_all=False)
-        self.sim.memory[0x8000] = 0
         self.ops.flash(self.port, package, confirmed=True)
         self.assertEqual([address for address, _ in self.sim.writes], [0, 0x8000, 0xF000, 0x20000])
 
@@ -219,9 +220,12 @@ class OperationTests(unittest.TestCase):
         self.assertEqual(self.sim.writes, [])
 
     def test_mac_changes_after_restore_backup(self):
+        source = self.root / "source"
+        source.mkdir()
+        backup = load_backup(self.ops.backup(self.port, source))
         self.sim.swap_after_backup = True
         with self.assertRaisesRegex(FlasherError, "MAC"):
-            self.ops.restore(self.port, bytes(FLASH_SIZE), self.root, confirmed=True)
+            self.ops.restore(self.port, backup, self.root, confirmed=True)
         self.assertEqual(self.sim.writes, [])
         self.assertEqual(len(list(self.root.glob("*.bin"))), 1)
 
@@ -268,7 +272,7 @@ class OperationTests(unittest.TestCase):
     def test_manual_backup_and_verification_independent(self):
         original = bytes(self.sim.memory)
         path = self.ops.backup(self.port, self.root, baud=230400)
-        self.assertEqual(load_backup(path), original)
+        self.assertEqual(load_backup(path).data, original)
         self.assertEqual(self.sim.verifications, [(0, FLASH_SIZE)])
         self.assertEqual(self.sim.writes, [])
         for segment in self.package.segments:
@@ -392,6 +396,58 @@ class AdapterTests(unittest.TestCase):
                     pass
             serial_open.return_value.close.assert_called_once()
 
+    def test_companion_adapter_qualified_pads_and_write_arguments(self):
+        chip = Mock()
+        chip.CHIP_NAME = "ESP32"
+        chip.IS_STUB = False
+        chip.secure_download_mode = False
+        chip.stub_is_disabled = False
+        chip.cache = {}
+        chip.read_mac.return_value = bytes.fromhex("483FDAD2AA30")
+        chip.get_chip_description.return_value = "ESP32-U4WDH (revision v3.1)"
+        chip.get_chip_revision.return_value = 301
+        chip.get_secure_boot_enabled.return_value = False
+        chip.get_flash_encryption_enabled.return_value = False
+        chip.read_efuse.return_value = 0
+        chip.get_chip_spi_pads.return_value = (6, 17, 8, 11, 16)
+        chip.flash_id.return_value = COMPANION_FLASH_ID
+        chip.run_stub.return_value = chip
+        chip._port.baudrate = 115200
+        device = EspDevice(chip, lambda _: None, lambda _: None, COMPANION)
+        chip.get_chip_spi_pads.return_value = (0, 0, 0, 0, 0)
+        with self.assertRaisesRegex(FlasherError, "SPI pads"):
+            device.prepare_flash()
+        chip.flash_spi_attach.assert_not_called()
+        chip.run_stub.assert_not_called()
+
+        chip.get_chip_spi_pads.return_value = (6, 17, 8, 11, 16)
+        chip.read_efuse.side_effect = lambda word: (1 << 8) if word == 6 else 0
+        with self.assertRaisesRegex(FlasherError, "security state"):
+            device.prepare_flash()
+        chip.run_stub.assert_not_called()
+
+        chip.read_efuse.side_effect = None
+        device.prepare_flash()
+        chip.flash_spi_attach.assert_called_once_with(188777542)
+        chip.get_security_info.assert_not_called()
+        chip.flash_set_parameters.assert_called_once_with(COMPANION.flash_size)
+        self.assertEqual(chip.WRITE_FLASH_ATTEMPTS, 1)
+        package = load_package(COMPANION_PACKAGE, COMPANION)
+
+        def verify_write(esp, args):
+            self.assertIs(esp, chip)
+            self.assertEqual(args.chip, "esp32")
+            self.assertFalse(args.force or args.erase_all or args.encrypt)
+            self.assertEqual((args.flash_mode, args.flash_freq, args.flash_size), ("keep",) * 3)
+            [(address, image)] = args.addr_filename
+            self.assertEqual(address, COMPANION_ADDRESS)
+            self.assertEqual(image.read(), package.segments[0].data)
+
+        with patch("esp_backend.cmds.write_flash", side_effect=verify_write) as write:
+            device.write(package.segments)
+            write.assert_called_once()
+        chip.hard_reset.assert_not_called()
+
     def test_real_esptool_write_api_with_simulated_stub_responses(self):
         # Exercise the actual pinned esptool writer, including image checks,
         # compression, segment addresses and its device MD5 verification.
@@ -465,6 +521,125 @@ class AdapterTests(unittest.TestCase):
         stream.flush()
         self.assertEqual(progress, [42])
         self.assertEqual(logs[-1], "Partial")
+
+
+class CompanionTests(unittest.TestCase):
+    def setUp(self):
+        self.package = load_package(COMPANION_PACKAGE, COMPANION)
+        self.primary_package = load_package(PACKAGE)
+        self.primary_port, self.port = discover_ports(simulated_ports)
+        self.sim = Simulator(b"", COMPANION)
+        self.logs = []
+        self.ops = Operations(self.sim, self.logs.append, lambda _: None)
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.folder = Path(temporary.name)
+        layout = patch("flasher_core.COMPANION_CONTEXT_HASH", sha256(COMPANION_SIM_CONTEXT))
+        original = patch("flasher_core.COMPANION_ORIGINAL_APP_HASH",
+                         sha256(b"\xff" * len(self.package.segments[0].data)))
+        self.addCleanup(layout.stop)
+        self.addCleanup(original.stop)
+        layout.start()
+        original.start()
+
+    def test_cross_processor_package_and_port_rejected(self):
+        with self.assertRaisesRegex(FlasherError, "primary MCU"):
+            load_package(COMPANION_PACKAGE)
+        with self.assertRaisesRegex(FlasherError, "Companion"):
+            load_package(PACKAGE, COMPANION)
+        for port, package, target in ((self.port, self.primary_package, COMPANION),
+                                      (self.primary_port, self.package, PRIMARY)):
+            with self.assertRaisesRegex(FlasherError, "different processor"):
+                self.ops.flash(port, package, confirmed=True, target=target)
+        self.assertEqual(self.sim.opened, 0)
+
+    def test_companion_hash_and_exact_non_erase_plan(self):
+        for name in ("manifest.json", COMPANION_IMAGE):
+            shutil.copyfile(COMPANION_PACKAGE / name, self.folder / name)
+        manifest_path = self.folder / "manifest.json"
+        manifest = json.loads(manifest_path.read_bytes())
+        manifest["erases_entire_flash"] = True
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaisesRegex(FlasherError, "flash plan"):
+            load_package(self.folder, COMPANION)
+        manifest["erases_entire_flash"] = False
+        manifest["writes"][COMPANION_IMAGE] = "0x20000"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaisesRegex(FlasherError, "flash plan"):
+            load_package(self.folder, COMPANION)
+        manifest["writes"][COMPANION_IMAGE] = "0x10000"
+        image = self.folder / COMPANION_IMAGE
+        changed = b"\x00" + image.read_bytes()[1:]
+        image.write_bytes(changed)
+        manifest["sha256"] = sha256(changed)
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaisesRegex(FlasherError, "independently verified"):
+            load_package(self.folder, COMPANION)
+
+    def test_companion_install_preserves_regions_and_verifies(self):
+        before = bytes(self.sim.memory)
+        self.ops.flash(self.port, self.package, confirmed=True, target=COMPANION)
+        segment, = self.package.segments
+        self.assertEqual(self.sim.writes, [(COMPANION_ADDRESS, len(segment.data))])
+        self.assertEqual(self.sim.verifications, self.sim.writes)
+        end = COMPANION_ADDRESS + len(segment.data)
+        self.assertEqual(bytes(self.sim.memory[:COMPANION_ADDRESS]), before[:COMPANION_ADDRESS])
+        self.assertEqual(bytes(self.sim.memory[end:]), before[end:])
+        self.ops.flash(self.port, self.package, confirmed=True, target=COMPANION)
+        self.assertEqual(len(self.sim.writes), 1)
+        self.assertEqual(self.sim.resets, 0)
+
+    def test_companion_rejects_identity_layout_and_application_mismatch(self):
+        original = self.sim.device_info
+        for changes in ({"mac": PRIMARY.mac}, {"revision": 300}, {"flash_size": FLASH_SIZE},
+                        {"flash_id": 0x184046}, {"secure_boot": True}):
+            with self.subTest(changes=changes):
+                self.sim.device_info = replace(original, **changes)
+                with self.assertRaises(FlasherError):
+                    self.ops.flash(self.port, self.package, confirmed=True, target=COMPANION)
+        self.sim.device_info = original
+        self.sim.memory[0x8000] ^= 1
+        with self.assertRaisesRegex(FlasherError, "partition layout"):
+            self.ops.flash(self.port, self.package, confirmed=True, target=COMPANION)
+        self.sim.memory[0x8000] ^= 1
+        self.sim.memory[COMPANION_ADDRESS] ^= 1
+        with self.assertRaisesRegex(FlasherError, "installed companion application"):
+            self.ops.flash(self.port, self.package, confirmed=True, target=COMPANION)
+        self.assertFalse(self.sim.writes)
+
+    def test_companion_backup_restore_and_wrong_identity(self):
+        original = bytes(self.sim.memory)
+        path = self.ops.backup(self.port, self.folder, target=COMPANION)
+        backup = load_backup(path, COMPANION)
+        self.assertEqual(backup.data, original)
+        with self.assertRaisesRegex(FlasherError, "16 MiB"):
+            load_backup(path)
+        meta = path.with_suffix(".json")
+        record = json.loads(meta.read_bytes())
+        meta.write_text(json.dumps(dict(record, mac=PRIMARY.mac)), encoding="utf-8")
+        with self.assertRaisesRegex(FlasherError, "identity"):
+            load_backup(path, COMPANION)
+        with self.assertRaisesRegex(FlasherError, "different processor"):
+            self.ops.restore(self.primary_port, backup, self.folder, confirmed=True)
+        self.sim.memory[0x9000] ^= 1
+        self.ops.restore(self.port, backup, self.folder, confirmed=True, target=COMPANION)
+        self.assertEqual(self.sim.writes, [(0, COMPANION.flash_size)])
+        self.assertEqual(self.sim.verifications, [(0, COMPANION.flash_size)] * 3)
+        self.assertEqual(bytes(self.sim.memory), original)
+        self.assertEqual(len(list(self.folder.glob("*.bin"))), 2)
+        self.ops.restart(self.port, target=COMPANION)
+        self.assertEqual(self.sim.resets, 1)
+
+    def test_companion_readback_and_preserved_region_failures_are_reported(self):
+        self.sim.fail_verify = True
+        with self.assertRaisesRegex(FlasherError, "readback mismatch"):
+            self.ops.flash(self.port, self.package, confirmed=True, target=COMPANION)
+        self.sim.fail_verify = False
+        with patch.object(self.sim, "digest", side_effect=["prefix", "suffix", "changed"]):
+            with self.assertRaisesRegex(FlasherError, "outside"):
+                self.ops.flash(self.port, self.package, confirmed=True, target=COMPANION)
+        self.assertFalse(any("Companion application readback passed" in line for line in self.logs))
+        self.assertEqual(self.sim.opened, self.sim.closed)
 
 
 def replace_port(name):

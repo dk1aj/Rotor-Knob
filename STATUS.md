@@ -45,6 +45,7 @@ All recorded orders below are DONE. References to earlier requirements or test l
 | #012, #012.1, #012.2 | DONE | Encoder-only dial, final operator XML, signed v0.1.9 non-erase package and ORDER #014 acceptance. |
 | #014 | DONE | Baseline acceptance, cancellation and documentation/TODO consolidation. |
 | #033 | DONE | Operator accepted the installed v0.1.20, including startup without a transceiver, WLAN, controller link, dashboard and rotor operation. |
+| #034 | DONE | Operator authority and mandatory rules for all agents documented. The proposed 24-hour endurance test is cancelled. |
 
 ## Confirmed findings
 
@@ -384,10 +385,96 @@ Final build uses ESP-IDF v5.5.5, target `esp32s3`, variant `rotorknob`, build id
 - CONFIRMED — DONE: The signed RSA-3072 v0.1.20 ESP32-S3 package is available under `dist/Rotor-Knob-v0.1.20/` with the verified non-erase plan, manifest and checksums. Application SHA-256 is `62FFF637721C727798E4BC44FD81F0F00436C32EACDD16C2E4F94D1B5E14CED2`.
 - CONFIRMED — DONE: The operator reports PASS for installation, hardware verification, startup without a transceiver, WLAN, rotor-controller connectivity, dashboard and rotor operation. v0.1.20 is accepted as the stable primary baseline. See the [final operator acceptance](docs/rotor/order033-transceiver-independence.md#final-operator-acceptance).
 
+## ORDER #034 — Operator authority and agent working rules (DONE)
+
+- CONFIRMED — DONE: The operator's approval authority and the requirement to communicate the rules in every delegation are recorded in [AGENTS.md](AGENTS.md#operator-authority-and-agent-working-rules). Codex applied the rules. No other agent was participating in this order.
+- CONFIRMED — DONE: The operator cancelled the proposed 24-hour endurance test. Rotor-Knob v0.1.20 remains the accepted firmware baseline. ORDER #034 authorizes documentation only.
+
+## ORDER #035 — Dual-processor Windows Flasher
+
+- CONFIRMED — DONE: The Windows x64 executable supports both approved processors through explicit selection. The 43 unit tests and both GUI simulations passed AC-01 through AC-13. See the [offline verification report](docs/rotor/order035-dual-processor-flasher.md).
+- CONFIRMED — DONE: The previous executable is preserved in `dist/Rotor-Knob-Flasher-Recovery/`. All files in the two accepted firmware packages match their original hashes.
+- CONFIRMED — DONE: The operator reported a successful companion flash on COM11 using the new EXE. Independent read-only LAN diagnostics verified companion v0.1.0, protocol 6, HELLO and advancing matched PING/PONG counts. The primary v0.1.20 served the dashboard and maintained valid LIVE rotor feedback.
+- UNKNOWN — BLOCKED: Companion installation acceptance is pending independent confirmation of the original flash run's application readback and preserved-region results. Primary installation with the new Flasher remains **NOT TESTED**. See the [hardware acceptance record](docs/rotor/order035-dual-processor-flasher.md#companion-installation-hardware-acceptance).
+
+## ORDER #035 extension — SD-free operation
+
+- CONFIRMED — DONE: The observed v0.1.20 unit already loaded its settings from NVS under the legacy card fallback. The SD-free implementation preserves the internal formats. The [verification record](docs/rotor/order035-sd-free.md) documents the migration boundary and original companion evidence.
+- CONFIRMED — DONE: The SD-free v0.1.21 candidate is signed and verified in `dist/Rotor-Knob-v0.1.21/`. Offline storage, HTTP, browser, native LVGL, UDP, paired UART and Flasher package tests passed. The signed image contains no SD start path or card endpoint. The app is 65,536 bytes smaller than v0.1.20.
+- PLANNED: Candidate hardware installation and acceptance. Post-installation heap, PSRAM and cold-start timing are **NOT MEASURED**.
+
+## ORDER #037 — Tooling and skill installation (DONE)
+
+- CONFIRMED — DONE: The project-local UI design skill and Playwright 1.66.1 are installed and verified. Five simulated views passed the browser audit on the existing Edge Chromium runtime. ImageGen availability, CodeGraph analysis and RTK command execution are confirmed. See the [tooling record](docs/rotor/order037-tooling.md).
+
+## ORDER #037 — Premium Liquid Glass
+
+- CONFIRMED — DONE: The production dashboard occupies exactly 800 × 480 CSS pixels at the top-left on viewports at least 800 pixels wide. Playwright confirmed the original control geometry and typography in both themes and languages, including all ten favorites. The host browser, HTTP, CONFIG and UDP regression checks passed. See the [verification report and production screenshots](docs/rotor/order037-premium-liquid-glass.md).
+
+## ORDER #037 — Firmware build v0.1.22
+
+- **CONFIRMED — DONE.** The SD-free ESP32-S3 build includes the Premium Liquid Glass pages. Offline verification passed for the signature made with the original RSA-3072 key, all four package hashes, the retained non-erase plan and both processor selections. The companion package remains byte-identical. See the [build and package verification](docs/rotor/order037-firmware-build.md).
+- **CONFIRMED.** The operator reports v0.1.22 installed with companion v0.1.0. Hardware acceptance remains open because PARK reportedly requires several presses.
+
+## ORDER #036 reopened — PARK command failure
+
+- **CONFIRMED — DONE.** In an offline fixture linking both production command paths, the first valid PARK datagram set mechanical zero and activated the simulated CCW output. The controller also completed the existing direction-change interlock after one PARK request. See the [PARK investigation](docs/rotor/order036-park-reopen.md).
+- **CONFIRMED — DONE.** In the supervised attempt with the COM12 capture running, the operator confirmed that the rotor started after the first PARK press. The capture contains system messages only.
+- **UNKNOWN — BLOCKED.** The earlier failure did not recur in the supervised attempt and its cause remains unknown.
+
+## ORDER #038 — AFU Beam Map v0.1.23
+
+- **CONFIRMED — DONE.** Compass and Map use the original operator PNG, both themes, the fixed 800 × 480 desktop layout and existing rotor controls. Playwright and host regressions passed. The signed non-erase package, manifest and checksums passed offline verification. See the [ORDER #038 verification record](docs/rotor/order038-afu-beam-map.md).
+- **CONFIRMED.** The operator installed v0.1.23 and reported that the Beam Map did not display. Read-only tests confirmed v0.1.23 and correct live PNG delivery.
+
+## v0.1.24 — Transparent Beam Map and display recovery
+
+- **CONFIRMED — DONE.** The transparent PNG, decode-based loading, default Map and saved view were verified with production image resources. A firmware build without the PNG and its browser fallback both passed. The full offline regression and RSA-3072 non-erase package verification passed. See the [verification record](docs/rotor/beam-map-v024.md).
+- **CONFIRMED.** The installed primary reports v0.1.24 and serves the expected transparent PNG. The live dashboard displayed Map in a fresh Edge session, and the operator confirmed the map in their own browser. Overall hardware acceptance remains pending.
+
+## v0.1.25 — Natural Earth Beam Map and dual-resolution dashboard
+
+- **CONFIRMED — DONE.** ORDER #039 verified Compact and Full HD layouts, both themes, the reproducible Natural Earth generator and the private DK1AJ map from the operator-supplied QTH file. See the [v0.1.25 verification record](docs/rotor/beam-map-v025.md).
+- **CONFIRMED — DONE.** ORDER #039.2 established the sole private v0.1.25 package. RSA-3072 signature, non-erase manifest and checksums were verified. The build and local assembly scripts require the verified private station map. Git excludes private maps, coordinates, firmware, screenshots and release archives.
+- **CONFIRMED.** Neither former v0.1.25 example package was present in the checked local locations. The archive had no package to receive for this order.
+- **CONFIRMED — DONE.** Reproduced the previous image staying at 800 × 480 in a 1920 × 950 viewport with Full HD selected. The corrected signed dashboard passed the exact preset sizes and four shorter desktop viewport sizes. The sole active private package contains this verified correction. The predecessor is kept as local recovery material.
+
+## v0.1.26 — ORDER #039.3 Full HD browser-window fix
+
+- **CONFIRMED — DONE.** The installed primary reported v0.1.25 and served the original signed station dashboard. Both device addresses sent that resource with `Cache-Control: no-store`. The JavaScript event and preference storage worked, and the original media query kept the 800 × 480 frame at a 1920 × 950 viewport. See the [live diagnostic record](docs/rotor/beam-map-v025.md#order-0393--installed-dashboard-diagnosis-and-v0126).
+- **CONFIRMED — DONE.** The v0.1.26 signed dashboard switched immediately at all nine tested desktop viewports and persisted its selection. The private station map and other web resources matched the verified predecessor. The RSA-3072 signature, non-erase manifest and all four SHA-256 checksums passed after local activation. ORDER #040 archived this accepted package byte for byte.
+
+## ORDER #040 — External azimuth notification
+
+- **CONFIRMED — DONE.** The revised order authorized a separate informative target feed. The verified controller sends `TARGET:ddd<CR>` from UDP 12002, and the Knob validates, deduplicates and displays it while preserving the original measured ACTUAL and explicit command paths. GO pulses at 1 Hz and clears for the associated successful local GO or STOP send. [Interface decision](DECISIONS.md#dec-069--export-fresh-ws-targets-independently-of-position-feedback)
+- **CONFIRMED — DONE.** The signed v0.1.27 application and the separate Yaesu ESP32 controller app passed offline image and package verification. The canonical Knob package is `dist/Rotor-Knob-v0.1.27/`. The controller is in `dist-controller/Yaesu-G1000DXC-Remote-ORDER040/`. The 11 accepted v0.1.26 files match their original hashes in `release-archive/order040-v0.1.26/`. The embedded private map and accepted signed companion application retain their verified hashes. [Offline evidence](docs/rotor/order040-external-azimuth.md#offline-evidence)
+- **CONFIRMED — DONE.** Offline software checks include 8,632 Rotor-Knob, 66 splash and 11,665 clockface assertions, both native rotations, all eight signed dashboard combinations, target and movement command semantics, simulated feedback loss, and stable native LVGL heap through 80 alert cycles. Linked internal DRAM data, internal DRAM BSS and PSRAM BSS deltas are 0 bytes. Device runtime heap and PSRAM remain **UNKNOWN** pending hardware acceptance.
+- **CONFIRMED — FAILED.** The operator installed v0.1.27 and reported that an external target was followed by a return to zero without a visible GO pulse. ORDER #040.1 reopens device acceptance.
+
+## ORDER #040.1 — External azimuth bugfix
+
+- **CONFIRMED — DONE.** Read-only diagnostics received the live `AZ:0.0<CR>` position reply from controller UDP 12000. All 38 classified WSJT-X Status messages arrived without a DX locator. Across 456 v0.1.27 Knob status samples the selection remained 0° without a pending alert. A fresh Edge page reproduced the absent animation and the signed dashboard matched the live HTML. [Investigation](docs/rotor/order0401-external-azimuth-bugfix.md#live-observations)
+- **UNKNOWN — BLOCKED.** The reported nonzero-to-zero transition was not reproduced during capture. The workstation does not see the controller-to-Knob unicast link. Availability of the installed controller's target output and device acceptance require a valid live target and confirmation of the controller firmware.
+- **CONFIRMED — DONE.** v0.1.28 distinguishes an unavailable selection from explicit 0°, retains selection and pending alert across transport and position changes, and exposes read-only target diagnostics. The RSA-3072 non-erase candidate is `dist/Rotor-Knob-v0.1.28/`. The private map matches the previous signed resource, v0.1.27 is archived byte for byte, and the Yaesu and companion applications retain their hashes. [Package verification](docs/rotor/order0401-external-azimuth-bugfix.md#signed-package-and-offline-verification)
+- **CONFIRMED — DONE.** Native LVGL passed 8,640 Rotor-Knob, 66 splash and 11,665 clockface assertions. The production UDP and HTTP, signed browser and layout, Edge audit, offline Flasher, simulator and map tests passed. Native free heap remained stable for 80 alert cycles. [Offline checks](docs/rotor/order0401-external-azimuth-bugfix.md#signed-package-and-offline-verification)
+
+## ORDER #040.2 — Independent Rotor Feedback & WSJT-X
+
+- **CONFIRMED — DONE.** Live v0.1.28 kept querying while WLAN was connected. Passive COM14 recorded 21 queries and 21 suppressed responses with ADC raw 224 below the accepted minimum of 240. The deployed Knob inferred a missing link from the absence of a numeric reply. A previously received target stayed selected. [Live evidence](docs/rotor/order0402-independent-feedback.md#live-evidence-from-the-installed-v0128)
+- **CONFIRMED — DONE.** The Knob separates controller contact, measured position freshness and external target selection. The configured Knob receives `AZ:NA<CR>` from the updated Yaesu when its measurement is invalid. The ADC threshold and controller protections are retained.
+- **CONFIRMED — DONE.** Native LVGL, both rotations, Yaesu RX/TX fixtures, production UDP and HTTP, signed Edge layouts, CONFIG and Flasher regressions passed. The paired private candidates passed offline integrity and non-erase checks. The Knob image uses the verified private DK1AJ map and the Companion image retains its accepted digest. [Offline evidence and package hashes](docs/rotor/order0402-independent-feedback.md#offline-evidence)
+- **UNKNOWN — BLOCKED.** The electrical cause of the out-of-range ADC signal and physical acceptance of the paired candidates require a stationary check with separate operator authorization.
+
+## ORDER #040.3 — ACTUAL needle at startup
+
+- **CONFIRMED — DONE.** The operator installed both ORDER #040.2 packages. Live COM14 and UDP diagnostics confirmed valid zero at PARK, including the first position response on the Knob. All 24 native startup combinations and nine controller host checks passed. [Evidence](docs/rotor/order0403-actual-at-startup.md)
+- **CONFIRMED — DONE.** The operator accepted v0.1.30 under ORDER #042 and reported both needles and GO, STOP and PARK working. The original physical cause remains unconfirmed. The private baseline archive matches the accepted package and passed signature and non-erase recovery validation.
+- **CONFIRMED — DONE.** The Knob candidate refreshes the first valid white needle once and labels unavailable positions. Native LVGL, production UDP and HTTP, all eight signed dashboard combinations, Edge audit and Flasher simulations passed. The sole private RSA-3072 non-erase package is `dist/Rotor-Knob-v0.1.30/`. All 11 v0.1.29 files were archived and verified. [Release evidence](docs/rotor/order0403-actual-at-startup.md#release)
+
 ## ORDER #041 — Copyright, licensing and credits
 
 - **CONFIRMED — DONE.** Audited inherited sources, DK1AJ contributions, fonts, map data, pinned libraries and tool packaging. Updated the repository notices and documented open redistribution and provenance questions. [License audit](docs/rotor/order041-license-audit.md)
 
 ## Exactly one next step
 
-Await the next approved order.
+Qualify the private v0.1.31 favorites candidate under ORDER #042.

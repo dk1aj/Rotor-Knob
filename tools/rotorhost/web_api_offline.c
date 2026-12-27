@@ -51,14 +51,12 @@ static httpd_handle_t s_srv;
 #define SDR_URIS 0
 #define RADIOS_URIS 3
 #define BT_URIS 0
-#define ROTOR_URIS 3
 #define BT_DIAG_JSON_SIZE 448
 static int bt_diag_json(char *buffer, size_t capacity)
 { return snprintf(buffer, capacity, "{\"uart_running\":true,\"present\":false}"); }
 static bool default_login;
 static bool hotspot;
 static const char *request_host = "192.0.2.50";
-static uint16_t selected;
 static unsigned noted;
 static uint32_t rotor_web_session=12345678;
 #include "web_resources.inc"
@@ -74,8 +72,10 @@ static const esp_app_desc_t fixture_app={ROTOR_TEST_VERSION};
 void audio_out_stats(audio_stats_t *out) { *out=(audio_stats_t){0}; }
 uint8_t net_prov_boot_count(void) { return 0; }
 uint8_t net_prov_volume(void) { return 0; }
-void kv_status(kv_status_t *out) { *out=(kv_status_t){0}; }
-const char *kv_where_word(kv_where_t where) { (void)where; return "memory"; }
+static bool storage_ready = true;
+bool kv_storage_ready(void) { return storage_ready; }
+void kv_status(kv_status_t *out) { *out=(kv_status_t){ .where=storage_ready ? KV_IN_NVS : KV_STORAGE_ERROR }; }
+const char *kv_where_word(kv_where_t where) { return where==KV_STORAGE_ERROR ? "storage fault" : "memory"; }
 const char *ptt_state_name(ptt_state_t state) { assert(state==PTT_IDLE); return "IDLE"; }
 enum { KNOB_PWR_USB=1, KNOB_PWR_BATTERY };
 typedef struct { int src, mv, pct; } board_power_t;
@@ -86,9 +86,9 @@ static void netif_addr(const char *key,char *out,size_t cap)
     snprintf(out,cap,"%s",connected && !strcmp(key,"WIFI_STA_DEF") ? "192.0.2.50" : "");
 }
 typedef enum { UI_ROTOR_NONE, UI_ROTOR_GO, UI_ROTOR_STOP, UI_ROTOR_PARK, UI_ROTOR_CONFIG } ui_rotor_action_t;
-static uint16_t ui_rotor_target(void) { return selected; }
+static uint16_t ui_rotor_target(void) { return rotor_target_state().degrees; }
 static bool ui_rotor_select_target(uint16_t target)
-{ if(target>ROTOR_MECH_MAX_DEG)return false; selected=target; return true; }
+{ return rotor_target_select(target); }
 static void ui_rotor_note_command(ui_rotor_action_t action) { noted=action; }
 
 const char *net_prov_web_user(void) { return "operator"; }
@@ -261,7 +261,20 @@ static void check_routes(void)
     assert(r.sent==dashboard_html_gz_start && r.sent_len==sizeof asset_dashboard_html_gz);
     assert(!strcmp(r.content_type,"text/html; charset=utf-8") && !strcmp(r.encoding,"gzip"));
     assert(!strcmp(r.cache,"no-store") && !strcmp(r.nosniff,"nosniff") && strstr(r.csp,"frame-ancestors 'none'"));
+    assert(strstr(r.csp,"img-src 'self' blob:"));
     assert((unsigned char)r.sent[0]==0x1f && (unsigned char)r.sent[1]==0x8b);
+#ifdef ROTOR_BEAM_MAP_AVAILABLE
+    r=route_request("/beam-map.svg",HTTP_GET,NULL,200);
+    assert(r.sent==beam_map_svg_gz_start && r.sent_len==sizeof asset_beam_map_svg_gz);
+    assert(!strcmp(r.content_type,"image/svg+xml") && !strcmp(r.nosniff,"nosniff") && !strcmp(r.encoding,"gzip"));
+    assert(!strcmp(r.cache,"no-store"));
+    assert(!strcmp(r.csp,"default-src 'none'; sandbox"));
+    assert((unsigned char)r.sent[0]==0x1f && (unsigned char)r.sent[1]==0x8b);
+#else
+    route_request("/beam-map.svg",HTTP_GET,NULL,404);
+#endif
+    route_request("/beam-map.svg",HTTP_POST,NULL,404);
+    route_request("/beam-map.png",HTTP_GET,NULL,404);
     r=route_request("/?refresh=1",HTTP_GET,auth,200);
     assert(r.sent==dashboard_html_gz_start);
     r=route_request("/config",HTTP_GET,auth,200);
@@ -271,16 +284,23 @@ static void check_routes(void)
     route_request("/api/radio",HTTP_GET,auth,404);
     route_request("/api/radio/set",HTTP_GET,auth,404);
     route_request("/api/radio/set",HTTP_POST,auth,404);
+    route_request("/api/card",HTTP_POST,auth,404);
     route_request("/api/status",HTTP_GET,NULL,200);
     route_request("/tz.txt",HTTP_GET,NULL,200);
     const char *protected_gets[]={"/api/config","/api/ota","/api/coredump","/api/report","/api/screenshot","/api/wifi","/api/radios"};
-    const char *protected_posts[]={"/api/config","/api/ota","/api/ota/upload","/api/reboot","/api/card","/api/wifi","/api/radios","/api/radios/switch"};
+    const char *protected_posts[]={"/api/config","/api/ota","/api/ota/upload","/api/reboot","/api/wifi","/api/radios","/api/radios/switch"};
     for(size_t i=0;i<sizeof protected_gets/sizeof *protected_gets;++i)
         route_request(protected_gets[i],HTTP_GET,NULL,403);
     for(size_t i=0;i<sizeof protected_posts/sizeof *protected_posts;++i){
         route_request(protected_posts[i],HTTP_POST,NULL,403);
         route_request(protected_posts[i],HTTP_POST,auth,403); /* missing CSRF header */
     }
+    storage_ready=false;
+    r=route_request("/api/status",HTTP_GET,NULL,200);
+    assert(strstr(r.response,"\"settings\":\"storage fault\"") && !strstr(r.response,"card_prepare"));
+    route_request("/api/config",HTTP_GET,auth,403);
+    route_request("/api/rotor",HTTP_GET,NULL,200);
+    storage_ready=true;
     default_login=true;
     r=route_request("/",HTTP_GET,NULL,200);
     assert(r.sent==dashboard_html_gz_start && !r.auth_challenge[0]);
@@ -292,13 +312,24 @@ static void check_routes(void)
     route_request("/api/ota",HTTP_GET,auth,403);
     default_login=false;
     hotspot=true;
+#ifdef ROTOR_BEAM_MAP_AVAILABLE
+    route_request("/beam-map.svg",HTTP_GET,NULL,404);
+#else
+    r=route_request("/beam-map.svg",HTTP_GET,NULL,302);
+    assert(!strcmp(r.location,"http://192.168.4.1/"));
+#endif
     r=route_request("/",HTTP_GET,NULL,200);
     assert(r.sent==portal_html_start && !strcmp(r.cache,"no-store"));
     r=route_request("/radio",HTTP_GET,auth,302);
     assert(!strcmp(r.location,"http://192.168.4.1/"));
     route_request("/api/config",HTTP_GET,auth,403);
     hotspot=false;
-    puts("PASS production routes: public dashboard/settings/status, 15 administrative method guards, read-only companion diagnostics, legacy Bluetooth routes excluded, captive portal, no authentication challenges");
+    puts("PASS production routes: public dashboard/settings/status, administrative guards, card route removed, storage-fault auth blocked, companion diagnostics and captive portal");
+#ifdef ROTOR_BEAM_MAP_AVAILABLE
+    puts("PASS local gzipped SVG route, MIME, caching, CSP, provisioning and POST rejection");
+#else
+    puts("PASS no-map firmware routes and compass dashboard");
+#endif
 }
 static httpd_req_t request(const char *authorization,const char *csrf,const char *body,int expected)
 {
@@ -335,6 +366,26 @@ static void check_connectivity(bool network, bool controller, bool demo)
     puts("PASS HTTP status distinguishes WLAN, live rotor feedback and DEMO");
 }
 
+static void check_external_target(uint16_t target, bool pending)
+{
+    httpd_req_t r = request(NULL, NULL, NULL, 200);
+    cJSON *body = cJSON_Parse(r.response);
+    assert(body);
+    assert(cJSON_GetObjectItemCaseSensitive(body, "target")->valueint == target);
+    assert(cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(body, "target_valid")) == rotor_target_state().valid);
+    assert(cJSON_GetObjectItemCaseSensitive(body, "external_target_revision")->valueint ==
+           (int)rotor_target_state().external_revision);
+    rotor_status_t status;
+    rotor_client_status(&status);
+    assert(cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(body, "link_ok")) == status.link_ok);
+    assert(cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(body, "position_stale")) == status.position_stale);
+    assert(cJSON_GetObjectItemCaseSensitive(body, "unavailable_replies")->valueint ==
+           (int)status.unavailable_replies);
+    const cJSON *flag = cJSON_GetObjectItemCaseSensitive(body, "external_target_pending");
+    assert(cJSON_IsBool(flag) && cJSON_IsTrue(flag) == pending);
+    cJSON_Delete(body);
+}
+
 int main(int argc,char **argv)
 {
     cJSON_Hooks hooks={web_malloc,web_free};
@@ -345,6 +396,14 @@ int main(int argc,char **argv)
         return firmware_offline_main();
     }
     assert(rotor_settings_load()==ESP_OK);
+    if (argc == 2 && !strcmp(argv[1], "external-target")) {
+        observe_target = check_external_target;
+        live(false, "192.0.2.10", 12000, 12001);
+        assert(rotor_client_start() == ESP_OK && task_fn);
+        if (!setjmp(completed)) task_fn(NULL);
+        puts("PASS external target UDP and HTTP: isolation, range, deduplication, GO/STOP/PARK, send failure and reconnect");
+        return 0;
+    }
     rotor_config_t config;uint32_t gen=rotor_settings_get(&config);
     config.demo=1;
     strcpy(config.ssid,"Fixture WiFi");strcpy(config.password,"wifi-fixture-secret");
@@ -364,6 +423,13 @@ int main(int argc,char **argv)
     }
     httpd_req_t response=request(NULL,NULL,NULL,200);
     assert(!response.auth_challenge[0]&&!strstr(response.response,"wifi-fixture-secret")&&!strstr(response.response,"fixture-pass"));
+    assert(strstr(response.response,"\"target_valid\":false"));
+    char missing_target[144];
+    snprintf(missing_target,sizeof missing_target,
+             "{\"action\":\"go\",\"target\":0,\"generation\":%lu,\"web_session\":12345678,\"command_revision\":0}",
+             (unsigned long)rotor_settings_get(NULL));
+    request(NULL,"1",missing_target,409);
+    assert(rotor_client_command_revision()==0);
     request("Basic YmFkOmJh",NULL,NULL,200);
     request(NULL,NULL,"{\"action\":\"test\"}",403);
     request(NULL,"1","{\"action\":\"test\"}",200);
@@ -426,12 +492,12 @@ int main(int argc,char **argv)
     hotspot=true;
     request(NULL,"1","{\"action\":\"target\",\"target\":15}",403);
     hotspot=false;
-    assert(rotor_client_command_revision()==0&&noted==0&&selected==0);
+    assert(rotor_client_command_revision()==0&&noted==0&&ui_rotor_target()==0);
     default_login=true;
     request(NULL,"1","{\"action\":\"target\",\"target\":450}",200);
     default_login=false;
     request_host="rotor-knob.local";
-    assert(selected==450&&rotor_client_command_revision()==0);
+    assert(ui_rotor_target()==450&&rotor_client_command_revision()==0);
     request(NULL,"1","{\"action\":\"target\",\"target\":451}",400);
     request(NULL,"1","{\"action\":\"target\",\"target\":0.5}",400);
     request(NULL,"1","{\"action\":\"target\",\"target\":-1}",400);

@@ -27,8 +27,7 @@ build_*/
 ota_signing_key.pem
 *_signing_key.pem
 
-# Staged OTA artefacts. Published on the orphan firmware branch, never on
-# main -- 1.7 MB per release has no business in this history.
+# Local staged OTA artifacts.
 firmware/
 
 # tools/mkrender.py output: regenerated at will, and --photo composites
@@ -40,6 +39,16 @@ CLAUDE.md
 
 # Rotor-Knob local release, recovery and diagnostic artifacts.
 /dist/
+/dist-controller/
+/release-archive/
+/Rotor-Knob-v0.1.25/
+/Rotor-Knob-v0.1.25*.zip
+/Rotor-Knob-v0.1.26/
+/Rotor-Knob-v0.1.26*.zip
+/assets/maps/DK1AJ-NS6T-Beam-Map.png
+/assets/maps/DK1AJ-NS6T-Beam-Map-transparent.png
+/assets/maps/DK1AJ-*
+/assets/maps/private/
 /windows-install/
 /.codegraph/
 rotorknob-*.bin
@@ -65,6 +74,8 @@ __pycache__/
 /rotor-*.ppm
 /docs/rotor/previews/**/*.ppm
 /docs/rotor/previews/**/*.png
+/docs/rotor/previews/v0.1.25/
+/docs/rotor/previews/v0.1.26/
 
 # Curated native previews and illustrations referenced by the project documents.
 !/docs/rotor/previews/approved-svg-360.png
@@ -115,3 +126,13 @@ __pycache__/
 !/docs/rotor/previews/order027/dashboard-800x480-dark.png
 !/docs/rotor/previews/order027/dashboard-800x480-light.png
 !/docs/rotor/previews/order027/config-800px.png
+!/docs/rotor/previews/order037/dashboard-dark.png
+!/docs/rotor/previews/order037/dashboard-light.png
+!/docs/rotor/previews/order037/config-dark.png
+!/docs/rotor/previews/order037/config-light.png
+!/docs/rotor/previews/order037/mobile-dark.png
+!/docs/rotor/previews/order037/dashboard-dark.png
+!/docs/rotor/previews/order037/dashboard-light.png
+!/docs/rotor/previews/order037/config-dark.png
+!/docs/rotor/previews/order037/config-light.png
+!/docs/rotor/previews/order037/mobile-dark.png

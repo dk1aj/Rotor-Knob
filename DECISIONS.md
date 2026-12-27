@@ -389,3 +389,111 @@ The operator confirmed acceptance of firmware v0.1.13 in ORDER #024.
 - Context: The v0.1.19 ELF reached the inherited radio address resolver from its supervisor. HTTP and rotor UDP already had independent startup paths. The shared Clock client supplied misleading readiness in diagnostics.
 - Decision: Select the dedicated WLAN supervisor for the Rotor-Knob build. Retain the shared no-radio compatibility component where common code still needs its interfaces. Report real rotor feedback separately from WLAN and DEMO.
 - Alternatives and risk: A dummy address would satisfy only one legacy condition and leave unnecessary name resolution. Replacing the complete network stack would risk provisioning and persistence. The targeted supervisor reuses the established WLAN setup and joined-network behavior. Offline fixtures verify both paths. The operator confirmed hardware operation with no transceiver.
+
+## DEC-056 — Reserve project approval to the operator
+
+- Status: Approved by the operator in ORDER #034. Applies to every current and future agent.
+- Context: The operator set explicit boundaries for project decisions, scope, tests, accepted functionality and hardware requests.
+- Decision: [AGENTS.md](AGENTS.md#operator-authority-and-agent-working-rules) requires operator approval, a pause and clarification when requirements are unclear, and inclusion of the rules in every delegation. Existing approved procedures apply within their authorized scope.
+- Alternatives and risk: Treating a recommendation or a past authorization as approval for new work could change the accepted baseline or initiate unapproved testing. The operator cancelled the proposed 24-hour endurance test and retained v0.1.20 as the accepted baseline.
+
+## DEC-057 — Select a processor before selecting its Flasher package
+
+- Status: Approved by ORDER #035 for the Windows executable and offline acceptance through AC-13. Physical hardware work requires separate approval.
+- Context: The accepted primary and companion use different USB interfaces, chips, flash capacities and layouts. ORDER #031 proved the companion factory-slot procedure with its eFuse-defined SPI pads.
+- Decision: Select the processor explicitly and bind each operation to one COM port and target. Reuse the existing worker, native esptool and backup procedures. Keep the primary flash plan and require the independently signed companion image by its qualified SHA-256. Limit companion installation to the factory application with independent readback and preserved-region checks.
+- Alternatives and risk: Automatic target switching could select a different processor after a COM reassignment. Applying the primary plan to the companion could overwrite its bootloader or settings. Identity, package and layout checks stop these paths before writing.
+
+## DEC-058 — Keep Rotor-Knob settings in existing internal NVS
+
+- Status: Approved by the ORDER #035 SD-free extension for implementation, offline verification and a signed non-erase package. Physical acceptance follows an authorized installation.
+- Context: The v0.1.20 boot called the shared KV card loader even though WLAN profiles and rotor-specific settings were already in internal flash. The observed legacy `card fault` state falls back to NVS. On a healthy older card, shared `vfo` settings such as the administrator credentials may be newer than their frozen internal copy.
+- Decision: Use the existing NVS-only writer and unchanged key layouts. The SD-free image never opens the card hardware. Use the previous firmware's existing transfer to NVS and verify persistence before upgrading if card-backed settings are authoritative. Preserve the card and backups for recovery.
+- Alternatives and risk: An automatic card import in the new image would keep its driver and make startup depend on an external medium. Ignoring authoritative card values could restore outdated credentials. The pre-installation migration check separates those cases without introducing a new runtime SD dependency.
+
+## DEC-059 — Reuse Edge for local Rotor-Knob UI verification
+
+- Status: Approved by ORDER #037 and verified with the production web sources and the loopback simulator.
+- Context: Playwright was absent. The Windows installation already had an Edge Chromium runtime, built-in ImageGen, CodeGraph and RTK.
+- Decision: Pin Playwright under the repository tooling directory and select the supported Edge channel. Consolidate the project-specific CSS and UI/UX requirements in one discoverable local skill.
+- Alternatives and risk: A separately downloaded browser or remote design service would duplicate installed capability and increase the setup surface. Keep device traffic out of browser review by limiting the audit to GET requests on its loopback fixture.
+
+## DEC-060 — Anchor the fixed dashboard at the viewport origin
+
+- Status: The ORDER #037 continuation authorizes the fixed desktop dashboard and offline web verification, recorded in the [verification report](docs/rotor/order037-premium-liquid-glass.md).
+- Decision: Dashboard viewports from 800 CSS pixels wide use the existing 800 × 480 dashboard geometry at X=0, Y=0. Narrower viewports retain their existing layouts. CONFIG uses the same glass styling and retains its scrollable form.
+- Verification: Compare control geometry, computed typography and pointer targets with the preceding production sources. Check both themes and verify the opaque fallback for browsers without backdrop filtering.
+
+## DEC-061 — Serve the beam map from primary application flash
+
+- Status. Approved by ORDER #038 for the local v0.1.23 build.
+- Decision. Embed the operator's PNG in the primary app and serve it through a same-origin GET when the browser switches to Map. Use the existing compass SVG origin, geographic orientation, target-selection route and needle transforms. The browser applies theme coloring and separates coincident markers along their existing bearings.
+- Scope. The asset remains local pending confirmation of public redistribution for the raw PNG and firmware bundle. Compass remains available in source builds without the local map.
+
+## DEC-062 — Decode the Beam Map before displaying the SVG layer
+
+- Context. The installed v0.1.23 serves its map correctly. The dashboard starts in Compass and waits silently for the hidden SVG image's load notification after a Map click.
+- Decision. Start in Map on a first visit, remember the view in browser storage, fetch and decode the transparent PNG independently of the SVG layer, and distinguish missing files from load failures. Keep the existing same-origin route and Compass fallback.
+- Verification. Compare HTTP bytes with the signed application, exercise the absent map and missing-notification cases, and preserve the existing motor command and layout checks.
+
+## DEC-063 — Serve the Natural Earth map and store layout in the browser
+
+- Status. Approved for v0.1.25 software changes and offline verification. DEC-064 records the station-map source decision for the supplement.
+- Context. The approved dashboard needs two desktop sizes and a north-up vector map with independent overlays. Private maps can reveal the antenna location through their projected geometry.
+- Decision. Serve one compressed SVG from primary flash and interpret the allowlisted geometry in the browser. Use one dashboard with two CSS grid layouts and store the selected size in browser-local preferences. Give the public example a generic center and keep all station-specific output local.
+- Verification. Compare the signed app's resources with source. Check the eight desktop combinations, mobile fallback, bearings and overlays. Verify the lack of command traffic on view changes.
+
+## DEC-064 — Generate the ORDER #039 map from pinned upstream geometry
+
+- The operator's supplement authorizes replacing the unavailable ZIP with the Natural Earth land and land-boundary GeoJSON. Store the original data locally with its source revision and hashes so builds can run offline.
+- Derive the coastlines and borders from those sources. Reuse the supplementary country label positions for amateur prefixes. Keep one projected geometry for both dashboard themes and support standalone SVG palettes.
+- Use the generic example for public distribution. A station-specific build requires the confirmed local coordinate pair and keeps its projected map and package local.
+
+## DEC-065 — Single private installation package
+
+- ORDER #039.2 authorizes only the private `Rotor-Knob-v0.1.25` package for the active installation workflow. Preserve the existing verified application and the 800 × 480 and 1920 × 1080 layouts.
+- The release configuration and local package assembly verify the station SVG against the operator's confirmed private QTH. The public example is standalone SVG data. Store superseded example packages in the ignored local release archive.
+
+## DEC-066 — Fit Full HD to the desktop browser window
+
+- The signed v0.1.25 image reproduced a Compact frame at 1920 × 950 when Full HD was selected. The old rule required at least 1920 × 1080 CSS pixels before applying the desktop grid.
+- Fit the Full HD grid to desktop viewports from 1200 × 640 and cap it at 1920 × 1080. Preserve the exact Compact frame, browser preferences, mobile fallback and rotor command paths. Build the dashboard correction into the single private v0.1.25 package.
+
+## DEC-067 — Distinguish the live dashboard fix by firmware version
+
+- ORDER #039.3 identified the original v0.1.25 dashboard on the live device by byte comparison. The resource dispatcher returned that embedded page with `Cache-Control: no-store`; the resolution event and `localStorage` worked against it.
+- Activate the Full HD desktop grid from the existing 720-pixel desktop breakpoint, with a frame capped at 1920 × 1080. Keep the larger control styles for larger desktop viewports. Sign the sole private package as v0.1.26 so the corrected build is distinguishable on the device.
+
+## DEC-068 — Identify a distinct source for external azimuth targets
+
+- Context. ORDER #040 preserves UDP and UART while requiring an external TARGET indication. The production controller constructs `AZ:x.y\r` from measured position only. The WSJT-X path caches a distinct target for explicit GO. [Position reply](https://github.com/dk1aj/Yaesu-G1000DXC-Remote/blob/main/src/pstrotator.cpp#L139-L154) · [WS target handling](https://github.com/dk1aj/Yaesu-G1000DXC-Remote/blob/main/src/azimuth_control.cpp#L32-L91)
+- Alternatives and risk. An existing independently identified target packet would satisfy the transport constraint. Interpreting movement feedback as a target would make position changes overwrite the selected destination. A new controller message would require authorization for a protocol change.
+- Approval. The initial ORDER #040 retained existing UDP and UART. The revised order explicitly authorizes adding a separate informational controller transmission. DEC-069 records the selected interface.
+
+## DEC-069 — Export fresh WS targets independently of position feedback
+
+- Context. The Yaesu controller caches WSJT-X bearings for explicit GO and sends measured geographic feedback from UDP 12000. The revised ORDER #040 authorizes the missing informational link.
+- Decision. Send `TARGET:ddd<CR>` from UDP 12002 to the configured Knob on UDP 12001. Keep the existing position socket and command parsing. A separate sender port keeps older Knob firmware from interpreting the frame as a malformed position reply. The existing Knob receive socket validates the new frame separately. Retain the current browser poll and use a shared atomic selection and alert revision for both displays.
+- Alternatives and risk. Mixing target and position on the original sender port could invalidate ACTUAL on older Knob firmware. A target query would require another polling path. UDP loss can delay the indication until the next fresh repeat. Existing controller commands remain unacknowledged, so clear the matching alert after a successful local GO or STOP send.
+- Approval. The operator approved the minimal informational integration, offline verification and separate private controller package in revised ORDER #040. Physical installation remains pending separate approval.
+
+## DEC-070 — Distinguish an unavailable TARGET from an explicit zero
+
+- Context. The live v0.1.27 Knob showed 0° and no pending alert while the Yaesu returned measured `AZ:0.0<CR>` and the observed WSJT-X Status packets contained no DX locator. The initial selection state displayed zero. An endpoint change could clear the pending flag without a command.
+- Decision. Store target validity with the existing atomic selection. Show an unavailable readout and hide the target needle before the first genuine selection. Reject GO while the selection is unavailable and preserve PARK and STOP. Keep the last valid target, duplicate comparison and pending state when the transport restarts. Add read-only target packet counters and a revision for live diagnosis.
+- Alternatives and risk. Ignoring a zero on the target channel would suppress a valid north target. Treating the measured azimuth as a selection would mix position and command state. The live source still requires a valid WSJT-X Status and the separate Yaesu ORDER #040 firmware.
+- Approval. ORDER #040.1 authorizes the scoped fixes, offline verification and signed private v0.1.28 candidate. Device writes require separate approval.
+
+## DEC-071 — Acknowledge the position query when feedback is unavailable
+
+- The live Yaesu received 21 `AZ?` requests and suppressed each numeric reply. Its ADC repeatedly read 224 below the calibrated minimum of 240. The v0.1.28 Knob inferred a link failure from the silence.
+- Return `AZ:NA<CR>` to the configured Knob on the current UDP position endpoint. Treat this as valid controller contact with an unavailable measurement. Retain the prior sample age for the stale label. GO and PARK require fresh numeric measurements. The target feed and query cadence remain independent.
+- Sending an old angle as current would hide feedback loss. Changing the calibration would admit a value outside the approved range. Both updated packages are required for an independent link indication during unavailable feedback.
+- ORDER #040.2 authorizes the scoped changes and offline verification. Device installation requires separate operator approval.
+
+## DEC-072 — Refresh the first measured needle independently of bearing changes
+
+- The installed Knob reported a valid zero with its first position reply. The passive controller log and independent UDP replies confirmed measured zero. The normal native v0.1.29 drawing path also displayed north. The exact physical cause of the missed indication remains unknown.
+- Issue one extra invalidation of the ACTUAL shaft and head after the first valid sample reaches the visible dial. The existing face tick performs it at least 120 ms after the sample. Invalidate the pending refresh on feedback loss. The draw cache then avoids repeated updates at a stationary bearing.
+- A fabricated startup position would conceal sensor failure. The measured samples support retaining the lower bound. Keep the Yaesu firmware and existing measurement and motion gates.
+- ORDER #040.3 authorizes the Knob changes, stationary diagnosis, offline regressions and signed private package. Hardware installation requires operator approval.

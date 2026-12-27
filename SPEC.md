@@ -1,8 +1,58 @@
 # Rotor-Knob Firmware Specification
 
-## Current accepted release — primary v0.1.20 and companion v0.1.0
+## Current accepted release — primary v0.1.30 and companion v0.1.0
 
-ORDER #033 records operator acceptance of primary v0.1.20, including startup without a transceiver. The primary ESP32-S3 remains the sole rotor authority for physical controls, configuration, Wi-Fi, webserver and UDP. The ESP32-U4WDH companion provides UART diagnostics. Its v0.1.0 acceptance is recorded in ORDER #031. See the [primary acceptance](docs/rotor/order033-transceiver-independence.md#final-operator-acceptance) and [companion acceptance](docs/rotor/order031-dual-processor.md#final-operator-acceptance).
+ORDER #042 records operator acceptance of primary v0.1.30. The primary ESP32-S3 remains the sole rotor authority for physical controls, configuration, Wi-Fi, webserver and UDP. The ESP32-U4WDH companion provides UART diagnostics. See the [primary acceptance](docs/rotor/order0403-actual-at-startup.md#final-operator-acceptance) and [companion acceptance](docs/rotor/order031-dual-processor.md#final-operator-acceptance).
+
+## v0.1.30 — Measured position at startup
+
+- Display a fresh measured 0° position immediately, including when TARGET is unavailable. The white needle must recover after a missed initial panel update while the rotor remains stationary.
+- Hide ACTUAL when invalid. Identify an unavailable measurement separately from a stale one. Preserve controller contact, target selection, GO notification and all existing command guards.
+
+## v0.1.29 — Independent controller contact and measured feedback
+
+- Continue the existing `AZ?` position query independently of WSJT-X. A valid measured `AZ:x.y<CR>` establishes controller contact and refreshes ACTUAL. The paired controller sends `AZ:NA<CR>` from UDP 12000 to the configured Knob on UDP 12001 when measured feedback is unavailable. This establishes contact and leaves ACTUAL invalid. A prior measurement is identified as stale. Only recognized replies from the configured controller endpoint establish contact.
+- The separate `TARGET:ddd<CR>` feed renews neither contact nor ACTUAL. The last valid selection and its pending alert survive WSJT-X silence, transport failure and reconnect. Identical repeated targets leave the alert unchanged.
+- GO and PARK require fresh measured feedback. STOP remains available. The approved ADC calibration, motor protections, controller command framing and Companion UART stay in effect.
+
+## v0.1.28 — External target selection validity
+
+- A target remains unavailable until a valid external packet or an explicit selection. The physical and web readouts show `---` and hide the target needle while the selection is unavailable. A deliberate zero or a validated `TARGET:000<CR>` establishes a valid 0° selection. GO requires a selection, while PARK and STOP retain their independent command paths.
+- Position feedback, missed packets and endpoint reconfiguration preserve an established target and pending alert. A new distinct external value replaces the target. Existing local target selection and explicit successful GO or STOP retain their established roles.
+- `/api/rotor` includes `target_valid`, `external_target_revision`, `external_target_packets` and `invalid_external_target_packets`. Position and target diagnostics can be read independently. The ORDER #040 controller and its UDP wire format are retained.
+
+## v0.1.27 — External azimuth notification
+
+- The controller sends informational `TARGET:ddd<CR>` from UDP source port 12002 to the configured Knob on UDP 12001. The Knob validates the configured controller's IPv4 address, port and a three-digit mechanical request from 000° to 450°. The controller's existing WSJT-X input supplies a geographic value rounded to the nearest whole degree and normalized to 000°–359°. It pushes changes and repeats fresh targets at one-second intervals to recover packet loss. `AZ?` position traffic retains the original ports and framing.
+- A distinct external value changes the shared selection and starts a green 1 Hz indication on GO. A duplicate leaves both selection and alert untouched, including after a reconnect, a manual selection or a successful command. The physical display and both dashboard views use the same selected TARGET. ACTUAL continues to use measured position feedback in LIVE. The dashboard receives notification state through its existing status poll and shows steady green when reduced motion is enabled.
+- A successful local GO or STOP send dismisses the matching alert. A newer alert survives acknowledgement of an older one. PARK and command-send failures leave the alert pending. The controller's existing unacknowledged GO, STOP and PARK behavior and WSJT-X GO priority still apply. Target reception has no movement path.
+- ORDER #040 established the v0.1.27 private station package. ORDER #040.1 supplies the v0.1.28 successor. The separate Yaesu controller update remains private and outside the Knob distribution directory.
+
+## v0.1.26 — Natural Earth Beam Map and dual-resolution dashboard
+
+- Start with Compact at 800 × 480. Full HD uses the available width from 720 CSS pixels and fits desktop window height with a Full HD cap of 1920 × 1080. Apply the saved preset immediately, anchor both layouts at X=0, Y=0, retain mobile fallback, and keep STOP accessible.
+- Use a north-up azimuthal equidistant SVG served from primary flash. Generate coastlines from the Natural Earth 1:110m land polygons and country borders from its 1:110m land boundary lines. Share the geographic needle center, both themes, all ten favorites and the existing dashboard controls. Provide independent prefix and 5,000 km ring visibility, reciprocal path directions and an illustrative 10°–180° sector with a 60° default.
+- Keep the resolution and map display controls in the browser. Preserve mechanical TARGET handling from 0° to 450°, the physical display, the existing rotor and companion interfaces, and the passwordless dashboard.
+- ORDER #039.3 designates `dist/Rotor-Knob-v0.1.26/` as the sole private installation package under the single private release policy. Verify the embedded station SVG against the confirmed local QTH before building or packaging. Keep firmware, exact operator coordinates, projected station maps and location-specific screenshots local. Provide the generic Natural Earth example as a standalone public SVG with the source generator. [Verification and package](docs/rotor/beam-map-v025.md)
+
+## ORDER #038 — AFU Beam Map
+
+### v0.1.24 display and local PNG
+
+- First visits request Map. Later visits restore the browser's selected view. The primary serves the transparent PNG on the same origin. The page decodes it before switching and keeps Compass accessible with a specific message if the PNG is missing or the transfer fails.
+- Preserve the source PNG colors and alpha in both themes. The image uses the existing north-up projection, center and uniform scale. Source builds with no local PNG omit the resource without affecting the rotor controls.
+
+### Established map and compass behavior
+
+- The dashboard offers Compass and Map in the existing instrument position. The 800 × 480 desktop frame stays at the viewport origin. The map uses the operator's north-up azimuthal projection and the same SVG pivot as the compass in either theme.
+- ACTUAL remains geographic. TARGET retains its full 0–450° mechanical request and renders modulo 360 on the dial. The map displays all named favorites and separates colliding markers along their true bearings. Switching views changes only browser presentation. Target selection and explicit GO, STOP and PARK retain their existing behavior.
+- The primary stores the local operator PNG in application flash and serves it upon entering Map from the same origin. Compass remains usable if the map is absent. The display, Companion and controller use their existing paths and configuration.
+
+## ORDER #035 extension — Internal flash settings
+
+- The SD-free primary starts and operates using internal NVS. A card's presence or condition has no role in startup, network provisioning, settings, diagnostics or firmware installation.
+- The signed non-erase upgrade preserves the NVS partition and existing `vfo` and `rotorcfg` formats. WLAN profiles stay in `vfo`. Rotor IP and controller settings, display and encoder settings, station data, favorites and the configuration backup remain in `rotorcfg`. Existing web administrator credentials and shared preferences stay in their `vfo` keys.
+- Transfer authoritative card settings to NVS with the previous firmware before upgrading. An NVS read or write failure is reported as an internal storage problem. A boot-time failure to read shared settings blocks admin authentication and preserves the existing partition for recovery.
 
 ## ORDER #033 — v0.1.20 independent startup
 
@@ -134,7 +184,7 @@ Evidence reviewed from the accepted controller source and README:
 
 - Send the exact ASCII datagram `<PST>AZ?</PST>` (14 bytes, no terminator) to UDP port 12000.
 
-- A valid reply is AZ:x.y followed by carriage return, sent to UDP port 12001.
+- A measured reply is `AZ:x.y<CR>`, sent to UDP port 12001. See v0.1.29 for the paired controller's explicit `AZ:NA<CR>` status.
 
 - This reply is geographic azimuth only, normalized modulo 360 degrees. Under ORDER #006 it is the UI's ACTUAL geographic azimuth. It must not be used to claim a specific mechanical position or overlap turn.
 
@@ -152,7 +202,7 @@ Evidence reviewed from the accepted controller source and README:
 
 - A valid WS target is preferred for 35 seconds. If it expires, the controller uses the manual Knob target on the next explicit GO. WS reception alone does not move the rotor.
 
-- Rotor-Knob preserves this controller-side priority. The controller's WS target metadata remains outside the accepted UI and feature roadmap.
+- Rotor-Knob preserves this controller-side priority. ORDER #040 displays the informational bearing in v0.1.27. Other WS target metadata remains outside the UI scope.
 
 
 

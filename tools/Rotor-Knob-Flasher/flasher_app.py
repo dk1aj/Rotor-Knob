@@ -10,8 +10,10 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from flasher_core import (DEFAULT_BAUD, TRANSFER_RATES, TARGET_MAC, Operations, discover_ports, load_backup,
+from flasher_core import (COMPANION, PRIMARY, DEFAULT_BAUD, TRANSFER_RATES, Operations, discover_ports, load_backup,
                           load_package, sha256)
+
+TARGETS = (PRIMARY, COMPANION)
 
 
 class Settings:
@@ -46,6 +48,8 @@ class FlasherApp:
         self.buttons = []
         self.log_lines = []
         self.com = tk.StringVar()
+        self.processor = tk.StringVar(value=PRIMARY.label)
+        self.target_text = tk.StringVar()
         self.baud = tk.StringVar(value=str(DEFAULT_BAUD))
         self.device_text = tk.StringVar(value="Geräteinformationen noch nicht gelesen.")
         self.package_text = tk.StringVar(value="Kein Firmwarepaket ausgewählt.")
@@ -79,12 +83,20 @@ class FlasherApp:
         header = tk.Frame(self.root, bg="#173749", padx=20, pady=14)
         header.pack(fill="x")
         tk.Label(header, text="Rotor-Knob Flasher", bg="#173749", fg="white", font=("Segoe UI", 20, "bold")).pack(anchor="w")
-        tk.Label(header, text=f"ESP32-S3  •  16 MiB  •  Ziel-MAC {TARGET_MAC}", bg="#173749", fg="#c6dce4", font=("Segoe UI", 10)).pack(anchor="w")
+        tk.Label(header, textvariable=self.target_text, bg="#173749", fg="#c6dce4", font=("Segoe UI", 10)).pack(anchor="w")
 
         body = ttk.Frame(self.root, padding=(16, 10))
         body.pack(fill="both", expand=True)
         device = ttk.LabelFrame(body, text="Zielgerät")
         device.pack(fill="x", pady=(0, 8))
+        target_row = ttk.Frame(device)
+        target_row.pack(fill="x", pady=(0, 6))
+        ttk.Label(target_row, text="Prozessor").pack(side="left", padx=(0, 8))
+        self.processor_box = ttk.Combobox(target_row, textvariable=self.processor,
+                                          values=[target.label for target in TARGETS], state="readonly",
+                                          width=32, font=("Segoe UI", 10))
+        self.processor_box.pack(side="left")
+        self.processor_box.bind("<<ComboboxSelected>>", lambda _: self.target_changed())
         row = ttk.Frame(device)
         row.pack(fill="x")
         self.port_box = ttk.Combobox(row, textvariable=self.com, state="readonly", font=("Segoe UI", 10))
@@ -153,18 +165,34 @@ class FlasherApp:
         index = self.port_box.current()
         return self.ports[index] if 0 <= index < len(self.ports) else None
 
+    @property
+    def target(self):
+        return TARGETS[self.processor_box.current()]
+
+    def target_changed(self):
+        if self.busy:
+            return
+        self.package = None
+        self.package_text.set("Kein Firmwarepaket ausgewählt.")
+        self.com.set("")
+        self.refresh_ports()
+
     def refresh_ports(self):
+        if self.busy:
+            return
         old = self.selected_port()
+        target = self.target
+        self.target_text.set(f"{target.label}  •  {target.capacity}  •  Ziel-MAC {target.mac}")
         try:
             self.ports = discover_ports(self.enumerate_ports)
-            self.port_box.configure(values=[port.label() for port in self.ports])
+            self.port_box.configure(values=[port.label(target) for port in self.ports])
             self.com.set("")
-            eligible = [index for index, port in enumerate(self.ports) if port.eligible]
+            eligible = [index for index, port in enumerate(self.ports) if port.supports(target)]
             if old in self.ports:
                 self.port_box.current(self.ports.index(old))
-            elif len(eligible) == 1:
+            elif old is None and len(eligible) == 1:
                 self.port_box.current(eligible[0])
-            self.append_log(f"{len(self.ports)} COM-Port(s) gefunden, {len(eligible)} native Espressif-Schnittstelle(n).")
+            self.append_log(f"{len(self.ports)} COM-Port(s) gefunden, {len(eligible)} für {target.usb_name}.")
         except Exception as error:
             self.ports = []
             self.port_box.configure(values=[])
@@ -174,25 +202,29 @@ class FlasherApp:
 
     def port_changed(self):
         port = self.selected_port()
-        self.device_text.set("Gerät lesen, um Chip, MAC und Sicherheitsstatus zu prüfen." if port and port.eligible
-                             else "Native Espressif USB Serial/JTAG-Schnittstelle wählen (303A:1001).")
+        target = self.target
+        self.device_text.set("Gerät lesen, um Chip, MAC und Sicherheitsstatus zu prüfen."
+                             if port and port.supports(target) else f"Schnittstelle wählen ({target.usb_name}).")
+        self.status.set("Bereit")
+        self.percent.set(0)
         self.update_buttons()
 
     def update_buttons(self):
         for button in self.buttons:
             button.configure(state="disabled" if self.busy else "normal")
         self.port_box.configure(state="disabled" if self.busy else "readonly")
+        self.processor_box.configure(state="disabled" if self.busy else "readonly")
         self.baud_box.configure(state="disabled" if self.busy else "readonly")
         if self.busy:
             return
         port = self.selected_port()
-        if not port or not port.eligible:
+        if not port or not port.supports(self.target):
             for button in (self.inspect_button, self.backup_button, self.flash_button, self.verify_button,
                            self.restore_button, self.restart_button):
                 button.configure(state="disabled")
-        if self.package is None or self.package.erase_all:
+        if self.package is None or self.package.target != self.target or self.package.erase_all:
             self.flash_button.configure(state="disabled")
-        if self.package is None:
+        if self.package is None or self.package.target != self.target:
             self.verify_button.configure(state="disabled")
 
     def remember(self, directory):
@@ -201,7 +233,7 @@ class FlasherApp:
         except OSError as error:
             self.append_log(f"Verzeichnis konnte nicht gespeichert werden: {error}")
 
-    def start(self, title, action, callback=None):
+    def start(self, title, action, callback=None, on_error=None):
         if self.busy:
             return
         self.busy = True
@@ -215,7 +247,7 @@ class FlasherApp:
                 result = action()
                 self.events.put(("done", (callback, result)))
             except Exception as error:
-                self.events.put(("error", f"{type(error).__name__}: {error}"))
+                self.events.put(("error", (on_error, f"{type(error).__name__}: {error}")))
 
         threading.Thread(target=worker, daemon=False).start()
 
@@ -230,6 +262,9 @@ class FlasherApp:
             elif kind == "progress":
                 self.percent.set(value)
             elif kind == "error":
+                on_error, value = value
+                if on_error:
+                    on_error()
                 self.append_log(f"FEHLER: {value}")
                 self.status.set("Fehlgeschlagen")
                 self.busy = False
@@ -248,11 +283,14 @@ class FlasherApp:
 
     def inspect(self):
         port = self.selected_port()
+        target = self.target
         self.device_text.set("Geräteprüfung läuft…")
-        self.start("Gerät lesen", lambda: self.operations.inspect(port),
-                   lambda info: self.device_text.set("\n".join(info.summary().splitlines()[:3])))
+        self.start("Gerät lesen", lambda: self.operations.inspect(port, target=target),
+                   lambda info: self.device_text.set(f"{port.name}\n" + "\n".join(info.summary().splitlines()[:3])),
+                   lambda: self.device_text.set("Geräteprüfung fehlgeschlagen. Details im Protokoll."))
 
     def select_package(self, is_zip):
+        target = self.target
         if is_zip:
             path = filedialog.askopenfilename(parent=self.root, initialdir=self.settings.directory, filetypes=[("Firmware ZIP", "*.zip")])
         else:
@@ -268,7 +306,8 @@ class FlasherApp:
             self.package_text.set(f"SHA-256 geprüft · {Path(path).name}\n{package.summary()}")
             self.append_log(f"Paket verifiziert: {path}\n{package.summary()}")
 
-        self.start("Manifest und SHA-256 prüfen", lambda: load_package(path), loaded)
+        self.start("Manifest und SHA-256 prüfen", lambda: load_package(path, target), loaded,
+                   lambda: self.package_text.set("Paketprüfung fehlgeschlagen."))
 
     def backup_directory(self):
         directory = filedialog.askdirectory(parent=self.root, initialdir=self.settings.directory, title="Verzeichnis für neue vollständige Sicherung")
@@ -281,44 +320,56 @@ class FlasherApp:
         if directory:
             port = self.selected_port()
             baud = int(self.baud.get())
-            self.start("Vollständiges Backup erstellen", lambda: self.operations.backup(port, directory, baud=baud))
+            target = self.target
+            self.start("Vollständiges Backup erstellen",
+                       lambda: self.operations.backup(port, directory, baud=baud, target=target))
 
     def flash(self):
         port, package = self.selected_port(), self.package
         baud = int(self.baud.get())
+        target = self.target
+        verification = ("Die Factory-App wird nach dem Schreiben zurückgelesen."
+                        if target == COMPANION else "Backup und Flash-Verifikation können manuell ausgeführt werden.")
         if messagebox.askyesno("Flash bestätigen",
-                f"{port.name} · Ziel-MAC {TARGET_MAC} · {baud} Baud\n\n{package.summary()}\n\n"
-                "Die aufgeführten Flashbereiche werden überschrieben. Backup und Flash-Verifikation können manuell ausgeführt werden. Fortfahren?",
+                f"{target.label}\n{port.name} · Ziel-MAC {target.mac} · {baud} Baud\n\n{package.summary()}\n\n"
+                f"Die aufgeführten Flashbereiche werden überschrieben. {verification} Fortfahren?",
                 icon="warning", parent=self.root):
-            self.start("Firmware flashen", lambda: self.operations.flash(port, package, confirmed=True, baud=baud))
+            self.start("Firmware flashen",
+                       lambda: self.operations.flash(port, package, confirmed=True, baud=baud, target=target))
 
     def verify(self):
         port, package = self.selected_port(), self.package
         baud = int(self.baud.get())
-        self.start("Flashinhalt verifizieren", lambda: self.operations.verify_package(port, package, baud=baud))
+        target = self.target
+        self.start("Flashinhalt verifizieren",
+                   lambda: self.operations.verify_package(port, package, baud=baud, target=target))
 
     def restore(self):
-        path = filedialog.askopenfilename(parent=self.root, initialdir=self.settings.directory, filetypes=[("16 MiB Flash-Backup", "*.bin")])
+        target = self.target
+        path = filedialog.askopenfilename(parent=self.root, initialdir=self.settings.directory,
+                                          filetypes=[(f"{target.capacity} Flash-Backup", "*.bin")])
         if not path:
             return
         self.remember(Path(path).parent)
         port = self.selected_port()
         baud = int(self.baud.get())
 
-        def loaded(data):
+        def loaded(backup):
             directory = self.backup_directory()
             if directory and messagebox.askyesno("Wiederherstellung bestätigen",
-                    f"{port.name} · Ziel-MAC {TARGET_MAC}\n{path}\nSHA-256 {sha256(data)}\n\n"
-                    f"Der gesamte 16 MiB Flash wird überschrieben. Zuvor wird eine neue vollständige Sicherung in {directory} erstellt. Fortfahren?",
+                    f"{target.label}\n{port.name} · Ziel-MAC {target.mac}\n{path}\nSHA-256 {sha256(backup.data)}\n\n"
+                    f"Der gesamte {target.capacity} Flash wird überschrieben. Zuvor wird eine neue vollständige Sicherung in {directory} erstellt. Fortfahren?",
                     icon="warning", parent=self.root):
                 # The validation worker has finished; begin the separately confirmed action.
-                self.root.after_idle(lambda: self.start("Backup wiederherstellen", lambda: self.operations.restore(port, data, directory, confirmed=True, baud=baud)))
+                self.root.after_idle(lambda: self.start("Backup wiederherstellen",
+                    lambda: self.operations.restore(port, backup, directory, confirmed=True, baud=baud, target=target)))
 
-        self.start("Backup-Datei und SHA-256 prüfen", lambda: load_backup(path), loaded)
+        self.start("Backup-Datei und SHA-256 prüfen", lambda: load_backup(path, target), loaded)
 
     def restart(self):
         port = self.selected_port()
-        self.start("Gerät neu starten", lambda: self.operations.restart(port))
+        target = self.target
+        self.start("Gerät neu starten", lambda: self.operations.restart(port, target=target))
 
     def export_log(self):
         path = filedialog.asksaveasfilename(parent=self.root, initialdir=self.settings.directory,
@@ -340,9 +391,10 @@ class FlasherApp:
 
 
 def main():
-    if len(sys.argv) == 4 and sys.argv[1] == "--self-test":
+    if len(sys.argv) in (4, 5) and sys.argv[1] == "--self-test":
         from offline_smoke import run
-        return run(Path(sys.argv[2]), Path(sys.argv[3]))
+        return run(Path(sys.argv[2]), Path(sys.argv[3]),
+                   Path(sys.argv[4]) if len(sys.argv) == 5 else None)
     from serial.tools.list_ports import comports
     from esp_backend import EspBackend
     root = tk.Tk()

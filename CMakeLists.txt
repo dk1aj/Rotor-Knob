@@ -9,9 +9,13 @@ if(NOT DEFINED SDKCONFIG)
 endif()
 
 set(VFO_RADIO "rotorknob" CACHE STRING "Rotor-Knob firmware variant")
+option(ROTOR_BEAM_MAP "Embed the verified private Natural Earth SVG Beam Map" ON)
 if(NOT VFO_RADIO STREQUAL "rotorknob")
     message(FATAL_ERROR "Only VFO_RADIO=rotorknob is supported.")
 endif()
+
+# Keep the historical card driver and recovery source outside this build.
+list(APPEND EXCLUDE_COMPONENTS sd_cache)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 idf_build_set_property(DEPENDENCIES_LOCK dependencies.rotorknob.lock)
@@ -21,11 +25,10 @@ idf_build_set_property(VFO_RADIO_CLIENT clock_client)
 idf_build_set_property(COMPILE_DEFINITIONS "VFO_RADIO_ROTORKNOB=1" APPEND)
 idf_build_set_property(COMPILE_DEFINITIONS "VFO_RX_ONLY=1" APPEND)
 
-# Existing settings-storage bench test, disabled in normal signed firmware.
+# Historical card bench fixtures belong to the card-enabled baseline.
 if(VFO_KV_TEST)
-    idf_build_set_property(COMPILE_DEFINITIONS "VFO_KV_TEST=1" APPEND)
-    message(WARNING "VFO_KV_TEST: this build has the settings' test endpoints")
+    message(FATAL_ERROR "VFO_KV_TEST requires the historical card-enabled firmware.")
 endif()
 
-set(PROJECT_VER "v0.1.20")
+set(PROJECT_VER "v0.1.30")
 project(vfo-knob-${VFO_RADIO})

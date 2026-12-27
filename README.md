@@ -1,6 +1,18 @@
 # Rotor-Knob
 
+Rotor-Knob v0.1.30 is the operator-accepted hardware baseline. The operator confirmed the white ACTUAL and yellow TARGET needles and GO, STOP and PARK. [Hardware acceptance](docs/rotor/order0403-actual-at-startup.md#final-operator-acceptance)
+
 Rotor-Knob is an independent control head for the Yaesu-G1000DXC-Remote rotor controller. The stable firmware pair is **Rotor-Knob v0.1.20** and **Rotor-Knob-Companion v0.1.0**. Both applications were built with ESP-IDF 5.5.5 and signed with RSA-3072. The primary uses LVGL 9.3.0. The operator verified startup, WLAN, controller connectivity, dashboard and rotor operation without a transceiver. See the [controller project](https://github.com/dk1aj/Yaesu-G1000DXC-Remote) and the [v0.1.20 hardware acceptance](docs/rotor/order033-transceiver-independence.md#final-operator-acceptance).
+
+The **v0.1.22 installation candidate** combines the SD-free primary with Premium Liquid Glass. It uses internal NVS. A unit with active settings on a legacy SD card must transfer them before upgrading. See the [installation candidate and SD-free upgrade procedure](RUNBOOK.md#order-037--premium-liquid-glass-primary-v0122).
+
+**v0.1.23** introduced the north-up AFU Beam Map to the Premium Liquid Glass dashboard. Compass and Map share ACTUAL, TARGET and the existing controls. The map is courtesy of [Tom (NS6T)](https://ns6t.net/azimuth/azimuth.html). See the [ORDER #038 verification record](docs/rotor/order038-afu-beam-map.md).
+
+**v0.1.24** uses the transparent Beam Map PNG in its original colors. Map opens on first visit. The browser remembers the selected view and explains when its firmware has no embedded map. See the [local map file instructions](assets/maps/README.md) and [v0.1.24 verification record](docs/rotor/beam-map-v024.md).
+
+**v0.1.30** refreshes the white ACTUAL needle after the first valid measurement, including a stationary 0° at PARK. The Knob and dashboard distinguish unavailable and stale positions. The dial and the Compact (800 × 480) and Full HD (1920 × 1080) dashboard layouts share the selected target and green 1 Hz GO indication. `dist/Rotor-Knob-v0.1.30/` is the sole local Knob candidate package and embeds the private DK1AJ Natural Earth Beam Map. Keep firmware, station coordinates, maps and station screenshots in their ignored local paths. Made with Natural Earth. [ORDER #040.3 investigation](docs/rotor/order0403-actual-at-startup.md) · [Map generator and local QTH instructions](assets/maps/README.md)
+
+Full HD fits the available space in a desktop browser window and reaches 1920 × 1080 when the viewport provides that space. The setting is stored in the browser.
 
 ## Physical knob
 
@@ -27,6 +39,8 @@ Use the read-only `GET /api/companion` endpoint from the trusted LAN or `@compan
 
 The local web interface follows the approved RotorControl layout at its native 800 × 480 landscape resolution. v0.1.20 carries forward the refined Liquid Glass dashboard and CONFIG in dark and light. The compass, yellow control buttons and ten favorites fit without scrolling. Target selection alone never starts a movement.
 
+The v0.1.22 candidate keeps the 800 × 480 dashboard at the top-left on wider viewports and adds directional glass highlights, amber controls and both Premium Liquid Glass themes. See the [production screenshots](docs/rotor/order037-premium-liquid-glass.md#screenshots-der-produktionsseiten).
+
 | Liquid Glass dark | Liquid Glass light |
 | --- | --- |
 | ![Production dark dashboard, simulated feedback, 800 × 480](docs/rotor/previews/v0.1.19/dashboard-800x480-dark.png) | ![Production light dashboard, simulated feedback, 800 × 480](docs/rotor/previews/v0.1.19/dashboard-800x480-light.png) |
@@ -45,7 +59,7 @@ Companion recovery uses the separate CH340 USB route. Identify the companion by 
 
 The v0.1.15 baseline has a recorded operator installation. v0.1.16 is the signing reference and functional basis for v0.1.17. Keep signed images and device recovery backups in private storage. See the [baseline manifest](docs/rotor/releases/v0.1.15/manifest.json), [SHA-256 checksums](docs/rotor/releases/v0.1.15/SHA256SUMS.txt), [verification report](docs/rotor/order025-logo.md) and [operator acceptance record](docs/rotor/releases/v0.1.15/acceptance.md).
 
-Use the [portable Windows Rotor-Knob-Flasher](tools/Rotor-Knob-Flasher/README.md) with the approved package. The Flasher verifies the live ESP32-S3 identity, MAC, flash capacity, manifest, selected image hashes and partition layout. It uses non-erase installation and offers 115200, 230400, 460800 (default) and 921600 baud. **Backup erstellen**, **Flash verifizieren**, **Backup wiederherstellen** and **Neu starten** are independent operator actions. Native esptool integrity checks remain active during firmware installation.
+Use the [portable Windows Rotor-Knob-Flasher](tools/Rotor-Knob-Flasher/README.md) with the approved package. Select the primary or companion before choosing its COM port and package. The Flasher verifies the selected processor, MAC, flash capacity, image hashes and layout. The primary retains its non-erase plan. The companion writes only its factory application and verifies the readback and preserved flash ranges. **Backup erstellen**, **Flash verifizieren**, **Backup wiederherstellen** and **Neu starten** are independent operator actions.
 
 ![Windows Rotor-Knob-Flasher with verified v0.1.17 package and simulated device](docs/rotor/previews/v0.1.17/flasher-windows.png)
 
@@ -76,6 +90,15 @@ Relevant tests are in `tools/rotorhost` (UDP, NVS, HTTP, browser and embedded re
 - [Change history](CHANGELOG.md) and [runbook](RUNBOOK.md)
 
 Read-only LAN samples recorded heap, PSRAM and HTTP response times on v0.1.17. The v0.1.18 primary and v0.1.0 companion recorded UART heartbeat round-trip times from 454 to 2,170 µs with a median of 1,016 µs. Per-core CPU utilization, UDP round-trip latency and UART throughput remain **NOT MEASURED**. See the [earlier measurements](docs/rotor/order028-dual-processor.md#resource-measurements) and the [v0.1.18 stability results](docs/rotor/order031-dual-processor.md#30-minute-stability-verification).
+
+## Third-party credits
+
+- [VFO-Knob by Joeri Van Dooren / Guru-RF](https://github.com/Guru-RF/VFO-Knob), Apache-2.0, is the firmware foundation. Original author and contributor notices are preserved. The historical RF.Guru boot branding is credited in [NOTICE](NOTICE) and [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES). The DK1AJ mark is supplied by the operator.
+- [RotorControl by stefan-wr and contributors](https://github.com/stefan-wr/esp-rotor-control), Apache-2.0. Rotor-Knob adapts compass coordinate/cardinal methods, palette, panel arrangement, compass scale, needles and favorite markers from [revision 5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44](https://github.com/stefan-wr/esp-rotor-control/tree/5fc365141f3f5ec8ea12c8b2213d6e7a8246ce44). The [original screenshot](docs/rotor/order019-phase-a/reference-controller.png), [prototype](docs/rotor/order019-phase-a/prototype.html), [upstream review and attribution](docs/rotor/web-upstream.md) and [Apache-2.0 license](docs/rotor/order019-phase-a/LICENSE) document its origin.
+- Espressif ESP-IDF, LVGL, FreeRTOS, lwIP, Mbed TLS, TinyUSB, Waveshare's display initialization sequence, Hack and Noto Sans font sources, and the remaining firmware components are credited in the [third-party inventory](THIRD_PARTY_LICENSES).
+- Python, Tcl/Tk, esptool, IntelHex, pyserial and PyInstaller provide the portable Windows Flasher runtime. Their versions and credits are in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) and the [Flasher documentation](tools/Rotor-Knob-Flasher/README.md).
+
+The project is licensed under [Apache-2.0](LICENSE). Retain the [NOTICE](NOTICE), applicable third-party license texts and modification notices with redistribution.
 
 ## Project Origin
 

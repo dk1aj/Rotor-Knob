@@ -11,7 +11,22 @@ $sdkconfig = Join-Path $buildDir 'sdkconfig'
 $defaults = Join-Path $root 'sdkconfig.rotorknob'
 $key = 'C:/Users/dl9oc/AppData/Local/Rotor-Knob/keys/ota_signing_key.pem'
 if (-not $ReferenceImage) {
-    $ReferenceImage = Join-Path $root 'dist/Rotor-Knob-v0.1.12/rotorknob.bin'
+    $ReferenceImage = Join-Path $root 'dist/Rotor-Knob-v0.1.30/rotorknob.bin'
+    if (-not (Test-Path -LiteralPath $ReferenceImage -PathType Leaf)) {
+        $ReferenceImage = Join-Path $root 'dist/Rotor-Knob-v0.1.29/rotorknob.bin'
+    }
+    if (-not (Test-Path -LiteralPath $ReferenceImage -PathType Leaf)) {
+        $ReferenceImage = Join-Path $root 'dist/Rotor-Knob-v0.1.27/rotorknob.bin'
+    }
+    if (-not (Test-Path -LiteralPath $ReferenceImage -PathType Leaf)) {
+        $ReferenceImage = Join-Path $root 'dist/Rotor-Knob-v0.1.26/rotorknob.bin'
+    }
+    if (-not (Test-Path -LiteralPath $ReferenceImage -PathType Leaf)) {
+        $ReferenceImage = Join-Path $root 'dist/Rotor-Knob-v0.1.25/rotorknob.bin'
+    }
+    if (-not (Test-Path -LiteralPath $ReferenceImage -PathType Leaf)) {
+        $ReferenceImage = Join-Path $root 'dist/Rotor-Knob-v0.1.12/rotorknob.bin'
+    }
     if (-not (Test-Path -LiteralPath $ReferenceImage -PathType Leaf)) {
         $ReferenceImage = Join-Path $root 'dist/Rotor-Knob-v0.1.9/rotorknob.bin'
         if (-not (Test-Path -LiteralPath $ReferenceImage -PathType Leaf)) {
@@ -35,12 +50,12 @@ Push-Location $root
 try {
     . (Join-Path $PSScriptRoot 'activate-idf-5.5.5.ps1')
     $python = Join-Path $env:IDF_PYTHON_ENV_PATH 'Scripts/python.exe'
-    # Check that the existing key is the key used for the published firmware.
+    # Verify the signing key against the approved local reference image.
     & $python -m espsecure verify_signature --version 2 --keyfile $key $reference
     if ($LASTEXITCODE -ne 0) { throw 'Persistent key verification failed.' }
 
     $idfArgs = @('-B', $buildDir, '-D', 'IDF_TARGET=esp32s3',
-        '-D', 'VFO_RADIO=rotorknob', '-D', "SDKCONFIG=$sdkconfig",
+        '-D', 'VFO_RADIO=rotorknob', '-D', 'ROTOR_BEAM_MAP=ON', '-D', "SDKCONFIG=$sdkconfig",
         '-D', "SDKCONFIG_DEFAULTS=$defaults")
     idf.py @idfArgs reconfigure
     if ($LASTEXITCODE -ne 0) { throw 'Rotor-Knob CMake configuration failed.' }

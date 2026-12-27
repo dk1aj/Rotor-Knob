@@ -8,6 +8,7 @@
 const kv_ns_def_t KV_NS[] = {
     /* WiFi, the boot counter and provisioning's mark stay in NVS. */
     { .name = "vfo", .flags = KVF_FROZEN, .nvs_keep = L("ssid", "pass", "wifis", "boots", "sdwipe") },
+#if !VFO_RADIO_ROTORKNOB
     /* SVXConnect: the talkgroups' names are a cache now, and the CA bundle
      * is fetched before every TLS start, so neither is kept in NVS. */
     { .name = "svx", .flags = KVF_FROZEN, .drop = L("tghost", "tgjson") },
@@ -28,6 +29,7 @@ const kv_ns_def_t KV_NS[] = {
     { .name = "tagtts", .group = L("on", "style", "voice", "key") },
 #if VFO_KV_TEST
     { .name = "kvtest" },                 /* kv_test.c's writer: a test build's only */
+#endif
 #endif
 };
 

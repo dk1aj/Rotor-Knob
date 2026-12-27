@@ -79,6 +79,10 @@ esp_err_t kvn_load(const kv_ns_def_t *d, kv_buf_t *e)
     }
     nvs_release_iterator(it);
     nvs_close(h);
+#if VFO_RADIO_ROTORKNOB
+    /* A failed iteration can otherwise appear to be a complete namespace. */
+    if (f != ESP_ERR_NVS_NOT_FOUND) return f;
+#endif
     if (ndrop && nvs_open(d->name, NVS_READWRITE, &h) == ESP_OK) {
         for (int i = 0; i < ndrop; i++) nvs_erase_key(h, drop[i]);
         const esp_err_t c = nvs_commit(h);

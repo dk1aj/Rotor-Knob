@@ -1,8 +1,72 @@
 # Rotor-Knob Changelog
 
+## v0.1.30 hardware acceptance under ORDER #042
+
+- The operator confirmed both needles and GO, STOP and PARK. ORDER #040.3 is closed. The signed private baseline was archived and its recovery plan and checksums were verified.
+
 ## ORDER #041 — Copyright, licensing and credits
 
 - Updated project origins, DK1AJ contribution credits, dependency and asset licensing, and the publication review. See the [license audit](docs/rotor/order041-license-audit.md).
+
+## v0.1.30 — ACTUAL needle at startup
+
+- Refresh the white needle once after the first valid measurement at startup or after loss of feedback, including a stationary 0° reading.
+- Show an explicit position warning while waiting for valid controller measurements. Keep stale data distinct from a measured zero.
+
+## v0.1.29 — Independent measured feedback and controller link
+
+- The Knob keeps controller link, measured ACTUAL and external TARGET independent. The paired Yaesu application reports unavailable feedback without submitting a position. Stale ACTUAL is identified on the dial and dashboard.
+- The existing one-second position query and external-target notification remain active through WSJT-X silence. GO and PARK require fresh measured feedback, and STOP remains available.
+
+## v0.1.28 — External target validity and retention
+
+- Show an unavailable target until the first valid external or explicit operator selection. An explicitly selected 0° remains valid on both displays.
+- Keep the selected target and pending GO pulse independent of position and connection changes. Expose read-only target validity, revision and packet counts.
+
+## v0.1.27 — External azimuth notification
+
+- Show a distinct external target on the knob and dashboard and pulse GO green at 1 Hz until an explicit GO or STOP is successfully sent. Keep measured ACTUAL independent of target messages.
+- Use a separate informational datagram from the Yaesu controller. Repeated targets leave the selection and indication unchanged. Retain the private DK1AJ Natural Earth map in the single signed non-erase Knob package.
+
+## v0.1.26 — Full HD browser-window fix
+
+- ORDER #039.3 confirmed that the installed v0.1.25 still served the original dashboard media query. Fit Full HD to the desktop browser window from 720 CSS pixels and keep the exact 800 × 480 and 1920 × 1080 presets at their reference sizes.
+- Use a distinct firmware version for the corrected private DK1AJ package. Preserve the browser preference, the top-left origin and the existing station map and command paths.
+
+## v0.1.25 candidate
+
+- ORDER #039.2 designates a single private installation package and requires the verified DK1AJ QTH map for release builds. The public example remains a standalone SVG.
+- Fit the Full HD grid to desktop browser windows with reduced viewport height. Verify windowed switching alongside the exact 800 × 480 and 1920 × 1080 presets in the signed private package.
+
+- Add a browser-persisted 800 × 480 / 1920 × 1080 dashboard selector and an independent Full HD layout. Preserve Compact as the default and keep the controls available on smaller screens.
+- Serve a gzipped Natural Earth SVG from primary flash. Add prefix and distance-ring controls, short and reciprocal bearing overlays, and an adjustable illustrative beam sector.
+- Include the public example, redistributable source and a local QTH generator. The ORDER #039 supplement uses the Natural Earth land and boundary-line originals, with standalone dark and light SVG palettes. The operator's confirmed antenna coordinate pair is used for the private station variant. [Verification record](docs/rotor/beam-map-v025.md)
+
+## v0.1.24 — Transparent Beam Map and display recovery
+
+- Embed the operator's transparent PNG and preserve its colors and north-up projection. Show Map on first visit, remember the browser view and decode the image independently of the SVG layer. Report a missing file or transfer failure while keeping Compass available.
+- Document the local map directory and verify both firmware configurations, production HTTP handling, signed image resources and the RSA-3072 non-erase package. See the [verification record](docs/rotor/beam-map-v024.md).
+
+## ORDER #038 — v0.1.23 AFU Beam Map candidate
+
+- Added Compass and Map in the existing Premium Liquid Glass dashboard. The north-up map is served from primary flash with credit to Tom (NS6T). Both themes share ACTUAL, TARGET and the existing controls. The map shows all ten favorites, including coincident headings.
+- Verified the signed ESP32-S3 non-erase package, both themes, mobile layout and offline regressions. See the [verification and redistribution record](docs/rotor/order038-afu-beam-map.md).
+
+## ORDER #037 — v0.1.22 Premium Liquid Glass primary candidate
+
+- Embedded the Premium Liquid Glass Dashboard and CONFIG in the SD-free primary. The desktop dashboard is fixed at 800 × 480 at the viewport origin. Both themes, ten favorites and the 360 × 360 physical interface are preserved.
+- Built with ESP-IDF 5.5.5 and verified the RSA-3072 signature and non-erase Flasher package. Companion v0.1.0 and the separate Yaesu controller firmware are preserved. Physical installation is pending. See the [build and package verification](docs/rotor/order037-firmware-build.md).
+
+## ORDER #035 extension — v0.1.21 SD-free primary candidate
+
+- Moved the Rotor-Knob build to its internal NVS settings path. Removed card startup, card management and obsolete SD warnings from the image. Existing NVS formats, WLAN profiles and rotor configuration carry forward.
+- Documented the pre-upgrade transfer for units whose active settings are still on a legacy SD card. The v0.1.20 primary and v0.1.0 companion remain the accepted baseline. See the [SD-free verification record](docs/rotor/order035-sd-free.md).
+- Verified the signed v0.1.21 non-erase package through the Windows Flasher simulator. The signed app is 64 KiB smaller and carries forward identical Liquid Glass resources. Physical installation remains pending.
+
+## ORDER #035 — Dual-processor Windows Flasher
+
+- Added explicit primary and companion selection to the existing Windows Flasher. The companion path uses the qualified SPI pads, signed factory app at `0x10000`, independent readback and preserved-region checks.
+- Added device-specific 4 MiB backup and restore alongside the existing 16 MiB primary workflow. Preserved the previous executable and both accepted firmware packages. See the [offline verification](docs/rotor/order035-dual-processor-flasher.md).
 
 ## 2026-12-26 — ORDER #033, v0.1.20 accepted stable release
 

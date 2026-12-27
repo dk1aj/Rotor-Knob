@@ -20,8 +20,9 @@ ROOT = Path(__file__).resolve().parents[2]
 BUILD = ROOT / "build_rotorknob"
 VERSION = re.search(r'set\(PROJECT_VER "(v[0-9.]+)"\)', (ROOT / 'CMakeLists.txt').read_text()).group(1)
 OUT = Path(os.environ.get("ROTOR_WEB_PREVIEWS", ROOT / "docs/rotor/previews" / VERSION))
-DASHBOARD = ROOT / "components/webcfg/www/dashboard.html"
+DASHBOARD = Path(os.environ.get("ROTOR_WEB_DASHBOARD", ROOT / "components/webcfg/www/dashboard.html"))
 CONFIG = ROOT / "components/webcfg/www/rotor.html"
+BEAM_MAP = Path(os.environ.get("ROTOR_WEB_MAP", ROOT / "assets/maps/beam-map-example.svg"))
 AUTH = "Basic " + base64.b64encode(b"operator:fixture-pass").decode()
 BROWSER = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 lock = threading.Lock()
@@ -86,8 +87,17 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, gzip.compress(DASHBOARD.read_bytes(), mtime=0),
                       "text/html; charset=utf-8", {
                           "Content-Encoding": "gzip",
-                          "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+                          "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
                       })
+        elif self.path == "/beam-map.svg" and BEAM_MAP.is_file():
+            packed = BEAM_MAP.read_bytes()
+            if BEAM_MAP.suffix != ".gz":
+                packed = gzip.compress(packed, mtime=0)
+            self.send(200, packed, "image/svg+xml", {
+                "Content-Encoding": "gzip",
+                "X-Content-Type-Options": "nosniff",
+                "Content-Security-Policy": "default-src 'none'; sandbox",
+            })
         elif self.path in ("/config", "/config?login=1"):
             self.send(200, CONFIG.read_bytes(), "text/html; charset=utf-8", {"X-Frame-Options": "DENY"})
         elif self.path == "/api/config":
@@ -146,6 +156,8 @@ class Handler(BaseHTTPRequestHandler):
                 state["command_revision"] += 1
                 state["last_command"] = ["", "go", "stop", "park"].index(action)
                 state["last_send_ok"] = True
+                if action in ("go", "stop"):
+                    state["external_target_pending"] = False
             else:
                 self.send(400, {})
                 return
@@ -273,6 +285,117 @@ def preferences(tab, language, theme):
     assert tab.eval('document.documentElement.dataset.theme') == theme
 
 
+def external_notification(tab):
+    global offline
+    tab.activate()
+    since = len(requests)
+    commands = len(motion)
+    with lock:
+        state.update(target=0, target_valid=False, external_target_pending=False, simulated=False)
+        state['fields']['demo'] = '0'
+        state.update(position_valid=False, position_stale=False, position_tenths=None,
+                     feedback_age_ms=4294967295, link_ok=True, link_age_ms=100)
+    wait_for(lambda: tab.eval("document.querySelector('#instrumentState').textContent===tr('noPosition')"
+                              "&&document.querySelector('#actualNeedle').style.display==='none'"
+                              "&&document.querySelector('#actual').textContent==='---'"
+                              "&&document.querySelector('#go').disabled&&document.querySelector('#park').disabled"
+                              "&&!document.querySelector('#stop').disabled"))
+    for heading in (0, 90, 180, 270):
+        with lock:
+            state.update(position_valid=True, position_tenths=heading * 10, feedback_age_ms=100)
+        wait_for(lambda: tab.eval(f"document.querySelector('#actual').textContent==='{heading}.0°'"
+                                  "&&document.querySelector('#actualNeedle').style.display!=='none'"
+                                  f"&&document.querySelector('#actualNeedle').getAttribute('transform')==='rotate({heading} 210 178)'"
+                                  "&&document.querySelector('#targetNeedle').style.display==='none'"))
+    with lock:
+        state.update(position_tenths=720)
+    wait_for(lambda: tab.eval("document.querySelector('#target').textContent==='---'"
+                              "&&document.querySelector('#targetNeedle').style.display==='none'"
+                              "&&document.querySelector('#actual').textContent==='72.0°'"
+                              "&&document.querySelector('#go').disabled&&!document.querySelector('#park').disabled"))
+    with lock:
+        state.update(target=359, target_valid=True, external_target_pending=True)
+    alert = "document.querySelector('#go').hasAttribute('data-external-target')"
+    wait_for(lambda: tab.eval(alert + "&&document.querySelector('#target').textContent==='359°'"))
+    assert tab.eval("document.querySelector('#actual').textContent==='72.0°'")
+    assert tab.eval("getComputedStyle(document.querySelector('#go')).animationDuration==='1s'")
+    assert tab.eval("""(()=>{
+      const go=document.querySelector('#go'), a=go.getAnimations()[0];
+      a.pause();a.currentTime=0;const low=getComputedStyle(go).boxShadow;
+      a.currentTime=500;const high=getComputedStyle(go).boxShadow;
+      a.currentTime=1000;const cycle=getComputedStyle(go).boxShadow;
+      a.play();window.externalAnimation=a;return low!==high&&low===cycle;
+    })()""")
+    for angle in (0, 450):
+        with lock:
+            state['target'] = angle
+        wait_for(lambda: tab.eval(f"document.querySelector('#target').textContent==='{angle}°'"))
+        assert tab.eval(f"document.querySelector('#targetNeedle').getAttribute('transform')==='rotate({angle % 360} 210 178)'")
+    with lock:
+        state.update(position_tenths=0)
+    wait_for(lambda: tab.eval(alert + "&&document.querySelector('#target').textContent==='450°'"
+                              "&&document.querySelector('#actual').textContent==='0.0°'"))
+    with lock:
+        offline = True
+    wait_for(lambda: tab.eval(alert + "&&document.querySelector('#target').textContent==='450°'"
+                              "&&document.querySelector('#actual').textContent==='---'"))
+    with lock:
+        state.update(position_tenths=720)
+        offline = False
+    wait_for(lambda: tab.eval(alert + "&&document.querySelector('#target').textContent==='450°'"
+                              "&&document.querySelector('#actual').textContent==='72.0°'"))
+    # A running controller can confirm the query without a usable ADC sample.
+    with lock:
+        state.update(position_valid=False, position_stale=True, position_tenths=None,
+                     feedback_age_ms=100, link_ok=True, link_age_ms=100)
+    wait_for(lambda: tab.eval(alert + "&&document.querySelector('#connection').textContent===tr('live')"
+                              "&&document.querySelector('#telemetryState').textContent===tr('stale')"
+                              "&&document.querySelector('#actual').textContent==='---'"
+                              "&&document.querySelector('#target').textContent==='450°'"
+                              "&&document.querySelector('#go').disabled&&document.querySelector('#park').disabled"
+                              "&&!document.querySelector('#stop').disabled"))
+    with lock:
+        state.update(link_ok=False, link_age_ms=4000)
+    wait_for(lambda: tab.eval(alert + "&&document.querySelector('#connection').textContent===tr('unavailable')"
+                              "&&document.querySelector('#target').textContent==='450°'"))
+    with lock:
+        state.update(position_valid=True, position_stale=False, position_tenths=720,
+                     feedback_age_ms=100, link_ok=True, link_age_ms=100)
+    wait_for(lambda: tab.eval(alert + "&&!document.querySelector('#go').disabled"))
+    with lock:
+        state.update(position_tenths=0)
+    wait_for(lambda: tab.eval("document.querySelector('#actual').textContent==='0.0°'"))
+    for width, height, preset in ((800, 480, 'compact'), (1920, 1080, 'fullhd')):
+        tab.resize(width, height)
+        tab.eval(f"(()=>{{const choice=document.querySelector('#resolution');choice.value='{preset}';choice.dispatchEvent(new Event('change'));}})()")
+        assert tab.eval(f"document.documentElement.dataset.resolution==='{preset}'")
+        for theme in ('dark', 'light'):
+            preferences(tab, 'de', theme)
+            for view in ('Compass', 'Map'):
+                tab.click('#view' + view)
+                wait_for(lambda: tab.eval(f"document.querySelector('#view{view}').getAttribute('aria-pressed')==='true'"))
+                assert tab.eval(alert + "&&document.querySelector('#go').getAnimations()[0]===window.externalAnimation"
+                                "&&!document.querySelector('#go').disabled&&!document.querySelector('#stop').disabled"
+                                "&&document.querySelector('#actual').textContent==='0.0°'"
+                                "&&getComputedStyle(document.querySelector('#actualNeedle')).display!=='none'"
+                                "&&document.querySelector('#actualNeedle').getAttribute('transform')==='rotate(0 210 178)'")
+    with lock:
+        state.update(position_tenths=720)
+    assert len(motion) == commands and all(method == 'GET' for method, _, _ in requests[since:])
+    tab.click('#park')
+    wait_for(lambda: motion[commands:] == ['park'])
+    wait_for(lambda: tab.eval(alert + "&&!document.querySelector('#go').disabled"))
+    tab.click('#go')
+    wait_for(lambda: not tab.eval(alert))
+    with lock:
+        state.update(target=94, external_target_pending=True)
+    wait_for(lambda: tab.eval(alert))
+    tab.click('#stop')
+    wait_for(lambda: not tab.eval(alert))
+    assert motion[commands:] == ['park', 'go', 'stop']
+    print('PASS external target in Compass and Map, both themes and desktop presets: 1 Hz, no implicit POST, explicit PARK/GO/STOP')
+
+
 def run():
     global offline
     OUT.mkdir(parents=True, exist_ok=True)
@@ -360,8 +483,10 @@ def run():
                         assert b.eval("document.documentElement.scrollWidth<=innerWidth")
                         assert b.eval("document.querySelector('#stop').getBoundingClientRect().bottom<=innerHeight")
                     if (width,height)==(800,480):
-                        b.tap('.favorite:nth-child(1) button:last-child')
-                        assert b.eval("!document.querySelector('#editor').hidden")
+                        edit_button = '.favorite:nth-child(1) button:last-child'
+                        wait_for(lambda: b.eval(f"!document.querySelector({json.dumps(edit_button)}).disabled && Date.now()-received<1500"))
+                        b.tap(edit_button)
+                        wait_for(lambda: b.eval("!document.querySelector('#editor').hidden"))
                         compact_layout(b,width,height,editor=True)
                         b.screenshot(f'web-{width}x{height}-{language}-{theme}-editor.png')
                         b.tap('#cancel')
@@ -525,6 +650,7 @@ def run():
         assert not any(tab.challenges for tab in tabs)
         print("PASS browser: anonymous dual sessions, manual/compass/favorite selection, German/light persistence, explicit GO/STOP/PARK, stale and reconnect without replay")
         print(f"Loopback simulated GET /api/rotor: median {statistics.median(elapsed):.2f} ms, max {max(elapsed):.2f} ms (20 requests)")
+        external_notification(b)
     finally:
         for tab in tabs:
             tab.close()

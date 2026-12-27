@@ -58,7 +58,9 @@ static atomic_bool s_rotor_haptic = true;
 #endif
 #include "mbedtls/sha256.h"
 #include "nvs.h"
+#if VFO_RADIO_SETUP
 #include "sd_cache.h"
+#endif
 #include "kvstore.h"
 #include "cJSON.h"
 #include "board_pins.h"
@@ -1050,7 +1052,8 @@ static void console_task(void *arg)
             rotor_client_status(&rotor);
             ESP_LOGI(TAG, "Wi-Fi: %s; rotor controller: %s",
                      net_prov_is_connected() ? "connected" : "offline",
-                     rotor.simulated ? "DEMO" : rotor.link_ok ? "fresh AZ? feedback" : "no fresh AZ? feedback");
+                     rotor.simulated ? "DEMO" : !rotor.link_ok ? "no AZ? response" :
+                     rotor.position_valid ? "fresh AZ? position" : "position unavailable");
 #else
             radio_status_t st; radio_get_status(&st);
             ESP_LOGI(TAG, "ptt=%s rung=%u reason=%s permit=0x%03X%s "
@@ -1179,18 +1182,22 @@ static bool comp_busy(void)
     return audio_busy();
 }
 
-static bool s_wipe;     /* provisioning's mark: the SD card waits to be emptied, settings and all */
+#if !VFO_RADIO_ROTORKNOB
+static bool s_wipe;     /* legacy provisioning's mark */
+#endif
 
-/* Sound playing: an ordinary settings save to NVS (no SD card) waits for it. */
+/* An ordinary settings save to NVS waits for sound to finish. */
 static bool sound_on(void) { return audio_busy() || audio_out_queued() > 0; }
 
-/* The settings: on the SD card, or in NVS without one (components/kvstore),
- * read before anything asks for one. Safe mode leaves the card alone, and
- * provisioning's mark keeps its old settings unread until it is emptied. */
+/* Load settings before starting the display, HTTP and the rotor task. */
 static esp_err_t settings_up(void)
 {
+#if VFO_RADIO_ROTORKNOB
+    const esp_err_t e = kv_init(&(kv_hooks_t){ .busy = audio_busy, .sound = sound_on }, NULL);
+#else
     const kv_boot_t b = { .wipe = s_wipe, .safe = net_prov_boot_count() >= 3 };
     const esp_err_t e = kv_init(&(kv_hooks_t){ .busy = audio_busy, .sound = sound_on }, &b);
+#endif
     net_prov_load_settings();
 #if VFO_RADIO_ROTORKNOB
     esp_err_t rotor_err = rotor_settings_load();
@@ -1425,20 +1432,21 @@ static void ui_task(void *arg)
         atomic_store(&s_rotor_haptic, rcfg.haptic != 0);
         rotor_settings_set_haptic_available(s_drv.dev && !s_drv.faulted);
         rotor_status_t rs={0}; rotor_client_status(&rs);
-        char ip[20], diagnostics[192], position[24];
+        char ip[20], diagnostics[224], position[24];
         rotor_settings_ip(ip, sizeof ip);
         if (rs.position_valid) snprintf(position, sizeof position, "%u.%u°", rs.geographic_tenths / 10, rs.geographic_tenths % 10);
-        else snprintf(position, sizeof position, "unavailable");
-        snprintf(diagnostics, sizeof diagnostics, "%s | %s\nWi-Fi %s; NVS\nAZ? %u / replies %u / invalid %u\nPosition %s\nHaptic %s\nLast command %s",
+        else snprintf(position, sizeof position, "%s", rs.position_stale ? "stale" : "unavailable");
+        snprintf(diagnostics, sizeof diagnostics, "%s | %s\nWi-Fi %s; NVS\nAZ? %u / measured %u / unavailable %u / invalid %u\nLink %s; position %s\nHaptic %s\nLast command %s",
                  esp_app_get_description()->version, rcfg.demo ? "DEMO" : "LIVE", ip[0] ? ip : "offline",
-                 (unsigned)rs.queries, (unsigned)rs.replies, (unsigned)rs.invalid_replies,
+                 (unsigned)rs.queries, (unsigned)rs.replies, (unsigned)rs.unavailable_replies,
+                 (unsigned)rs.invalid_replies, rs.link_ok ? "ok" : "down",
                  position, s_drv.dev && !s_drv.faulted ? "available" : "unavailable",
                  !rs.last_command ? "none" : rs.simulated ? "simulated" : rs.last_send_ok ? "sent/unconfirmed" : "not sent");
         ui_rotor_config_sync(&rcfg, generation, ip, diagnostics);
         rotor_favorites_t favorites;
         uint32_t revision = rotor_favorites_get(&favorites);
         ui_rotor_favorites_sync(&favorites, revision);
-        ui_rotor_set_status(rs.link_ok,rs.position_valid,rs.geographic_tenths,rs.age_ms>=ROTOR_FEEDBACK_STALE_MS);
+        ui_rotor_set_status(rs.link_ok,rs.position_valid,rs.geographic_tenths,rs.position_stale);
         ui_rotor_action_t ra; uint16_t rt;
         if(ui_rotor_take_action(&ra,&rt)){
             if(ra==UI_ROTOR_GO) rotor_client_command(ROTOR_CMD_GO,rt,generation);
@@ -2346,12 +2354,14 @@ static void ui_task(void *arg)
          * CARD with no network said nothing of why, nor that a restart -- the
          * counter cleared 20 s in -- brings it all back. */
         else if (s_safe_mode)                        warn = "SAFE MODE";
+#if !VFO_RADIO_ROTORKNOB
         /* The settings' SD card (kvstore): away, failing, or another knob's
          * -- the page says what may be done about it. */
         else if (kv_where() == KV_CARD_MISSING)      warn = "NO SD CARD";
         else if (kv_where() == KV_CARD_TROUBLE || kv_where() == KV_CARD_FAILED)
                                                      warn = "SD CARD FAULT";
         else if (kv_where() == KV_CARD_FOREIGN)      warn = "OTHER SD CARD";
+#endif
 #if VFO_RADIO_EPIBEAM
         /* No EpiCenter link yet: the compass says so, under the heading, and
          * nothing goes over it. */
@@ -4654,7 +4664,7 @@ static size_t report_head(char *out, size_t cap)
     rotor_status_t rotor;
     rotor_client_status(&rotor);
     n = addf(out, cap, n, "rotor controller: %s\n", rotor.simulated ? "DEMO" :
-             rotor.link_ok ? "fresh AZ? feedback" : "no fresh AZ? feedback");
+             !rotor.link_ok ? "no AZ? response" : rotor.position_valid ? "fresh AZ? position" : "position unavailable");
 #elif !VFO_RADIO_SETUP
     static const char *L[] = { "DOWN", "CONNECTING", "GREETING", "READY", "DEGRADED" };
     EXT_RAM_BSS_ATTR static radio_status_t st;     /* the server's one task: not its stack */
@@ -4738,7 +4748,9 @@ void app_main(void)
     return;
 #else
     bring_up("nvs", net_prov_init);
+#if !VFO_RADIO_ROTORKNOB
     s_wipe = net_prov_peek("sdwipe");             /* read, not erased: see setup_task */
+#endif
     bring_up("settings", settings_up);
 #if VFO_RADIO_KIWI
     /* The receivers, for the page and the face before the client starts:

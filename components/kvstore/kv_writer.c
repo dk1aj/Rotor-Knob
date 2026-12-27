@@ -7,7 +7,9 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "kv_priv.h"
+#if !VFO_RADIO_ROTORKNOB
 #include "sd_cache.h"
+#endif
 
 static const char *TAG = "kv";
 
@@ -18,11 +20,13 @@ static const char *TAG = "kv";
 #define RETRY_US   (60 * 1000000LL)
 
 static TaskHandle_t      s_task;
+#if !VFO_RADIO_ROTORKNOB
 static StaticSemaphore_t s_amx_buf;
 static SemaphoreHandle_t s_amx;
 static volatile int       s_act;
 static volatile esp_err_t s_res;
 static volatile bool      s_did;
+#endif
 
 void kvw_kick(void)
 {
@@ -40,6 +44,7 @@ void kvw_lend(void)
 
 static bool busy(void) { return kvg.hooks.busy && kvg.hooks.busy(); }
 
+#if !VFO_RADIO_ROTORKNOB
 /* kv_img's records (at KV_HDR, len bytes) as copy `slot`, with seq. */
 static bool write_slot(kv_ns_t *n, int slot, uint32_t seq, size_t len)
 {
@@ -129,6 +134,7 @@ static bool scrub_nvs(kv_ns_t *n)
     if (kv_slots(n) > 2) n->repair |= 4;
     return true;
 }
+#endif
 
 static void nvs_pass(kv_ns_t *n, int64_t now)
 {
@@ -138,8 +144,19 @@ static void nvs_pass(kv_ns_t *n, int64_t now)
     if (now < n->retry_us) return;
     uint32_t g;
     const bool sc = n->scrub;
+#if VFO_RADIO_ROTORKNOB
+    kv_buf_t snapshot = {0};
+    kv_lock(n);
+    g = n->gen;
+    const int copied = kv_buf_copy(&snapshot, n->val.p, n->val.len);
+    kv_unlock(n);
+    const esp_err_t e = copied < 0 ? ESP_ERR_NO_MEM
+                         : kvn_write(n, snapshot.p, snapshot.len, true, false);
+    kv_buf_free(&snapshot);
+#else
     const size_t len = kv_snapshot(n, kv_img, false, &g);
     const esp_err_t e = kvn_write(n, kv_img, len, true, kv_ident_ram(n));
+#endif
     if (e == ESP_OK) {
         n->done = g;
         n->failed = 0;
@@ -152,8 +169,13 @@ static void nvs_pass(kv_ns_t *n, int64_t now)
     n->failed = g;
     n->retry_us = now + RETRY_US;
     if (e == ESP_ERR_NVS_NOT_ENOUGH_SPACE) kvg.nvs_full = true;
+#if VFO_RADIO_ROTORKNOB
+    if (kvg.errors < UINT16_MAX) kvg.errors++;
+    ESP_LOGE(TAG, "%s: internal NVS save failed: %s", n->def->name, esp_err_to_name(e));
+#else
     ESP_LOGE(TAG, "%s: not saved in NVS: %s%s", n->def->name, esp_err_to_name(e),
              e == ESP_ERR_NVS_NOT_ENOUGH_SPACE ? " -- the knob's memory is full: fit an SD card" : "");
+#endif
 }
 
 static void pass(kv_ns_t *n)
@@ -162,6 +184,7 @@ static void pass(kv_ns_t *n)
     const int64_t now = esp_timer_get_time();
     const bool dirty = n->gen != n->done || n->force;
     const bool due = n->asked || n->urgent || n->force || n->scrub || now - n->changed_us >= QUIET_US;
+#if !VFO_RADIO_ROTORKNOB
     if (n->card && kvg.card_ok) {
         if (n->scrub && !scrub_nvs(n)) return;
         if (n->gen != n->done || n->force) {     /* again: a scrub makes a change */
@@ -194,9 +217,11 @@ static void pass(kv_ns_t *n)
         n->asked = n->urgent = n->force = n->scrub = false;
         return;
     }
+#endif
     if ((dirty || n->scrub) && due) nvs_pass(n, now);
 }
 
+#if !VFO_RADIO_ROTORKNOB
 /* ---- the owner's actions ---- */
 
 static void take_card(const char *why)
@@ -380,6 +405,7 @@ esp_err_t kvw_action(int what, uint32_t ms)
     xSemaphoreGive(s_amx);
     return e;
 }
+#endif
 
 static void task(void *arg)
 {
@@ -387,6 +413,7 @@ static void task(void *arg)
     for (;;) {
         ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1000));
         vTaskDelay(pdMS_TO_TICKS(20));                /* a page's several commits: one write */
+#if !VFO_RADIO_ROTORKNOB
         if (s_act) {
             const int a = s_act;
             s_res = act(a);
@@ -398,6 +425,7 @@ static void task(void *arg)
                 if (kvg.damaged & (1u << s)) kvc_next_gen(s);
             kvg.damaged = 0;
         }
+#endif
         for (int i = 0; i < kv_n; i++) pass(&kv_all[i]);
         vTaskPrioritySet(NULL, 2);
     }
@@ -405,7 +433,9 @@ static void task(void *arg)
 
 esp_err_t kvw_start(void)
 {
+#if !VFO_RADIO_ROTORKNOB
     s_amx = xSemaphoreCreateMutexStatic(&s_amx_buf);
+#endif
     if (xTaskCreatePinnedToCoreWithCaps(task, "kvwr", 6144, NULL, 2, &s_task, 0,
                                         MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) {
         s_task = NULL;

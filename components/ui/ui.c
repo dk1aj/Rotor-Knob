@@ -3001,7 +3001,6 @@ typedef struct {
 } rotor_obstacle_t;
 static rotor_obstacle_t s_rotor_obstacles[22];
 static unsigned s_rotor_obstacle_count;
-static atomic_uint s_rotor_target_deg;
 static uint16_t s_rotor_actual_tenths;
 static bool s_rotor_link, s_rotor_valid, s_rotor_stale;
 static atomic_int s_rotor_detents;
@@ -3014,15 +3013,15 @@ static lv_point_t s_rotor_config_press, s_rotor_raw_press, s_rotor_raw_release;
 static lv_point_t s_rotor_command_press;
 static bool s_rotor_command_armed;
 static bool s_rotor_rendered, s_rotor_render_fresh, s_rotor_render_link, s_rotor_render_demo;
+static bool s_rotor_render_stale;
+static bool s_rotor_render_target_valid;
 static uint16_t s_rotor_render_target, s_rotor_render_actual;
+static uint8_t s_rotor_go_pulse;
+static bool s_rotor_first_sample_pending;
+static uint32_t s_rotor_first_sample_at;
 
-uint16_t ui_rotor_target(void) { return (uint16_t)atomic_load(&s_rotor_target_deg); }
-bool ui_rotor_select_target(uint16_t target)
-{
-    if (target > ROTOR_MECH_MAX_DEG) return false;
-    atomic_store(&s_rotor_target_deg, target);
-    return true;
-}
+uint16_t ui_rotor_target(void) { return rotor_target_state().degrees; }
+bool ui_rotor_select_target(uint16_t target) { return rotor_target_select(target); }
 void ui_rotor_note_command(ui_rotor_action_t action)
 {
     if (action == UI_ROTOR_GO || action == UI_ROTOR_PARK) atomic_store(&s_rotor_requested, true);
@@ -3030,8 +3029,10 @@ void ui_rotor_note_command(ui_rotor_action_t action)
 }
 static void rotor_action(ui_rotor_action_t action)
 {
+    const rotor_target_state_t selection = rotor_target_state();
+    if (action == UI_ROTOR_GO && !selection.valid) return;
     ui_rotor_note_command(action);
-    atomic_store(&s_rotor_action, ((unsigned)ui_rotor_target() << 16) | action);
+    atomic_store(&s_rotor_action, ((unsigned)selection.degrees << 16) | action);
 }
 
 void ui_rotor_set_firmware_version(const char *version)
@@ -3393,6 +3394,8 @@ static void rotor_face_build(void)
 {
     rotor_config_defaults(&s_rotor_cfg);
     s_rotor_rendered = false;
+    s_rotor_first_sample_pending = false;
+    s_rotor_go_pulse = 0;
     s_rotor_obstacle_count = 0;
     s_rotor_root = lv_obj_create(s_scr);
     /* A touch starting on the background stays there through a swipe. */
@@ -3526,25 +3529,68 @@ static void rotor_face_draw(void)
 {
     char b[24];
     const bool fresh=s_rotor_valid && !s_rotor_stale;
-    const uint16_t target=(uint16_t)atomic_load(&s_rotor_target_deg);
+    const rotor_target_state_t selection = rotor_target_state();
+    const uint16_t target = selection.degrees;
+    uint8_t pulse = 0;
+    if (selection.external_pending) {
+        /* 25 steps per second, touching only the GO button. The existing face
+         * tick drives the pulse even when neither needle needs redrawing. */
+        const unsigned phase = (lv_tick_get() % 1000u) / 40u;
+        pulse = 1u + (phase <= 12 ? phase : 25 - phase) * 20u;
+    }
+    if (pulse != s_rotor_go_pulse) {
+        s_rotor_go_pulse = pulse;
+        lv_obj_set_style_border_color(s_rotor_buttons[0],
+            lv_color_mix(lv_color_hex(0x9BFFC0), lv_color_hex(0x35B35A), pulse), 0);
+        lv_obj_set_style_bg_color(s_rotor_buttons[0],
+            lv_color_mix(lv_color_hex(0x126530), lv_color_hex(0x35B35A), pulse), 0);
+    }
     const uint16_t actual = fresh ? s_rotor_actual_tenths : 0;
     const bool demo = s_rotor_cfg.demo != 0;
+    /* A stationary first sample can be the only change during splash handover.
+     * Repaint just the white needle once on the visible dial, even at 0°. */
+    if (!fresh) {
+        s_rotor_first_sample_pending = false;
+    } else if (!s_rotor_rendered || !s_rotor_render_fresh) {
+        s_rotor_first_sample_pending = true;
+        s_rotor_first_sample_at = lv_tick_get();
+    } else if (s_rotor_first_sample_pending && lv_screen_active() == s_scr &&
+               lv_tick_elaps(s_rotor_first_sample_at) >= 120) {
+        s_rotor_first_sample_pending = false;
+        rotor_needle_invalidate(&s_rotor_actual);
+    }
     /* Reapplying LVGL line points and arc styles invalidates their bounding
      * areas. Needless full dial redraws every 15ms can delay touch polling
      * and monopolize the LVGL lock on the real panel. */
-    if (s_rotor_rendered && target == s_rotor_render_target && actual == s_rotor_render_actual &&
-        fresh == s_rotor_render_fresh && s_rotor_link == s_rotor_render_link && demo == s_rotor_render_demo) return;
+    if (s_rotor_rendered && selection.valid == s_rotor_render_target_valid &&
+        target == s_rotor_render_target && actual == s_rotor_render_actual &&
+        fresh == s_rotor_render_fresh && s_rotor_stale == s_rotor_render_stale &&
+        s_rotor_link == s_rotor_render_link && demo == s_rotor_render_demo) return;
     s_rotor_rendered = true;
+    s_rotor_render_target_valid = selection.valid;
     s_rotor_render_target = target; s_rotor_render_actual = actual;
     s_rotor_render_fresh = fresh; s_rotor_render_link = s_rotor_link; s_rotor_render_demo = demo;
-    snprintf(b,sizeof b,"%03u°",target); set_text(s_rotor_readout[1],b);
+    s_rotor_render_stale = s_rotor_stale;
+    if (selection.valid) {
+        snprintf(b,sizeof b,"%03u°",target); set_text(s_rotor_readout[1],b);
+        lv_obj_remove_state(s_rotor_buttons[0], LV_STATE_DISABLED);
+    } else {
+        set_text(s_rotor_readout[1],"---");
+        lv_obj_add_state(s_rotor_buttons[0], LV_STATE_DISABLED);
+    }
     set_text(s_rotor_readout[2],s_rotor_cfg.demo?"DEMO":s_rotor_link?"LINK OK":"NO LINK");
     const lv_color_t indicator = demo ? lv_color_hex(0xFFB84D) : s_rotor_link ? lv_color_hex(0x35B35A) : C_DANGER;
     set_text_color(s_rotor_readout[2], !demo && s_rotor_link ? lv_color_hex(0xB5C4D8) : indicator);
     lv_obj_set_style_bg_color(s_rotor_link_led,indicator,0);
     if (fresh) {
+        snprintf(b,sizeof b,"%03u°",actual/10); set_text(s_rotor_readout[0],b);
+    } else {
+        set_text(s_rotor_readout[0],"---");
+        lv_obj_add_flag(s_rotor_actual.obj,LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(s_rotor_actual.head_obj,LV_OBJ_FLAG_HIDDEN);
+    }
+    if (fresh && selection.valid) {
         const int delta=rotor_geo_delta_tenths(s_rotor_actual_tenths,target%360*10);
-        snprintf(b,sizeof b,"%03u°",s_rotor_actual_tenths/10); set_text(s_rotor_readout[0],b);
         snprintf(b,sizeof b,"%d° REMAINING",abs(delta)/10); set_text(s_rotor_readout[3],b);
         for(int i=0;i<36;i++) {
             const int heading=(i*100+50)%3600;
@@ -3555,14 +3601,17 @@ static void rotor_face_draw(void)
                 within?lv_color_hex(0x4DA6FF):lv_color_hex(0x78879A),LV_PART_MAIN);
         }
     } else {
-        set_text(s_rotor_readout[0],"---");
-        set_text(s_rotor_readout[3],"--° REMAINING");
-        lv_obj_add_flag(s_rotor_actual.obj,LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(s_rotor_actual.head_obj,LV_OBJ_FLAG_HIDDEN);
+        const char *status = fresh ? "--° REMAINING" : "NO POSITION";
+        set_text(s_rotor_readout[3], s_rotor_stale ? "ACTUAL STALE" : status);
         for(int i=0;i<36;i++) lv_obj_set_style_arc_color(s_rotor_ring[i],lv_color_hex(0x78879A),LV_PART_MAIN);
     }
     rotor_obstacles_update();
     if (fresh) rotor_needle_update(&s_rotor_actual, actual, true);
+    if (!selection.valid) {
+        lv_obj_add_flag(s_rotor_target.obj,LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(s_rotor_target.head_obj,LV_OBJ_FLAG_HIDDEN);
+        return;
+    }
     const uint16_t target_tenths = (target % 360) * 10;
     rotor_needle_update(&s_rotor_target, target_tenths, false);
     if (fresh && abs(rotor_geo_delta_tenths(actual, target_tenths)) <= 20) {
@@ -3590,9 +3639,7 @@ static void rotor_face_tick(void)
     if(rd && !rotor_menu_active()) {
         int64_t change = (int64_t)rd * s_rotor_cfg.encoder_step;
         if (change > 450) change = 450; else if (change < -450) change = -450;
-        unsigned before = atomic_load(&s_rotor_target_deg);
-        while (!atomic_compare_exchange_weak(&s_rotor_target_deg, &before,
-                   rotor_target_detents((uint16_t)before, (int32_t)change))) {}
+        rotor_target_turn((int32_t)change);
     }
     if (!rotor_menu_active()) rotor_face_draw();
 }

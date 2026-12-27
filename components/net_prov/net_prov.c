@@ -1113,13 +1113,18 @@ void net_prov_hold_station(bool hold)
 esp_err_t net_prov_init(void)
 {
     esp_err_t err = nvs_flash_init();
+#if !VFO_RADIO_ROTORKNOB
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
         ESP_ERROR_CHECK(nvs_flash_erase());
         err = nvs_flash_init();
     }
     ESP_RETURN_ON_ERROR(err, TAG, "nvs");
+#endif
     s_wmx = xSemaphoreCreateMutex();
-    load_nvs();
+    if (err == ESP_OK) load_nvs();
+#if VFO_RADIO_ROTORKNOB
+    else ESP_LOGE(TAG, "Internal NVS unavailable, preserved without erase: %s", esp_err_to_name(err));
+#endif
 
     /* The TCP/IP stack and the default event loop are prerequisites for ANY
      * netif -- WiFi, USB-NCM or the log server -- so they belong here, not in
@@ -1133,7 +1138,7 @@ esp_err_t net_prov_init(void)
     esp_err_t lerr = esp_event_loop_create_default();
     if (lerr != ESP_OK && lerr != ESP_ERR_INVALID_STATE)
         ESP_RETURN_ON_ERROR(lerr, TAG, "evt loop");
-    return ESP_OK;
+    return err;
 }
 
 const vfo_cfg_t *net_prov_cfg(void) { return &s_cfg; }

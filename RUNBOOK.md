@@ -4,6 +4,48 @@
 
 Use the [license inventory](THIRD_PARTY_LICENSES) and [audit](docs/rotor/order041-license-audit.md) when preparing a distribution. Include applicable original license texts and notices. Check the contents of the frozen Flasher and its GPL-covered dependencies before distributing it. Inspect the candidate Git diff and tree for private station data, firmware packages, backups, credentials, signing keys and location-specific captures.
 
+## Accepted v0.1.30 recovery reference
+
+The operator accepted v0.1.30 in ORDER #042. The byte-verified private recovery copy is in `release-archive/order042-accepted-v0.1.30/Rotor-Knob-v0.1.30/`. Use the same non-erase preflight, application signature and manifest comparisons before any separately authorized recovery.
+
+## ORDER #040.3 — v0.1.30 installation record
+
+`dist/Rotor-Knob-v0.1.30/` is the sole Knob candidate package. It contains the RSA-3072-signed ESP32-S3 application with the verified DK1AJ station map. Before an authorized installation, confirm the signature, compare all four files with the manifest and `SHA256SUMS.txt`, and use the [non-erase installation procedure](#windows-installation-and-recovery). The installed Yaesu ORDER #040.2 supplies measured positions and explicit unavailable-position status. The [ORDER #040.3 record](docs/rotor/order0403-actual-at-startup.md) describes the startup readings and display behavior.
+
+For future package builds, generate the station SVG from the confirmed coordinates in the ignored `assets/maps/private/qth.json` file. The signed build requires the exact generated private SVG. Verify that the signed application embeds that SVG before assembly. Keep the public example as SVG data for source and previews. A compass-only diagnostics build may use `-DROTOR_BEAM_MAP=OFF` and is ineligible for packaging. Archive any superseded example packages in the ignored `release-archive/` directory, outside the active installation directory. Keep firmware, private SVGs, coordinates and station screenshots local. [Map source and generator](assets/maps/README.md) · [v0.1.25 verification](docs/rotor/beam-map-v025.md)
+
+Set `ROTOR_TEST_DASHBOARD` and `ROTOR_TEST_BEAM_MAP` to the verified resources extracted from the signed app. Set `ROTOR_EXPECT_MAP_PROFILE=local` and point `ROTOR_WEB_PREVIEWS` to an ignored `build_*/` directory. Run `node tools/rotorhost/browser-tools/beam-map-layout.cjs` for the eight desktop combinations, mobile fallback and controls against the loopback fixture. The browser exchanges simulated rotor data with the loopback fixture.
+
+The Full HD preset uses the available width starting at 720 CSS pixels and is capped at 1920 × 1080. Desktop heights of 440 CSS pixels or more use a 480-to-1080-pixel frame fitted to the viewport. Browser chrome, zoom and display scaling affect these dimensions. Verify switching in a browser window and at the exact 1920 × 1080 viewport. Compact retains its 800 × 480 desktop frame.
+
+## AFU Beam Map primary v0.1.24
+
+For a local map build, use `assets/maps/DK1AJ-NS6T-Beam-Map-transparent.png` and reconfigure ESP-IDF after adding or removing it. Builds without the file retain Compass and explain the missing map in the dashboard. Use `-DROTOR_BEAM_MAP=OFF` to obtain the same build configuration with the file present. See the [asset README](assets/maps/README.md).
+
+Select `dist/Rotor-Knob-v0.1.24/` for an authorized non-erase installation. Use the existing [Windows installation procedure](#windows-installation-and-recovery) with the v0.1.24 manifest and checksums. The signed local package already contains the PNG. The companion remains on v0.1.0. See the [v0.1.24 verification record](docs/rotor/beam-map-v024.md).
+
+## ORDER #038 — AFU Beam Map primary v0.1.23
+
+The v0.1.23 local package is `dist/Rotor-Knob-v0.1.23/`. It uses the established ESP32-S3 non-erase plan. For an authorized installation, follow the [Windows installation procedure](#windows-installation-and-recovery) with the v0.1.23 manifest and hashes. The companion stays on its existing v0.1.0 image.
+
+For a local build with the operator map, place the original `DK1AJ-NS6T-Beam-Map.png` in `assets/maps/` before configuring ESP-IDF 5.5.5. Reconfigure after adding the file to an existing build. Compass is the default view. Map loads the asset from the primary over the same connection. See the [map credit, redistribution record and offline checks](docs/rotor/order038-afu-beam-map.md).
+
+## ORDER #037 — Premium Liquid Glass primary v0.1.22
+
+For an authorized upgrade to v0.1.22, select the primary package in `dist/Rotor-Knob-v0.1.22/`. Follow the SD-free settings check below and the existing [Windows installation procedure](#windows-installation-and-recovery). Confirm the primary device identity and compare the existing partition table at `0x8000` with the package reference. The manifest writes the retained bootloader at `0x0`, initial OTA data at `0xF000` and signed primary app at `0x20000`. The operation preserves NVS, the partition table, LittleFS storage, the coredump partition and OTA1.
+
+The companion remains on v0.1.0. The Yaesu-G1000DXC-Remote controller keeps its own firmware and the ORDER #036 endpoint and PARK corrections. See the [build and package verification](docs/rotor/order037-firmware-build.md) and the [production screenshots](docs/rotor/order037-premium-liquid-glass.md).
+
+## ORDER #035 extension — SD-free upgrade
+
+Check `/api/status` on the installed v0.1.20 before an authorized upgrade. On the observed unit the legacy status `card fault` with reason `the settings have gone from this card` runs on internal NVS. Verify the current administrator login, WLAN profiles, active CONFIG, favorites and the internal backup before upgrading. The new firmware keeps the existing NVS partition.
+
+If a previous firmware uses a healthy card as the settings authority, transfer the current values to internal NVS before upgrading. Retain a private recovery backup. Use the existing protected v0.1.20 `POST /api/card` action `do=forget` with the existing administrator and request protections. This action detaches the card and queues the active settings for internal NVS. A successful response only confirms the action was accepted. Wait for `settings_pending=0`, confirm `nvs_full=false` and verify the saved credentials and settings survive an authorized restart before flashing the SD-free candidate. Stop on any mismatch or write failure and retain the original card. Avoid the legacy card preparation, reinitialization and adoption actions during conversion.
+
+If authoritative data is only on a disconnected card or in a recovery copy, stop the upgrade until that data is recovered and verified through an approved read-only workflow. Reconnecting such a card to the old firmware can activate its background card writer.
+
+After installation, check cold startup with the card absent and with the unreadable card, the physical knob, dashboard and CONFIG, configuration and favorites persistence, WLAN, LIVE feedback, companion UART and configuration backup/restore. Record comparable heap, PSRAM and startup times only after hardware acceptance. The stable v0.1.20 and v0.1.0 packages remain available for recovery.
+
 ## Stable baseline v0.1.20
 
 Use the signed primary package in `dist/Rotor-Knob-v0.1.20/` with the existing [Windows installation procedure](#windows-installation-and-recovery). The operator accepted installation, startup without a transceiver, WLAN, controller connectivity, dashboard and rotor operation. For future authorized installations, check WLAN association and dashboard access with the transceiver switched off, then check live rotor feedback separately. An absent rotor controller should leave Dashboard and CONFIG available when WLAN is up. GO/PARK require fresh live feedback, and STOP retains its existing priority. See the [ORDER #033 acceptance](docs/rotor/order033-transceiver-independence.md#final-operator-acceptance).
@@ -51,10 +93,10 @@ Use the existing pinned IDF environment. The workspace settings keep `build_roto
 From the project directory:
 
 ```powershell
-.\tools\build-rotorknob.ps1 -ReferenceImage 'dist/Rotor-Knob-v0.1.16/rotorknob.bin'
+.\tools\build-rotorknob.ps1 -ReferenceImage 'dist/Rotor-Knob-v0.1.30/rotorknob.bin'
 ```
 
-The script activates ESP-IDF 5.5.5, verifies the reference signature, regenerates the SDK configuration, builds the signed image, inspects it with esptool and verifies the RSA signature. Expected outputs are `build_rotorknob/vfo-knob-rotorknob.bin`, its ELF/map, bootloader, partition table, initial OTA data and `flasher_args.json`. Previous packages in `dist` serve as read-only references. ORDER #027 authorizes a local v0.1.17 package. Publication requires separate approval.
+The script activates ESP-IDF 5.5.5, verifies the reference signature and generates the SDK configuration with the verified station map. It builds the signed image, inspects it with esptool and verifies its RSA signature. Build outputs are `build_rotorknob/vfo-knob-rotorknob.bin`, its ELF/map, bootloader, partition table, initial OTA data and `flasher_args.json`. The existing private package serves as a read-only reference. ORDER #039.2 authorizes local packaging for the station release.
 
 For a clean build preserve the prior build outputs in a verified backup, then start with an empty build directory. Never erase device flash as a build-cleaning step. The root CMake configuration rejects other firmware variants.
 
@@ -118,7 +160,11 @@ The [Flasher README](tools/Rotor-Knob-Flasher/README.md) contains the 36 unit te
 
 ## Windows installation and recovery
 
-Physical installation needs separate operator authorization. Use `tools/Rotor-Knob-Flasher/Rotor-Knob-Flasher.exe` and the approved package. Identify the primary native USB Serial/JTAG interface (VID/PID `303A:1001`), ESP32-S3 MAC `44:BD:8D:6E:43:E0`, 16 MiB flash and permitted security state. COM numbers are dynamic. Never select the companion or a CH340 bridge.
+Physical device access and installation need separate operator authorization. Use [Rotor-Knob-Flasher](tools/Rotor-Knob-Flasher/README.md) with the approved package. Select the processor, then the correct COM port. COM assignments are dynamic. Identify the selected chip, MAC, flash capacity, security state and layout before writing.
+
+### Primary MCU
+
+Select **Primary MCU — ESP32-S3** and its native USB Serial/JTAG interface (VID/PID `303A:1001`, MAC `44:BD:8D:6E:43:E0`, 16 MiB). Use `dist/Rotor-Knob-v0.1.20/`.
 
 1. Choose the verified package folder or ZIP. The manifest, file sizes, SHA-256 hashes and expected partition layout must validate.
 2. Select 115200, 230400, 460800 (default), or 921600 baud. Identification begins at 115200.
@@ -127,7 +173,16 @@ Physical installation needs separate operator authorization. Use `tools/Rotor-Kn
 5. **Flash verifizieren** is an independent readback of the manifest segments. **Neu starten** is the explicit restart.
 6. **Backup wiederherstellen** retains its verified safety backup before full restore and its full post-restore readback.
 
-No full-chip erase, eFuse change, companion operation or SD formatting is part of firmware installation. Keep the original recovery images and external signing key private. The original project recovery packages in `windows-install` and existing device backups remain available.
+### Secondary MCU
+
+Select **Secondary MCU — ESP32-U4WDH** and the qualified CH340 interface (VID/PID `1A86:7523`, ESP32-U4WDH v3.1, MAC `48:3F:DA:D2:AA:30`, 4 MiB). Follow the physical orientation and isolation steps in [companion recovery qualification](#companion-recovery-qualification) before connecting. Use `dist/Rotor-Knob-Companion-v0.1.0/`.
+
+1. **Gerät lesen** identifies the selected device. The adapter verifies its recorded ROM security state and attaches flash using the qualified eFuse-defined SPI pads. The Flasher retains the original security settings.
+2. Select the signed companion package. The SHA-256 must match the exact image independently signature-verified in ORDER #031. Confirm **Firmware flashen** to use the factory slot starting at `0x10000`. The Flasher checks the qualified bootloader and partition sector and accepts the original or already-installed application bytes.
+3. The Flasher independently reads back the companion application and checks the flash ranges outside its write. A mismatch stops the operation. **Flash verifizieren** and **Neu starten** remain independent actions.
+4. **Backup erstellen** produces a verified 4 MiB BIN and matching JSON. **Backup wiederherstellen** requires a verified same-device backup with the qualified layout and the operator's confirmation. A new verified full backup precedes the full restore, followed by full readback. Keep both backups private.
+
+Firmware installation uses sector writes under the selected manifest. Keep the original recovery images and external signing key private. The unchanged previous EXE is in `dist/Rotor-Knob-Flasher-Recovery/Rotor-Knob-Flasher-ORDER020.exe`.
 
 ## Repository recovery and diagnostics
 

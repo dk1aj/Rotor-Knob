@@ -6685,6 +6685,74 @@ static void rotor_needle_foreground(const char *dir)
     CHECK(!ui_rotor_take_action(NULL, NULL));
 }
 
+static void rotor_external_notification(void)
+{
+    where = "External target pulse and inert compass at both display rotations";
+    for (int inverted = 0; inverted <= 1; ++inverted) {
+        ui_set_turned(!inverted);
+        run(100);
+        lv_obj_t *go = lv_obj_get_parent(label_from(lv_screen_active(), "GO"));
+        const lv_color_t idle = lv_obj_get_style_border_color(go, 0);
+        rotor_target_receive_external(359);
+        run(70);
+        CHECK(shown("359°") && shown("072°"));
+        rotor_target_receive_external(0);
+        run(70);
+        CHECK(shown("000°") && shown("072°"));
+        rotor_target_receive_external(450);
+        run(1000 - now_ms % 1000 + 100);
+        const lv_color_t low = lv_obj_get_style_border_color(go, 0);
+        const lv_color_t low_face = lv_obj_get_style_bg_color(go, 0);
+        run(400);
+        const lv_color_t high = lv_obj_get_style_border_color(go, 0);
+        CHECK(!lv_color_eq(high, low) && !lv_color_eq(high, idle));
+        CHECK(!lv_color_eq(lv_obj_get_style_bg_color(go, 0), low_face));
+        run(600);
+        CHECK(lv_color_eq(lv_obj_get_style_border_color(go, 0), low));
+        CHECK(shown("450°") && shown("072°"));
+        rotor_tap_logical(300,180);
+        CHECK(!ui_rotor_take_action(NULL, NULL) && ui_rotor_target() == 450);
+        rotor_tap_logical(262,289);
+        rotor_expect_action(UI_ROTOR_PARK,450);
+        CHECK(rotor_target_state().external_pending);
+        rotor_tap_logical(181,219);
+        rotor_expect_action(UI_ROTOR_GO,450);
+        CHECK(rotor_target_state().external_pending);
+        rotor_target_acknowledge_external(rotor_target_state().external_revision);
+        run(100);
+        CHECK(lv_color_eq(lv_obj_get_style_border_color(go, 0), idle));
+        rotor_target_receive_external(24);
+        rotor_tap_logical(102,289);
+        rotor_expect_action(UI_ROTOR_STOP,24);
+        rotor_target_acknowledge_external(rotor_target_state().external_revision);
+        run(100);
+        CHECK(lv_color_eq(lv_obj_get_style_border_color(go, 0), idle));
+    }
+    where = "External target and pulse cycles retain the LVGL heap";
+    lv_mem_monitor_t before = {0}, after = {0};
+    /* Compare the same resting dial after warmup and complete alert cycles.
+     * Touch transitions and changed needle coincidences have transient buffers. */
+    for (unsigned batch = 0; batch < 3; ++batch) {
+        for (unsigned i = 0; i < 40; ++i) {
+            rotor_target_receive_external(i * 11u);
+            run(120);
+            rotor_target_acknowledge_external(rotor_target_state().external_revision);
+            run(120);
+        }
+        CHECK(ui_rotor_select_target(128));
+        run(1000);
+        lv_mem_monitor(&after);
+        if (batch == 0) before = after;
+        else CHECK(after.free_size == before.free_size && after.used_cnt == before.used_cnt);
+    }
+    CHECK(lv_mem_test() == LV_RESULT_OK);
+    printf("External alert LVGL heap: %lu to %lu bytes free across 80 cycles\n",
+           (unsigned long)before.free_size, (unsigned long)after.free_size);
+    ui_set_turned(true);
+    CHECK(ui_rotor_select_target(128));
+    run(100);
+}
+
 static void rotor_stability_cycles(rotor_config_t config)
 {
     const unsigned warmup = 5, cycles = 200;
@@ -6741,6 +6809,51 @@ static void rotor_stability_cycles(rotor_config_t config)
 
 static void runs(const char *dir)
 {
+    where = "startup with no selected target: zero remains distinct from absence";
+    ui_rotor_set_status(false, false, 0, false);
+    run(120);
+    CHECK(shown("---") && !shown("000°") && shown("NO LINK"));
+    CHECK(!rotor_target_state().valid);
+    tap_at(181,218,80);
+    CHECK(!ui_rotor_take_action(NULL,NULL));
+    where = "controller started first, position unavailable during ADC warmup";
+    ui_rotor_set_status(true, false, 0, false);
+    run(100);
+    CHECK(shown("NO POSITION") && shown("LINK OK") && !shown("000°"));
+    memcpy(needle_reference, fb, sizeof fb);
+    where = "first measured zero appears without a target and survives a missed panel update";
+    ui_rotor_set_status(true, true, 0, false);
+    run(80);
+    CHECK(shown("000°") && !rotor_target_state().valid);
+    rotor_assert_arrowhead(0, 0xFFFF);
+    /* Simulate the panel missing the first north needle transfer. Keep the
+     * LVGL objects intact and supply the same stationary measurement. */
+    for (int y = 10; y < 76; ++y)
+        memcpy(&fb[y * W + 170], &needle_reference[y * W + 170], 21 * sizeof(fb[0]));
+    ui_rotor_set_status(true, true, 0, false);
+    run(160);
+    rotor_assert_arrowhead(0, 0xFFFF);
+    picture(dir, "rotor-start-000");
+    const int settled = n_flush;
+    run(250);
+    CHECK(n_flush == settled && !ui_rotor_take_action(NULL,NULL));
+    where = "controller restart and feedback recovery at cardinal bearings";
+    for (int heading = 90; heading <= 270; heading += 90) {
+        ui_rotor_set_status(false, false, 0, true);
+        run(80);
+        CHECK(shown("ACTUAL STALE") && shown("NO LINK"));
+        memcpy(needle_reference, fb, sizeof fb);
+        ui_rotor_set_status(true, true, heading * 10, false);
+        run(180);
+        rotor_assert_arrowhead(heading, 0xFFFF);
+        CHECK(!rotor_target_state().valid && !ui_rotor_take_action(NULL,NULL));
+    }
+    ui_rotor_set_status(true, true, 3590, false);
+    run(80);
+    CHECK(shown("359°") && !shown("000°") && shown("--° REMAINING"));
+    CHECK(!rotor_target_state().valid);
+    ui_rotor_set_status(false, false, 0, false);
+    run(120);
     base();
     rotor_config_t config;
     rotor_config_defaults(&config);
@@ -6790,8 +6903,9 @@ static void runs(const char *dir)
     CHECK(!rotor_feedback_fresh(false, 1100, 1000));
     ui_rotor_set_status(false, false, 0, false);
     run(120);
-    where = "no position: ACTUAL unavailable, target visible, no automatic action";
+    where = "no position: ACTUAL unavailable, explicit zero target retained, no automatic action";
     CHECK(shown("---") && shown("000°") && shown("NO LINK"));
+    CHECK(rotor_target_state().valid);
     CHECK(shown(ROTOR_HOST_VERSION));
     lv_obj_t *version_label = label_from(lv_screen_active(), ROTOR_HOST_VERSION);
     lv_obj_t *connection_label = label_from(lv_screen_active(), "NO LINK");
@@ -6879,6 +6993,7 @@ static void runs(const char *dir)
     rotor_needle_views(dir);
     rotor_needle_foreground(dir);
     rotor_command_geometry_and_gestures(dir);
+    rotor_external_notification();
 
     where = "geographic tolerance colors the segmented ring green without a travel claim";
     ui_rotor_set_status(true, true, 1280, false);
@@ -6889,7 +7004,7 @@ static void runs(const char *dir)
     where = "invalid or missing feedback clears ACTUAL and hides only its needle";
     ui_rotor_set_status(false, false, 0, false);
     run(80);
-    CHECK(shown("---") && shown("128°") && shown("--° REMAINING"));
+    CHECK(shown("---") && shown("128°") && shown("NO POSITION"));
     CHECK(!rotor_pixel_near(275, 149, 0xFFFF));
     picture(dir, "rotor-invalid-feedback");
     CHECK(shown("STOP")); tap_at(102, 290, 80); rotor_expect_action(UI_ROTOR_STOP, 128);
@@ -6897,7 +7012,7 @@ static void runs(const char *dir)
     where = "stale feedback also hides ACTUAL while preserving selected TARGET";
     ui_rotor_set_status(true, true, 720, true);
     run(80);
-    CHECK(shown("---") && shown("128°") && shown("--° REMAINING"));
+    CHECK(shown("---") && shown("128°") && shown("ACTUAL STALE") && shown("LINK OK"));
     CHECK(!rotor_pixel_near(275, 149, 0xFFFF));
     CHECK(shown("STOP")); tap_at(102, 290, 80); rotor_expect_action(UI_ROTOR_STOP, 128);
     picture(dir, "rotor-stale-feedback");
@@ -7368,6 +7483,7 @@ static int splash_check(const char *dir, bool inverted, bool interrupted)
     }
     CHECK(find(lv_screen_active(), "GO") && find(lv_screen_active(), "STOP") && find(lv_screen_active(), "PARK"));
     CHECK(find(lv_screen_active(), ROTOR_HOST_VERSION));
+    CHECK(shown("NO POSITION") && !rotor_target_state().valid);
     lv_mem_monitor(&after);
     printf("Splash %s%s: initial used %zu, visible used %zu, after handover used %zu, peak %zu bytes; maximum scale %u\n",
            inverted ? "inverted" : "normal", interrupted ? " interrupted" : "",
@@ -7376,16 +7492,25 @@ static int splash_check(const char *dir, bool inverted, bool interrupted)
     CHECK(after.free_size > visible.free_size || interrupted);
     if (!interrupted) picture(dir, inverted ? "boot-transition-inverted" : "boot-transition-normal");
 
-    /* A second real splash over the same main screen must release its objects. */
+    /* Keep the original no-feedback cleanup check. Then deliver the first
+     * position during a splash and compare successive measured frames. */
     if (!interrupted) {
         lv_mem_monitor_t before_repeat, after_repeat;
-        lv_mem_monitor(&before_repeat);
-        ui_splash_start();
-        run(3400);
-        lv_mem_monitor(&after_repeat);
-        CHECK(find(lv_screen_active(), "GO") && find(lv_screen_active(), "STOP"));
-        CHECK(after_repeat.free_size == before_repeat.free_size);
-        printf("Splash repeated: free %zu -> %zu bytes\n", before_repeat.free_size, after_repeat.free_size);
+        for (unsigned repeat = 0; repeat < 6; ++repeat) {
+            lv_mem_monitor(&before_repeat);
+            ui_splash_start();
+            if (repeat == 1) ui_rotor_set_status(true, true, 0, false);
+            run(3400);
+            lv_refr_now(disp);
+            lv_mem_monitor(&after_repeat);
+            CHECK(find(lv_screen_active(), "GO") && find(lv_screen_active(), "STOP"));
+            if (repeat > 0) {
+                CHECK(shown("000°") && rotor_pixel_near(180, 62, 0xFFFF));
+                CHECK(!rotor_target_state().valid && !ui_rotor_take_action(NULL, NULL));
+            }
+            if (repeat != 1) CHECK(after_repeat.free_size == before_repeat.free_size);
+            printf("Splash repeated: free %zu -> %zu bytes\n", before_repeat.free_size, after_repeat.free_size);
+        }
     }
     printf("%d checks, %d failed\n", n_run, n_fail);
     return n_fail ? 1 : 0;

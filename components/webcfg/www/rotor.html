@@ -4,7 +4,7 @@
 <style>
 :root{color-scheme:dark;font:15px system-ui,sans-serif;background:#0b1424;color:#e5edf8}*{box-sizing:border-box}body{max-width:880px;margin:auto;padding:20px}h1{font-size:27px;margin:0 0 6px}h2{font-size:19px;color:#ffd18c;margin:0 0 15px}p{line-height:1.45}header{border-bottom:1px solid #3a4b64;padding:10px 0 16px;margin-bottom:18px}fieldset{border:1px solid #3a4b64;border-radius:10px;padding:18px;margin:12px 0;background:#142236}legend{padding:0 6px;color:#ffd18c;font-weight:650}label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 0}input,select,button{font:inherit;border:1px solid #526985;border-radius:6px;padding:9px;background:#0e1b2b;color:#f4f7fc;min-width:0}input,select{width:min(55%,310px)}input[type=checkbox]{width:auto}button{background:#263c52;cursor:pointer;margin:4px 4px 4px 0}button.primary{background:#1d6b69;border-color:#339a92;font-weight:700}button:disabled{opacity:.55;cursor:default}#status,#message{color:#c5d5e7;white-space:pre-wrap}#message{position:sticky;bottom:0;background:#142236;padding:12px;border-radius:6px;min-height:44px}small{color:#b4c3d6}a{color:#9bcaff} [hidden]{display:none!important}@media(max-width:500px){body{padding:12px}label{align-items:flex-start;flex-direction:column;gap:4px}input,select{width:100%}}
 
-/* ORDER #032 Liquid Glass. Shared visual tokens are inline for both pages. */
+/* ORDER #037 Premium Liquid Glass. Keep these shared inline tokens in sync. */
 /* SPDX-License-Identifier: Apache-2.0 */
 :root {
   color-scheme: dark;
@@ -12,38 +12,40 @@
   --text: #f0f9fc; --muted: #bdd3dc; --dim: #9dc1ce;
   --ring: #e3f4f9; --actual: #f7fbff; --target: #ffdb67; --yellow: #ffdb67;
   --button-text: #332508; --ok: #48df99; --alert: #ff9a9f;
-  --line: #2b4c58; --cross: #30515e; --link: #b6e4f2; --focus: #ffe085;
-  --canvas: radial-gradient(ellipse at 24% 43%, #2b91a448, transparent 53%),
-            radial-gradient(ellipse at 82% 17%, #40b0b33b, transparent 37%),
-            radial-gradient(ellipse at 92% 91%, #1c6a8b2e, transparent 53%),
-            radial-gradient(ellipse at 48% 28%, #081c24, #041016 84%);
-  --glass-fill: linear-gradient(150deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
-  --glass-fallback: #102832;
-  --glass-tint: #081d2647;
-  --rim: rgba(224,251,255,.30);
-  --rim-far: #030e166e;
-  --reflection: rgba(255,255,255,.25);
-  --volume: rgba(0,0,0,.35);
-  --shadow: #010a1280;
-  --nav-glass: linear-gradient(155deg, #d3faff14, #07172265), #12313b;
-  --control-glass: linear-gradient(150deg, #f3fbff12, #f3fbff04), #091f2840;
-  --control-edge: #a9ddef39;
+  --line: #2b4c58; --cross: #30515e; --link: #b6e4f2; --focus: #92ecff;
+  --canvas: radial-gradient(ellipse at 15% 23%, #238da982, transparent 49%),
+            radial-gradient(ellipse at 86% 13%, #36a5b361, transparent 36%),
+            radial-gradient(ellipse at 77% 85%, #1a68775c, transparent 54%),
+            linear-gradient(152deg, #081c24, #041016 88%);
+  --glass-fill: radial-gradient(ellipse at 12% -30%, #c5f8ff26, transparent 72%),
+                linear-gradient(158deg, #edfaff0d, #dff7ff05 48%, #00111930);
+  --glass-fallback: #0e2a35;
+  --glass-tint: #061c2870;
+  --rim: #cff6ff86;
+  --rim-side: #9deafa4a;
+  --rim-far: #010b12c2;
+  --reflection: #dcf9ff48;
+  --volume: #000a126d;
+  --shadow: #00070ed1;
+  --nav-glass: linear-gradient(170deg, #a4efff24, #0922321c 45%, #03141d8c), #0c303e;
+  --control-glass: linear-gradient(157deg, #bff1ff1f, #a8e8f20a 50%, #03151d38), #0a233156;
+  --control-edge: #a6eafa49;
   --field: linear-gradient(155deg, #0b202bcc, #152e3acc);
-  --select-fill: linear-gradient(177deg, #fff5c436, #fff5c400 48%),
-                 linear-gradient(155deg, #f2c65d36, #7d541a28);
-  --select-edge: #ffdb677f;
-  --nav-highlight: #91dbec;
+  --select-fill: radial-gradient(ellipse at 28% -24%, #fff0b72b, transparent 76%),
+                 linear-gradient(163deg, #ffc76f24, #4f391433);
+  --select-edge: #ffdb679b;
+  --nav-highlight: #79e4f8;
   --theme-icon: #ffda72;
-  --warm-glass: linear-gradient(178deg, #fffbedba, #fff5cd38 42%, #fff5cd00 53%),
-                linear-gradient(166deg, #ffdb67 30%, #eeb344 85%, #d89330);
-  --warm-edge: #ffdf7b;
-  --warm-shadow: #edac222d;
+  --warm-glass: radial-gradient(ellipse at 38% -42%, #fff9ded9, #fff6cf44 55%, #fff6cf00 81%),
+                linear-gradient(176deg, #ffe6a2, #ffd377 44%, #f6ba50 49%, #e4a032 89%, #edaf4b);
+  --warm-edge: #ffd794;
+  --warm-shadow: #ffbc3350;
   --red-edge: #b43835;
-  --red-shadow: #d7444968;
-  --dial-top: #91e9fb23; --dial-base: #0b283344; --dial-depth: #020d1699;
-  --dial-rim-top: #c9faff26; --dial-rim-bottom: #010910a0;
-  --hub-top: #b3eaf594; --hub-body: #315d70; --hub-base: #0a2330;
-  --hub-edge: #79b9cd78;
+  --red-shadow: #e2605260;
+  --dial-top: #8fe6fb36; --dial-base: #102f5066; --dial-depth: #020d17ce;
+  --dial-rim-top: #bef5ff6e; --dial-rim-bottom: #010910df;
+  --hub-top: #bff6ffcc; --hub-body: #285a71; --hub-base: #061e31;
+  --hub-edge: #9deafb9c;
 }
 
 :root[data-theme="light"] {
@@ -52,30 +54,34 @@
   --text: #142f3a; --muted: #365764; --dim: #40616e; --ring: #214653;
   --actual: #153c50; --target: #795103; --ok: #097b4e; --alert: #98273b;
   --line: #bad4dc; --cross: #a4c4d0; --link: #1b5367; --focus: #075d80;
-  --canvas: radial-gradient(ellipse at 12% 9%, #ffffffed, transparent 50%),
-            radial-gradient(ellipse at 28% 58%, #b4e3eb9e, transparent 51%),
-            radial-gradient(ellipse at 88% 16%, #a9cddd, transparent 52%),
-            radial-gradient(ellipse at 76% 92%, #c1e0e6, #e0edf1 80%);
-  --glass-fill: linear-gradient(150deg, #ffffff83, #ffffff20);
-  --glass-fallback: #dbeaf0;
-  --glass-tint: #d3eaf131;
-  --rim: #ffffffed; --rim-far: #789dad67; --reflection: #ffffffb8;
-  --volume: #6d9fac2f; --shadow: #345b7440;
-  --nav-glass: linear-gradient(154deg, #ffffffde, #d2e8eea0), #d9eaf0;
-  --control-glass: linear-gradient(150deg, #ffffff9e, #edf9fc32), #cae0e36b;
-  --control-edge: #648e9e56;
+  --canvas: radial-gradient(ellipse at 9% 9%, #fbffff, transparent 54%),
+            radial-gradient(ellipse at 73% 10%, #71b6d4a0, transparent 44%),
+            radial-gradient(ellipse at 17% 69%, #82c6d399, transparent 51%),
+            linear-gradient(153deg, #eef7f9, #abcbd8);
+  --glass-fill: radial-gradient(ellipse at 14% -24%, #fffefebd, transparent 69%),
+                linear-gradient(154deg, #f9feff78, #edfafd29 49%, #70a6be35);
+  --glass-fallback: #d6e8ee;
+  --glass-tint: #daf0f666;
+  --rim: #fffffff5; --rim-side: #f1fbffba;
+  --rim-far: #58839c79; --reflection: #fffdf9c0;
+  --volume: #467f9a30; --shadow: #294d6b66;
+  --nav-glass: linear-gradient(169deg, #fcffffe8, #d5edf3a3 55%, #a8c9d687), #deeff3;
+  --control-glass: linear-gradient(155deg, #ffffffb5, #eef9fc42 55%, #9dbfcc49), #cde4ee5a;
+  --control-edge: #6695a96e;
   --field: linear-gradient(150deg, #fbfeff, #e5f1f5);
-  --select-fill: linear-gradient(177deg, #fffef4d4, #fffce200 54%),
-                 linear-gradient(155deg, #fff0b5, #e8c879);
-  --select-edge: #ac802b;
+  --select-fill: radial-gradient(ellipse at 29% -19%, #fffef4, #fffce200 76%),
+                 linear-gradient(159deg, #fff0bf, #ecc57f);
+  --select-edge: #a56d29;
   --nav-highlight: #286178;
   --theme-icon: #214d61;
-  --warm-edge: #9a6e26; --warm-shadow: #8e59193c;
+  --warm-glass: radial-gradient(ellipse at 40% -36%, #fffef1, transparent 73%),
+                linear-gradient(177deg, #fff0be, #ffd884 46%, #efb658 51%, #dd9a32 92%, #ecaa46);
+  --warm-edge: #916027; --warm-shadow: #8e591954;
   --red-edge: #a62e2d; --red-shadow: #a33a3a58;
-  --dial-top: #ffffffc6; --dial-base: #e2f5f76c; --dial-depth: #92bece65;
-  --dial-rim-top: #ffffffb3; --dial-rim-bottom: #57879d45;
-  --hub-top: #ffffff; --hub-body: #ccedf2; --hub-base: #8fbfcc;
-  --hub-edge: #5092aa72;
+  --dial-top: #ffffffdb; --dial-base: #e2f7faaa; --dial-depth: #73aac291;
+  --dial-rim-top: #ffffffd7; --dial-rim-bottom: #3b728e79;
+  --hub-top: #ffffff; --hub-body: #c7eff5; --hub-base: #71aac2;
+  --hub-edge: #4a839eb0;
 }
 
 body { background: var(--canvas), var(--body); color: var(--text); }
@@ -102,9 +108,10 @@ body { background: var(--canvas), var(--body); color: var(--text); }
 
 .panel, .config-page fieldset, .config-page #administration {
   background: var(--glass-fill), var(--glass-fallback);
-  box-shadow: inset 1px 1px var(--rim), inset -1px -1px var(--rim-far),
-              inset 0 1px 1px var(--reflection), inset 0 -8px 20px var(--volume),
-              0 8px 21px -5px var(--shadow);
+  box-shadow: inset 0 1px var(--rim), inset 1px 0 var(--rim-side),
+              inset -1px 0 var(--rim-far), inset 0 -1px var(--rim-far),
+              inset 0 2px 6px -4px var(--reflection), inset 0 -9px 22px var(--volume),
+              0 10px 24px -8px var(--shadow);
 }
 @supports ((backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px))) {
   /* Slots and other glass layers tint the shared surface to avoid a blur per button. */
@@ -159,12 +166,13 @@ body { background: var(--canvas), var(--body); color: var(--text); }
 .command-row button, .manual button, .editor-actions button, .config-page button.primary {
   color: var(--button-text);
   background: var(--warm-glass);
-  box-shadow: inset 0 0 0 1px var(--warm-edge), inset 0 1px 1px #fff8d2,
-              inset 0 -3px 6px #75460851, 0 3px 9px var(--warm-shadow);
+  box-shadow: inset 0 0 0 1px var(--warm-edge), inset 0 2px 1px -1px #fff9dc,
+              inset 0 -4px 7px #783c1069, 0 3px 9px var(--warm-shadow);
 }
 .command-row #stop {
-  box-shadow: inset 0 0 0 1px var(--red-edge), inset 0 1px 1px #fff8d2,
-              inset 0 -4px var(--red-edge), 0 3px 9px var(--red-shadow);
+  box-shadow: inset 0 0 0 1px var(--red-edge), inset 0 2px 1px -1px #fff9dc,
+              inset 0 -4px var(--red-edge), inset 0 -7px 8px #90391154,
+              0 3px 9px var(--red-shadow);
 }
 :is(.command-row button, .manual button, .favorite-select.selected):not(:disabled):hover { filter: brightness(1.07); }
 :is(.command-row button, .manual button, .favorite-select.selected):not(:disabled):active { filter: brightness(.91); }
@@ -252,7 +260,7 @@ function download(blob,name){
 function display(data,load){
  $('status').textContent=`Firmware ${data.version}  •  ${data.wifi_connected?'Wi-Fi connected':'Offline'}  •  ${data.fields.demo==='1'?'DEMO':'LIVE'}`;
  $('currentIP').textContent=data.ip||'Offline';
- $('position').textContent=`${data.simulated?'Simulated position':'Controller position'}: ${data.position_valid?(data.position_tenths/10).toFixed(1)+'°':'Unavailable'} · AZ? ${data.queries}, replies ${data.replies}, invalid ${data.invalid_replies}`;
+ $('position').textContent=`${data.simulated?'Simulated position':'Controller position'}: ${data.position_valid?(data.position_tenths/10).toFixed(1)+'°':data.position_stale?'Stale':'Unavailable'} · Link ${data.link_ok?'OK':'down'} · AZ? ${data.queries}, measured ${data.replies}, unavailable ${data.unavailable_replies??0}, invalid ${data.invalid_replies}`;
  $('tolerance').textContent=`Documented controller tolerance: GO ±${data.controller_go_tolerance_deg}°, PARK ${data.controller_park_tolerance_deg}° · Display tolerance ${data.display_tolerance_deg}°`;
  $('hapticStatus').textContent=data.haptic_available?'Haptic driver available':'Haptic driver unavailable';
  if(load){loadedFields={...data.fields};for(const [key,value] of Object.entries(data.fields))if(controls[key])controls[key].value=value;controls.password.value='';controls.password.placeholder=data.wifi_password_set?'Stored (leave blank to keep)':'Open network';$('clearPass').checked=false;generation=data.generation;dirty=false}

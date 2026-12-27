@@ -26,7 +26,7 @@ def main():
     # Verify the original entry guard for each administrative route. Execute
     # that guard in the mock, with the hardware/NVS operation body omitted.
     protected = ('config_get', 'config_post', 'ota_get', 'ota_post',
-                 'reboot_post', 'card_post', 'coredump_get', 'report_get', 'screenshot_get',
+                 'reboot_post', 'coredump_get', 'report_get', 'screenshot_get',
                  'bt_get_h', 'bt_post_h', 'bt_update_h', 'wifi_get_h',
                  'wifi_post_h', 'radios_get_h', 'radios_post_h', 'radios_switch_h',
                  'ota_upload_run')
@@ -66,7 +66,17 @@ def main():
     assets['radio_html'] = b'LEGACY RADIO PAGE\0'
     assets['index_html'] = b'LEGACY INDEX PAGE\0'
     version = re.search(r'set\(PROJECT_VER "(v[0-9.]+)"\)', (root / 'CMakeLists.txt').read_text()).group(1)
+    default_map = build / 'esp-idf/webcfg/beam-map.svg.gz'
+    map_path = Path(os.environ.get('ROTOR_HTTP_BEAM_MAP_FILE', default_map))
     resources = [f'#define ROTOR_TEST_VERSION "{version}"']
+    if map_path.is_file():
+        assets['beam_map_svg_gz'] = map_path.read_bytes()
+        assert b'xmlns="http://www.w3.org/2000/svg"' in gzip.decompress(assets['beam_map_svg_gz'])
+        resources.append('#define ROTOR_BEAM_MAP_AVAILABLE 1')
+    rotor_uris = part('#ifdef ROTOR_BEAM_MAP_AVAILABLE\nextern const char beam_map_svg_gz_start',
+                      'static uint32_t rotor_web_session;')
+    rotor_counts = '\n'.join(line for line in rotor_uris.splitlines() if not line.startswith('extern '))
+    resources.append(rotor_counts)
     for name, data in assets.items():
         resources.append(f'static const unsigned char asset_{name}[] = {{')
         for offset in range(0, len(data), 24):
@@ -93,6 +103,7 @@ def main():
     subprocess.run([str(output)], cwd=root, check=True)
     subprocess.run([str(output), 'park'], cwd=root, check=True)
     subprocess.run([str(output), 'connectivity'], cwd=root, check=True)
+    subprocess.run([str(output), 'external-target'], cwd=root, check=True)
 
 
 if __name__ == '__main__':

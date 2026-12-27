@@ -1,10 +1,13 @@
 """Deterministic offline target. It never imports serial or accesses hardware."""
 
+import hashlib
 from contextlib import contextmanager
 from dataclasses import replace
 from types import SimpleNamespace
 
-from flasher_core import DeviceInfo, FLASH_SIZE, TARGET_MAC, SECTOR_SIZE, require
+from flasher_core import COMPANION, COMPANION_FLASH_ID, PRIMARY, DeviceInfo, SECTOR_SIZE, require
+
+COMPANION_SIM_CONTEXT = b"Simulated companion bootloader and partition sector".ljust(0x8000, b"\xff")
 
 
 def simulated_ports():
@@ -13,12 +16,18 @@ def simulated_ports():
 
 
 class Simulator:
-    def __init__(self, partition_table):
-        self.memory = bytearray(b"\xff" * FLASH_SIZE)
-        self.memory[0x8000:0x8000 + len(partition_table)] = partition_table
+    def __init__(self, partition_table, target=PRIMARY):
+        self.memory = bytearray(b"\xff" * target.flash_size)
+        if target == COMPANION:
+            self.memory[0x1000:0x9000] = COMPANION_SIM_CONTEXT
+            description, revision, flash_id = "ESP32-U4WDH (revision v3.1) simulated", 301, COMPANION_FLASH_ID
+        else:
+            self.memory[0x8000:0x8000 + len(partition_table)] = partition_table
+            description, revision, flash_id = "ESP32-S3 simulated rev v0.2", None, None
         self.memory[0x9000:0x9008] = b"settings"
-        self.device_info = DeviceInfo("ESP32-S3", "ESP32-S3 simulated rev v0.2", TARGET_MAC, FLASH_SIZE,
-                                      False, False, False, "SIMULATED security flags 0x00000000")
+        self.target = target
+        self.device_info = DeviceInfo(target.chip, description, target.mac, target.flash_size,
+                                      False, False, False, "SIMULATED security flags 0x00000000", revision, flash_id)
         self.opened = 0
         self.closed = 0
         self.prepared = 0
@@ -34,8 +43,8 @@ class Simulator:
         self.swap_after_table_read = False
 
     @contextmanager
-    def connect(self, port, log, progress):
-        require(port.eligible, "Simulator: prohibited port")
+    def connect(self, port, log, progress, *, target=PRIMARY):
+        require(port.supports(target) and target == self.target, "Simulator: prohibited port or processor")
         self.opened += 1
         self.log = log
         self.progress = progress
@@ -65,7 +74,7 @@ class Simulator:
     def verify(self, address, expected):
         self.verifications.append((address, len(expected)))
         require(not self.fail_verify and self.read(address, len(expected)) == expected, "Simulated readback mismatch")
-        if self.swap_after_backup and len(expected) == FLASH_SIZE:
+        if self.swap_after_backup and len(expected) == self.target.flash_size:
             self.device_info = replace(self.device_info, mac="11:22:33:44:55:66")
 
     def write(self, segments):
@@ -77,6 +86,9 @@ class Simulator:
                 raise OSError("Simulated write failure after erase")
             self.memory[segment.address:segment.address + len(segment.data)] = segment.data
             self.progress(100)
+
+    def digest(self, address, length):
+        return hashlib.md5(self.memory[address:address + length]).hexdigest()
 
     def restart(self):
         self.resets += 1

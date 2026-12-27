@@ -106,10 +106,11 @@ esp_err_t rotor_settings_load(void)
             s_cfg.saver = screen.saver == NET_SAVER_CLOCK ? 1 : screen.saver == NET_SAVER_DIGITAL ? 2 : 0;
             if (screen.after && screen.after <= 1440) s_cfg.idle_minutes = screen.after;
             if (!rotor_config_valid(&s_cfg)) rotor_config_defaults(&s_cfg);
+            err = write_blob("active", &s_cfg, sizeof s_cfg);
         } else {
-            ESP_LOGW(TAG, "Unknown or invalid saved configuration; safe defaults");
+            if (err == ESP_OK) err = ESP_ERR_INVALID_STATE;
+            ESP_LOGW(TAG, "Saved rotor configuration preserved after load failure: %s", esp_err_to_name(err));
         }
-        err = write_blob("active", &s_cfg, sizeof s_cfg);
     }
     /* Independent, versioned record: upgrading preserves the existing
      * active and backup config layouts, including Wi-Fi profile migration. */

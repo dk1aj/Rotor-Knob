@@ -5,6 +5,7 @@
 - For Rotor-Knob firmware, read `.agents/skills/dk1aj-rotor-knob/SKILL.md` and `.agents/skills/esp32-embedded/SKILL.md` before source changes or verification.
 - Use the project skill for protocol, hardware constraints, approved ACTUAL semantics, and simulator procedures. Use `esp32-embedded` for the pinned ESP-IDF environment, LVGL host checks, and embedded diagnostics/testing practices.
 - If a skill conflicts with the approved SPEC.md or current order, follow the approved project requirements and update the skill when authorized.
+- For dashboard and CONFIG design or review, use [.agents/skills/rotor-knob-ui-design/SKILL.md](.agents/skills/rotor-knob-ui-design/SKILL.md). Run the [project-local Playwright audit](docs/rotor/order037-tooling.md#reproduce-the-browser-audit) on the installed Edge channel and loopback simulator. Use native ImageGen for raster assets when the approved task calls for them.
 
 ## Copyright and publication
 
@@ -14,9 +15,54 @@ Retain original authorship, license texts and modification notices. Verify compo
 
 These rules apply to the entire repository `D:\DOKU\GURU\Rotor-Knob`. More specific AGENTS.md files may add compatible rules.
 
+## ORDER #040.3 — ACTUAL needle at startup
+
+The operator authorized the startup investigation, Knob changes, regression tests and one private v0.1.30 package at `dist/Rotor-Knob-v0.1.30/`. Preserve calibration, motion protections, the installed Yaesu ORDER #040.2 application, Companion and verified DK1AJ map. Installation, commit and push require operator approval.
+
+## ORDER #040.2 — Independent feedback and private v0.1.29 candidates (historical)
+
+The operator confirmed the installation of v0.1.29 and the paired controller from `dist-controller/Yaesu-G1000DXC-Remote-ORDER040.2/`. The superseded Knob package is kept in the release archive.
+
+## ORDER #040.1 — External azimuth bugfix and private v0.1.28 candidate (historical)
+
+The operator reported failed v0.1.27 hardware acceptance. ORDER #040.1 authorized scoped read-only live UDP and state diagnosis, Knob fixes, offline regression tests and the signed private v0.1.28 non-erase candidate. Keep that candidate in `release-archive/`.
+
+## ORDER #040 — External azimuth notification and private v0.1.27 release (historical)
+
+The operator authorized the scoped Knob and Yaesu controller informational target changes, offline tests and the local firmware packages. ORDER #040 established the v0.1.27 Knob package with the verified private station map. Keep the separately verified Yaesu controller application package in `dist-controller/` and the prior Knob packages in the ignored release archive. Preserve companion firmware, command and position behavior, and mechanical protections. Flashing, commit and push require separate operator approval.
+
+## ORDER #039.2 and #039.3 — Single private v0.1.26 release (historical)
+
+These orders established `dist/Rotor-Knob-v0.1.26/` as the single local package before ORDER #040. Release builds and packaging require the private DK1AJ SVG verified against the confirmed local QTH input. The public example is a standalone SVG asset. Only approved source, the generator and public map data are eligible for publication. Store superseded packages in the ignored `release-archive/` directory and keep firmware, station data and location-specific captures local.
+
+## Operator authority and agent working rules
+
+The operator alone decides what the Rotor-Knob project changes, tests and accepts. These rules bind Codex and every current or future agent, including lead agents, subagents, developers, testing and verification agents, and reviewers. No agent may override them.
+
+- Carry out only the work the operator has explicitly approved. Do not make independent project decisions, extend the scope, or add features or requirements without approval.
+- Preserve accepted functionality. Any modification to accepted functionality requires explicit operator authorization.
+- Treat recommendations as proposals. They become authorized work only when the operator explicitly approves them. Never assume approval. If any requirement or authorization is unclear, stop and ask the operator before proceeding.
+- Run only operator-approved tests within the approved scope. Obtain the operator's approval before requesting or assigning additional hardware tests. Do not prescribe unnecessary long-term tests.
+- Previously authorized build, compilation and verification procedures remain valid within their approved scope. Use the 80/20 principle to keep approved work focused while meeting every approved requirement. Follow the established CodeGraph, RTK, hardware and development procedures.
+- Communicate this entire section to every participating agent. Include it in every future delegated task, including downstream delegation. Each agent must follow the same operator approval boundaries.
+
 ## STEP-BY-STEP
 
 Inspect the existing state, describe files, commands, risks and verification, execute the authorized scope, verify the result and maintain STATUS.md and DECISIONS.md. When an order grants end-to-end approval, proceed through its authorized phases without additional intermediate approval. Otherwise obtain explicit approval before mutations and hardware operations. Record exactly one next step upon completion.
+
+### ORDER #034 — Operator authority and agent working rules (DONE)
+
+The operator establishes the rules above for all agents. Rotor-Knob v0.1.20 remains the accepted firmware baseline. The operator cancels the proposed 24-hour endurance test. This order authorizes documentation only. It grants no approval for tests, firmware changes, a version increase or a new installation package.
+
+### ORDER #037 — Tooling and skill installation (DONE)
+
+The operator authorizes inventory, installation of missing tooling, a project-local UI design skill where appropriate and functional verification. The [tooling record](docs/rotor/order037-tooling.md) records the verified configuration. The task scope covers tooling and simulated review of existing pages.
+
+### ORDER #035 — Dual-processor Windows Flasher
+
+The operator authorizes the scoped Flasher source changes, the portable Windows executable build with the existing pinned dependencies, offline verification against AC-01 through AC-13, and documentation. Preserve the previous executable and both accepted firmware packages. The primary uses the existing non-erase plan. The companion uses the qualified ORDER #031 factory application path and readback. Physical device access, flashing, firmware changes, additional tests and Git writes require separate authorization.
+
+The SD-free extension authorizes removing the primary firmware's SD runtime dependencies, preserving active configuration in NVS, building the next signed non-erase candidate, and verification within the order. The existing card must never be formatted or overwritten. Preserve the accepted firmware and companion backups. Use the existing companion installation evidence. No repeat flash or destructive restore is authorized. Git writes remain pending operator acceptance.
 
 ### ORDER #033 — Independent rotor startup (accepted)
 
@@ -146,7 +192,7 @@ ESP-IDF builds, installations, dependency updates and tool configuration changes
 
 ## Hardware and flash
 
-COM numbers are dynamic. Select the primary ESP32-S3 using USB VID/PID (native USB Serial/JTAG `303A:1001`), interface description, chip type and MAC `44:BD:8D:6E:43:E0`. Verify the live chip, MAC, flash size, security state and partition layout before an authorized installation. The secondary ESP32 companion was reported on COM11 (informational); leave it untouched regardless of assignment. A CH340 or other UART bridge is not the primary interface.
+COM numbers are dynamic. Select the primary ESP32-S3 using USB VID/PID (native USB Serial/JTAG `303A:1001`), interface description, chip type and MAC `44:BD:8D:6E:43:E0`. Verify the live chip, MAC, flash size, security state and partition layout before an authorized installation. The secondary ESP32 companion was reported on COM11 (informational) and requires its own hardware authorization regardless of assignment. Its qualified CH340 route uses VID/PID `1A86:7523`. A CH340 or other UART bridge is not the primary interface.
 
 Read-only diagnostics approved in the current order may use the identified primary device and verified endpoint. Flash, restore, OTA installation, reset or other hardware writes require separate authorization. Before writing confirm target identity, addresses, hashes, flash command and recovery path. Follow ORDER #020 for optional manual firmware-installation backup and the existing verified pre-restore safety backup. Preserve existing backups. Do not send real rotor movement commands under ORDER #011.
 

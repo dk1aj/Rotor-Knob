@@ -104,6 +104,7 @@ typedef enum {
     KV_CARD_FAILED,         /* the card stopped taking writes this boot */
     KV_CARD_FOREIGN,        /* the settings on the card are another knob's */
     KV_CARD_WIPE,           /* provisioning's mark is set: the card waits to be emptied */
+    KV_STORAGE_ERROR,       /* internal flash settings could not be loaded or saved */
 } kv_where_t;
 kv_where_t  kv_where(void);
 const char *kv_where_word(kv_where_t w);     /* "card" "memory" "card missing" ... for the page */
@@ -125,6 +126,10 @@ typedef struct {
     uint8_t    gen[3];            /* the folders' generations, A B C */
 } kv_status_t;
 void kv_status(kv_status_t *out);
+#if VFO_RADIO_ROTORKNOB
+/* On a failed boot read, protected endpoints must not use default credentials. */
+bool kv_storage_ready(void);
+#endif
 
 /* From the confirmed boot (boot_ok). Emptying the frozen NVS copies waits for
  * the release that brings every firmware onto the card: nothing yet. */
