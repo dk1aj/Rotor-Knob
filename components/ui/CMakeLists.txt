@@ -4,3 +4,6 @@ idf_component_register(
     INCLUDE_DIRS "include"
     REQUIRES panel hal_touch lvgl esp_lvgl_port net_prov vfo_core wallclock
 )
+if(VFO_RADIO STREQUAL "rotorknob")
+    target_add_binary_data(${COMPONENT_LIB} "assets/rotor_glass.rgb565" BINARY)
+endif()

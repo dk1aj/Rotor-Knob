@@ -31,6 +31,8 @@ Versions are from the pinned `dependencies.rotorknob.lock`, generated asset head
 
 Made with Natural Earth. The data credit applies to the geographic inputs. The map generator and its local output workflow are DK1AJ developments. Browser dashboard fonts use system families.
 
+ORDER #042 changes the existing Favorites presentation with CSS and local markup. The browser continues to use the embedded dashboard and its recorded RotorControl attribution.
+
 ## Interoperability and development tools
 
 - [Yaesu G-1000 DXC Remote](https://github.com/dk1aj/Yaesu-G1000DXC-Remote), DK1AJ, source baseline `e2ce989e8b78493b83eb21828f885c96f4ef542c` with local ORDER #040.2 additions. The reviewed baseline has no root license file. The controller is separate and communicates via the PstRotator-style UDP interface.

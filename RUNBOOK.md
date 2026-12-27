@@ -8,9 +8,29 @@ Use the [license inventory](THIRD_PARTY_LICENSES) and [audit](docs/rotor/order04
 
 The operator accepted v0.1.30 in ORDER #042. The byte-verified private recovery copy is in `release-archive/order042-accepted-v0.1.30/Rotor-Knob-v0.1.30/`. Use the same non-erase preflight, application signature and manifest comparisons before any separately authorized recovery.
 
+## ORDER #042 — Accepted v0.1.31 recovery reference
+
+The accepted Favorites firmware is available at `release-archive/order043-accepted-v0.1.31/Rotor-Knob-v0.1.31/`. Verify the original non-erase plan, RSA-3072 signature and manifest before any authorized recovery. [Acceptance](docs/rotor/order042-favorites.md#final-operator-acceptance)
+
+## ORDER #043 — Accepted v0.1.32 recovery reference
+
+The verified private recovery copy is at `release-archive/order044-accepted-v0.1.32/Rotor-Knob-v0.1.32/`. [Release verification](docs/rotor/order043-knob-glass.md#v0132-signed-build)
+
+## ORDER #044 — Installed v0.1.33 recovery reference
+
+The operator confirmed the installed version and reported insufficient ring visibility. The preserved private image is at `release-archive/order0441-installed-v0.1.33/Rotor-Knob-v0.1.33/`. [Progress ring and verification](docs/rotor/order044-progress-ring.md)
+
+## ORDER #044.2 — Visually approved v0.1.34 and recovery
+
+The operator visually approved the physical dial. The active private package is `dist/Rotor-Knob-v0.1.34/`. A verified copy of all eleven files is in `release-archive/order0442-visually-approved-v0.1.34/Rotor-Knob-v0.1.34/`. The adjacent `SHA256-ALL-FILES.txt` records hashes for the complete archive. [Contrast, tests and acceptance](docs/rotor/order0441-display-contrast.md)
+
+- For an authorized v0.1.34 recovery, use the archived package if the active copy is missing or damaged. Compare the package manifest and `SHA256SUMS.txt`, then verify the signed application with the existing RSA-3072 verification key. The expected application SHA-256 is `CF249C4EF07B9201A7DD10607D1F5C4E65F1C981EC78DF67CDC7AAAFFB2A7587`.
+- For an authorized rollback, select the intact signed archive for the intended version. The v0.1.33 installed baseline and the v0.1.32 accepted display baseline are listed above. Use the chosen package’s own manifest and hashes.
+- Before a write, confirm the primary ESP32-S3 identity, flash parameters, security state, live partition table at `0x8000` and the selected app slot. The verified v0.1.34 plan writes at `0x0`, `0xF000` and `0x20000`. The table is a comparison reference. Keep full-backup restoration as a separately authorized procedure. [Windows installation and recovery](#windows-installation-and-recovery)
+
 ## ORDER #040.3 — v0.1.30 installation record
 
-`dist/Rotor-Knob-v0.1.30/` is the sole Knob candidate package. It contains the RSA-3072-signed ESP32-S3 application with the verified DK1AJ station map. Before an authorized installation, confirm the signature, compare all four files with the manifest and `SHA256SUMS.txt`, and use the [non-erase installation procedure](#windows-installation-and-recovery). The installed Yaesu ORDER #040.2 supplies measured positions and explicit unavailable-position status. The [ORDER #040.3 record](docs/rotor/order0403-actual-at-startup.md) describes the startup readings and display behavior.
+v0.1.30 contains the RSA-3072-signed ESP32-S3 application with the verified DK1AJ station map. Before an authorized recovery, confirm the signature, compare all four files with the manifest and `SHA256SUMS.txt`, and use the [non-erase installation procedure](#windows-installation-and-recovery). The installed Yaesu ORDER #040.2 supplies measured positions and explicit unavailable-position status. The [ORDER #040.3 record](docs/rotor/order0403-actual-at-startup.md) describes the startup readings and display behavior.
 
 For future package builds, generate the station SVG from the confirmed coordinates in the ignored `assets/maps/private/qth.json` file. The signed build requires the exact generated private SVG. Verify that the signed application embeds that SVG before assembly. Keep the public example as SVG data for source and previews. A compass-only diagnostics build may use `-DROTOR_BEAM_MAP=OFF` and is ineligible for packaging. Archive any superseded example packages in the ignored `release-archive/` directory, outside the active installation directory. Keep firmware, private SVGs, coordinates and station screenshots local. [Map source and generator](assets/maps/README.md) · [v0.1.25 verification](docs/rotor/beam-map-v025.md)
 
@@ -93,7 +113,7 @@ Use the existing pinned IDF environment. The workspace settings keep `build_roto
 From the project directory:
 
 ```powershell
-.\tools\build-rotorknob.ps1 -ReferenceImage 'dist/Rotor-Knob-v0.1.30/rotorknob.bin'
+.\tools\build-rotorknob.ps1 -ReferenceImage 'release-archive/order042-accepted-v0.1.30/Rotor-Knob-v0.1.30/rotorknob.bin'
 ```
 
 The script activates ESP-IDF 5.5.5, verifies the reference signature and generates the SDK configuration with the verified station map. It builds the signed image, inspects it with esptool and verifies its RSA signature. Build outputs are `build_rotorknob/vfo-knob-rotorknob.bin`, its ELF/map, bootloader, partition table, initial OTA data and `flasher_args.json`. The existing private package serves as a read-only reference. ORDER #039.2 authorizes local packaging for the station release.

@@ -15,6 +15,14 @@ Retain original authorship, license texts and modification notices. Verify compo
 
 These rules apply to the entire repository `D:\DOKU\GURU\Rotor-Knob`. More specific AGENTS.md files may add compatible rules.
 
+## ORDER #042 — Hardware acceptance and Favorites
+
+The operator accepted v0.1.30 and authorized its scope-limited publication with ORDER #041. The operator subsequently accepted v0.1.31 as the hardware baseline for the physical display redesign. Preserve its private recovery copy.
+
+## ORDER #043 — Physical Liquid Glass
+
+The v0.1.31 acceptance authorizes the v0.1.32 physical display release work, offline checks and private signed non-erase package. Preserve the web dashboard, motion controls, protocols, Companion, Yaesu and DK1AJ boot screen. Installation, commit and push require separate approval.
+
 ## ORDER #040.3 — ACTUAL needle at startup
 
 The operator authorized the startup investigation, Knob changes, regression tests and one private v0.1.30 package at `dist/Rotor-Knob-v0.1.30/`. Preserve calibration, motion protections, the installed Yaesu ORDER #040.2 application, Companion and verified DK1AJ map. Installation, commit and push require operator approval.

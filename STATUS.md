@@ -8,7 +8,7 @@ PLANNED, IN_PROGRESS, DONE, BLOCKED, FAILED
 
 DONE
 
-- CONFIRMED — DONE: The stable baseline is primary v0.1.20 and companion v0.1.0. The operator accepted primary installation and hardware operation under ORDER #033. The companion was accepted in ORDER #031. See the [v0.1.20 acceptance](docs/rotor/order033-transceiver-independence.md#final-operator-acceptance) and the [companion acceptance](docs/rotor/order031-dual-processor.md#final-operator-acceptance).
+- CONFIRMED — DONE: The operator visually approved the primary v0.1.34 display under ORDER #044.2. [Primary visual approval](docs/rotor/order0441-display-contrast.md#operator-visual-approval) · [Companion v0.1.0 hardware acceptance under ORDER #031](docs/rotor/order031-dual-processor.md#final-operator-acceptance)
 - CONFIRMED — DONE: The operator confirmed v0.1.12 was installed and hardware-accepted on 2026-12-22. Authorized read-only device checks independently confirmed the exact production dashboard/configuration resources, passwordless access, protected API routes and native 800 × 480 layout. The operator explicitly approved Option 2, accepting CPU utilization as **NOT MEASURED**. Orders #018, #019 and #020 have completed their agreed implementation and acceptance gates. See `docs/rotor/order019-integration.md` and the preserved release metadata under `docs/rotor/releases/`.
 
 - CONFIRMED — DONE: The operator reported successful physical hardware acceptance of the earlier v0.1.9 baseline under ORDER #014. The application hash is `E39D87C2E9051F7B59E97B295801B4619DCFDE132185538FCE0FE3F6FC320181`, 1,773,568 bytes. All four package file sizes and SHA-256 values were independently rechecked. The package manifest preserves its original offline packaging evidence; this status record adds the operator's subsequent hardware acceptance. Individual physical measurements or live readback traces were not collected in ORDER #014.
@@ -469,12 +469,37 @@ Final build uses ESP-IDF v5.5.5, target `esp32s3`, variant `rotorknob`, build id
 
 - **CONFIRMED — DONE.** The operator installed both ORDER #040.2 packages. Live COM14 and UDP diagnostics confirmed valid zero at PARK, including the first position response on the Knob. All 24 native startup combinations and nine controller host checks passed. [Evidence](docs/rotor/order0403-actual-at-startup.md)
 - **CONFIRMED — DONE.** The operator accepted v0.1.30 under ORDER #042 and reported both needles and GO, STOP and PARK working. The original physical cause remains unconfirmed. The private baseline archive matches the accepted package and passed signature and non-erase recovery validation.
-- **CONFIRMED — DONE.** The Knob candidate refreshes the first valid white needle once and labels unavailable positions. Native LVGL, production UDP and HTTP, all eight signed dashboard combinations, Edge audit and Flasher simulations passed. The sole private RSA-3072 non-erase package is `dist/Rotor-Knob-v0.1.30/`. All 11 v0.1.29 files were archived and verified. [Release evidence](docs/rotor/order0403-actual-at-startup.md#release)
+- **CONFIRMED — DONE.** The Knob refreshes the first valid white needle once and labels unavailable positions. Native LVGL, production UDP and HTTP, all eight signed dashboard combinations, Edge audit and Flasher simulations passed. The v0.1.30 private RSA-3072 non-erase recovery package is in `release-archive/order042-accepted-v0.1.30/`. [Release evidence](docs/rotor/order0403-actual-at-startup.md#release)
 
 ## ORDER #041 — Copyright, licensing and credits
 
 - **CONFIRMED — DONE.** Audited inherited sources, DK1AJ contributions, fonts, map data, pinned libraries and tool packaging. Updated the repository notices and documented open redistribution and provenance questions. [License audit](docs/rotor/order041-license-audit.md)
 
+## ORDER #042 — Accepted baseline and Favorites
+
+- **CONFIRMED — DONE.** The accepted v0.1.30 source was pushed to `rotorknob` at `11460e3`. ORDER #041 was published at `0ee87c6`. Remote branch and tag references passed verification.
+- **CONFIRMED — DONE.** The v0.1.31 favorites refinement passed the signed dashboard matrix, native, UDP, HTTP, Edge and Flasher tests. `dist/Rotor-Knob-v0.1.31/` was the active private non-erase package at the close of that order. Its RSA-3072 signature, package checksums and retained v0.1.30 recovery copies were verified after activation. [ORDER #042 verification](docs/rotor/order042-favorites.md)
+
+## ORDER #043 — Physical Liquid Glass
+
+- **CONFIRMED — DONE.** The isolated LVGL draft passed both rotations, 720 optical bearing checks, native dial, startup and clockface tests. Unchanged baseline HTTP, UDP, UART and Flasher regressions passed. [Preview and evidence](docs/rotor/order043-knob-glass.md)
+- **CONFIRMED — DONE.** The operator accepted the v0.1.32 Liquid Glass display. All eleven files of the accepted release match the recovery package at `release-archive/order044-accepted-v0.1.32/Rotor-Knob-v0.1.32/`. [Release results](docs/rotor/order043-knob-glass.md#v0132-signed-build)
+
+## ORDER #044 — Dynamic azimuth progress ring
+
+- **CONFIRMED — DONE.** The physical ring passed 8,720 native checks, including the two rotations, measured progress, GO/STOP/PARK, geography at north, overlap, stale feedback and 200 repeated CONFIG/editor cycles with stable LVGL memory.
+- **CONFIRMED — DONE.** The v0.1.33 package passed signature, manifest and non-erase verification. The operator confirmed the installed version and reported insufficient ring visibility. The eleven retained files match the installed-version recovery package. [Evidence](docs/rotor/order044-progress-ring.md)
+
+## ORDER #044.1 — Physical dial contrast
+
+- **CONFIRMED — DONE.** The red arc and active PARK indicators draw at full opacity in a six-pixel RGB565 band. Both rotations passed, including disabled decoration and zero decorative opacity. The full native dial suite passed 8,726 checks.
+- **CONFIRMED — DONE.** The signed browser matrix, Edge audit, production HTTP/UDP fixture, UART fixture and portable Flasher simulation passed. The sole active private package at `dist/Rotor-Knob-v0.1.34/` passed RSA-3072, manifest, checksum and non-erase verification. [Evidence](docs/rotor/order0441-display-contrast.md)
+
+## ORDER #044.2 — Visual approval and local release record
+
+- **CONFIRMED — DONE.** The operator gave visual approval for v0.1.34. The approval covers the physical display. Runtime measurements and station operation are outside the recorded approval.
+- **CONFIRMED — DONE.** Verified all eleven files in the private v0.1.34 archive against the active package. Both copies passed RSA-3072, manifest, SHA-256 and non-erase validation. [Recovery references](RUNBOOK.md#order-0442--visually-approved-v0134-and-recovery)
+
 ## Exactly one next step
 
-Qualify the private v0.1.31 favorites candidate under ORDER #042.
+Await a separate publication order before pushing the reviewed local commit.

@@ -497,3 +497,27 @@ The operator confirmed acceptance of firmware v0.1.13 in ORDER #024.
 - Issue one extra invalidation of the ACTUAL shaft and head after the first valid sample reaches the visible dial. The existing face tick performs it at least 120 ms after the sample. Invalidate the pending refresh on feedback loss. The draw cache then avoids repeated updates at a stationary bearing.
 - A fabricated startup position would conceal sensor failure. The measured samples support retaining the lower bound. Keep the Yaesu firmware and existing measurement and motion gates.
 - ORDER #040.3 authorizes the Knob changes, stationary diagnosis, offline regressions and signed private package. Hardware installation requires operator approval.
+
+## DEC-073 — One glass surface per favorite
+
+- ORDER #042 requires symmetrical cards and integrated edit controls within the existing dashboard.
+- Use the existing two-button card structure as a single visual surface. Keep their hit areas separate. Align the number and amber azimuth on the first line and wrap the name beneath. Compact spacing fits the five rows within the 800 × 480 card.
+- Verify identical size and spacing and the complete editor flow through the offline browser fixture. The v0.1.30 publication precedes the v0.1.31 redesign.
+
+## DEC-074 — Static glass plate and native needle rendering
+
+- ORDER #043 requests premium glass on the physical dial while retaining the display geometry and controls. The isolated overlay preserves v0.1.31 for its ORDER #042 acceptance.
+- Use a read-only RGB565 plate for the radial light and perimeter bevel. Use native LVGL gradients, short strokes and small triangular facets for the moving elements. Compute protected caption gaps only when a bearing is rendered. Avoid invalidating unchanged ring colors.
+- Compare both rotations and host draw work against v0.1.31. Reserve selection of the next release version, full signed installation build and packaging until the ORDER #042 acceptance.
+
+## DEC-075 — Dynamic ring with geographic-only telemetry
+
+- ORDER #044 authorizes the dynamic native dial and v0.1.33 package. The accepted v0.1.32 release is the rollback baseline.
+- Use a visible geographic qualifier whenever there is insufficient evidence to resolve the requested mechanical route. Keep PARK conservative by drawing only the measured geographic portion shared by possible mechanical paths. The endpoint remains unverified at geographic north.
+- Reuse the existing position, selection and command state. Adding mechanical turn or park acknowledgment to the protocol would require a separately approved controller and protocol change.
+
+## DEC-076 — Separate active indicators from decorative opacity
+
+- ORDER #044.1 corrects the weak visibility reported on the installed v0.1.33 dial.
+- The ring switch and opacity govern the inactive decoration. The red arc and active PARK segments have their own fixed widths, saturated colors and full opacity. Their visibility continues to depend on valid telemetry and existing display state.
+- Verify real RGB565 pixel values and the partial transfer transform in both rotations. Live panel acceptance is pending an authorized installation.

@@ -30,5 +30,5 @@ if(VFO_KV_TEST)
     message(FATAL_ERROR "VFO_KV_TEST requires the historical card-enabled firmware.")
 endif()
 
-set(PROJECT_VER "v0.1.30")
+set(PROJECT_VER "v0.1.34")
 project(vfo-knob-${VFO_RADIO})

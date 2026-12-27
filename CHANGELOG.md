@@ -1,5 +1,25 @@
 # Rotor-Knob Changelog
 
+## v0.1.34 — Physical dial contrast correction and visual approval
+
+- Draw the red azimuth arc and amber PARK segments at full opacity in a six-pixel band. Decorative ring settings apply to the inactive ring.
+- Improve the contrast of the physical controls, labels and TARGET needle while retaining the Liquid Glass plate and measured progress behavior.
+- Record the operator’s visual approval in ORDER #044.2. Preserve a verified private copy of the signed non-erase package. [Regression and memory results](docs/rotor/order0441-display-contrast.md#regression-results)
+
+## v0.1.33 — Physical azimuth progress ring
+
+- Show a red arc based on fresh ACTUAL feedback and selected TARGET. Identify geographic separation when the mechanical path is ambiguous.
+- Show the measured lower bound of PARK travel on the existing outer-ring LEDs and leave the mechanical endpoint unverified at geographic north.
+
+## v0.1.32 — Physical Liquid Glass accepted
+
+- Add a petrol glass dial, native control gradients, faceted needles and a circular hub while retaining the dial layout and interaction behavior.
+- Protect button captions where needles cross them and avoid invalidating ring segments whose color stays constant.
+
+## v0.1.31 — Favorites appearance accepted
+
+- Align all ten preset cards in a symmetric glass grid with two-digit labels, amber angles and integrated edit and add controls.
+
 ## v0.1.30 hardware acceptance under ORDER #042
 
 - The operator confirmed both needles and GO, STOP and PARK. ORDER #040.3 is closed. The signed private baseline was archived and its recovery plan and checksums were verified.

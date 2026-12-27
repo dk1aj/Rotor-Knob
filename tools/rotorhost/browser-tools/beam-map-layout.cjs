@@ -33,6 +33,40 @@ async function checkFrame(page, width, height) {
   assert(x >= 0 && y >= 0 && x+w <= width && y+h <= height);
 }
 
+async function checkFavoriteGrid(page) {
+  const slots = page.locator('#favorites .favorite');
+  assert.equal(await slots.count(),10);
+  assert.deepEqual(await slots.locator('.slot').allTextContents(),
+    Array.from({length:10},(_,i)=>String(i+1).padStart(2,'0')));
+  const cards = await slots.evaluateAll(rows => rows.map(row => {
+    const [select, edit] = row.children;
+    const b = row.getBoundingClientRect();
+    const hit = el => {
+      const {x,y,width,height} = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(x+width/2,y+height/2));
+    };
+    const icon = edit.firstElementChild.getBoundingClientRect();
+    const name = select.querySelector('.name');
+    const range = document.createRange();
+    range.selectNodeContents(name);
+    const lines = [...range.getClientRects()];
+    const label = name.getBoundingClientRect();
+    const panel = row.closest('.favorites-panel').getBoundingClientRect();
+    return {x:b.x,y:b.y,w:b.width,h:b.height, ix:icon.x-b.x,iy:icon.y-b.y,
+      iconW:icon.width,iconH:icon.height,hit:hit(select)&&hit(edit),
+      fits:b.bottom<=panel.bottom&&lines.every(line=>line.left>=label.left-1&&line.right<=label.right+1&&line.bottom<=b.bottom+1)};
+  }));
+  const near = (a,b) => assert(Math.abs(a-b)<0.04, `${a} vs ${b}`);
+  const [first, second, third] = cards;
+  near(second.x-first.x-first.w,third.y-first.y-first.h);
+  cards.forEach((card,i)=>{
+    for (const k of ['w','h','ix','iy','iconW','iconH']) near(card[k],first[k]);
+    near(card.x,cards[i%2].x);
+    near(card.y,first.y+Math.floor(i/2)*(third.y-first.y));
+    assert(card.hit && card.fits, `favorite ${i+1} is clipped or covered`);
+  });
+}
+
 async function capture(browser, origin) {
   const page = await browser.newPage({ viewport: { width: 800, height: 480 } });
   const errors = [], sent = [], external = [];
@@ -73,6 +107,7 @@ async function capture(browser, origin) {
       for (const [view, selector] of [['compass','#viewCompass'],['map','#viewMap']]) {
         await page.click(selector);
         assert.equal(await page.getAttribute('#compass','data-view'), view);
+        await checkFavoriteGrid(page);
         await page.screenshot({path:path.join(output,`${width}x${height}-${theme}-${view}.png`)});
       }
     }
@@ -180,6 +215,36 @@ async function capture(browser, origin) {
   assert.equal(await page.textContent('#mapNote'), 'This firmware does not contain a beam map.');
   assert.equal(await page.getAttribute('#compass','data-view'), 'compass');
   assert.equal(sent.length, previous);
+
+  await page.setViewportSize({width:800,height:480});
+  await page.selectOption('#resolution','compact');
+  const cards = page.locator('#favorites .favorite');
+  const names = ['W'.repeat(30),'E','North Atlantic Test Station','S','East Asia','D','Seven','Eight','Nine','Ten'];
+  for (const [slot,name] of names.entries()) {
+    await cards.nth(slot).locator('.favorite-edit').click();
+    await page.fill('#favName', name);
+    await page.fill('#favTarget', String(20+slot));
+    const saved = page.waitForResponse(r=>r.request().method()==='POST'&&r.request().postDataJSON().action==='favorite');
+    await page.locator('#editor button[data-i=save]').click();
+    const response = await saved;
+    assert.equal(response.status(),200);
+    assert.equal(response.request().postDataJSON().slot,slot);
+    await page.waitForFunction(([index,expected])=>
+      document.querySelectorAll('.favorite-name')[index]?.textContent===expected,[slot,name]);
+  }
+  await checkFavoriteGrid(page);
+  await cards.nth(1).locator('.favorite-select').click();
+  await page.waitForSelector('.favorite:nth-child(2) [aria-pressed=true]');
+  await cards.nth(2).locator('.favorite-edit').click();
+  await page.click('#delete');
+  await page.waitForSelector('.favorite:nth-child(3).empty');
+  await checkFavoriteGrid(page);
+  await page.screenshot({path:path.join(output,'favorites-states.png')});
+  await page.setViewportSize({width:320,height:900});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
+  const firstCard = cards.first();
+  assert(await firstCard.locator('.favorite-edit').evaluate(el=>el.getBoundingClientRect().width>=40));
+  assert.deepEqual(sent.slice(previous),[...Array(10).fill('favorite'),'target','favorite']);
   assert.deepEqual(external, []);
   assert.deepEqual(errors, []);
   await page.close();

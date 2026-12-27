@@ -17,6 +17,8 @@ SLAB_FLAGS := -O1 -g -DLV_CONF_INCLUDE_SIMPLE -Istub -I. -isystem $(LVGL) -I$(UI
               -I$(ROOT)/components/wallclock/include -include host_compat.h $(FONTS) -Wall -Wextra \
               -Wno-unused-parameter
 ROTOR_SRCS := $(CORE)/src/rotor.c $(CORE)/src/rotor_config.c $(UI)/rotor_menu.c
+ROTOR_PLATE := $(UI)/assets/rotor_glass.rgb565
+ROTOR_PLATE_OBJ := obj/rotor_glass.o
 ROTOR_VERSION := $(shell sed -n 's/^[[:space:]]*set(PROJECT_VER "\(v[0-9.]*\)").*/\1/p' $(ROOT)/CMakeLists.txt)
 
 all: slab_rotorknob clockfaces
@@ -29,17 +31,24 @@ obj/fonts/%.o: $(LVGL)/src/font/%.c lv_conf.h
 	@mkdir -p obj/fonts
 	@$(CC) $(CFLAGS) $(FONTS) -c $< -o $@
 
-slab_rotorknob: slab.c $(UI_SRCS) $(ROTOR_SRCS) $(ROOT)/CMakeLists.txt $(wildcard stub/*.h) $(FONT_OBJS) $(OBJS)
+$(ROTOR_PLATE_OBJ): $(ROTOR_PLATE)
+	@mkdir -p $(dir $@)
+	@printf '%s\n' '#ifdef _WIN32' '.section .rdata,"dr"' '#else' '.section .rodata' '#endif' \
+	    '.balign 4' '.global _binary_rotor_glass_rgb565_start' '_binary_rotor_glass_rgb565_start:' \
+	    '.incbin "$(ROTOR_PLATE)"' '#ifndef _WIN32' '.section .note.GNU-stack,"",@progbits' '#endif' \
+	    | $(CC) -x assembler-with-cpp -c -o $@ -
+
+slab_rotorknob: slab.c $(UI_SRCS) $(ROTOR_SRCS) $(ROOT)/CMakeLists.txt $(wildcard stub/*.h) $(FONT_OBJS) $(OBJS) $(ROTOR_PLATE_OBJ)
 	$(CC) $(SLAB_FLAGS) -ffunction-sections -fdata-sections -DVFO_RADIO_ROTORKNOB=1 -DROTOR_HOST_VERSION='"$(ROTOR_VERSION)"' slab.c $(UI_SRCS) $(ROTOR_SRCS) \
-	    $(FONT_OBJS) $(OBJS) -Wl,--gc-sections -lm -o $@
+	    $(FONT_OBJS) $(OBJS) $(ROTOR_PLATE_OBJ) -Wl,--gc-sections -lm -o $@
 
 rotorknob-check: slab_rotorknob
 	mkdir -p $(OUT)
 	./slab_rotorknob $(OUT)
 
-splash_rotorknob: slab.c $(UI_SRCS) $(ROTOR_SRCS) $(UI)/splash.c $(UI)/dk1aj_logo.c $(ROOT)/CMakeLists.txt $(wildcard stub/*.h) $(FONT_OBJS) $(OBJS)
+splash_rotorknob: slab.c $(UI_SRCS) $(ROTOR_SRCS) $(UI)/splash.c $(UI)/dk1aj_logo.c $(ROOT)/CMakeLists.txt $(wildcard stub/*.h) $(FONT_OBJS) $(OBJS) $(ROTOR_PLATE_OBJ)
 	$(CC) $(SLAB_FLAGS) -ffunction-sections -fdata-sections -DVFO_RADIO_ROTORKNOB=1 -DROTOR_HOST_SPLASH_TEST=1 -DROTOR_HOST_VERSION='"$(ROTOR_VERSION)"' slab.c $(UI_SRCS) $(ROTOR_SRCS) $(UI)/splash.c $(UI)/dk1aj_logo.c \
-	    $(FONT_OBJS) $(OBJS) -Wl,--gc-sections -lm -o $@
+	    $(FONT_OBJS) $(OBJS) $(ROTOR_PLATE_OBJ) -Wl,--gc-sections -lm -o $@
 
 splash-check: splash_rotorknob
 	mkdir -p $(OUT)

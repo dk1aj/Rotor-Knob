@@ -44,6 +44,13 @@ physical dial, Yaesu and external target integration, GO indication,
 Companion diagnostics and firmware, web refinements, map generator, Windows
 Flasher integration, recovery procedures and rotor regression tests.
 
+The v0.1.31 favorites card styling is a Rotor-Knob contribution by DK1AJ.
+The inherited dashboard and RotorControl adaptations retain their notices.
+
+The v0.1.32 physical Liquid Glass styling and generated dial plate are
+Rotor-Knob contributions by DK1AJ. The dynamic azimuth arc, PARK display
+and contrast refinements in v0.1.33 and v0.1.34 are DK1AJ contributions.
+
 Made with Natural Earth. The current Beam Map uses Natural Earth public-domain
 data. Historical AFU Beam Map imagery is courtesy of Tom (NS6T).
 ESP-IDF, LVGL, the fonts and bundled runtime components are credited in
