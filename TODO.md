@@ -1,14 +1,21 @@
 # Rotor-Knob maintenance priorities
 
-The stable baseline is primary v0.1.20, accepted in ORDER #033, and companion v0.1.0, accepted in ORDER #031. Earlier firmware packages, Git tags and recovery images remain under their existing preservation rules.
+The accepted baseline is primary v0.1.36 under ORDER #046.1 and companion v0.1.0 under ORDER #031. [Current status](STATUS.md#overall-status) · [Recovery](RUNBOOK.md#order-0461--accepted-v0136-baseline-and-recovery)
 
-| Priority | Genuine outstanding work |
-| --- | --- |
-| P1 | Obtain the original COM11 Flasher export to complete companion readback and preserved-region verification for ORDER #035. |
-| P1 | SD-free primary hardware acceptance and comparable runtime measurements after authorized installation. |
-| P1 | Keep an independent protected copy of the complete verified ORDER #022 backup, signed releases, device recovery backup and original RSA signing key. |
-| P2 | Define a monitoring benefit before revisiting offload. Per-core CPU, UDP round-trip latency, UART throughput and companion RF coexistence remain unmeasured. |
-| Closed | The operator accepted the 30-minute hardware stability observation and cancelled the original 60-minute test. No further stability testing is required. |
-| Closed | Flasher regression fixtures are reproducible using the verified v0.1.12 package and isolated legacy-plan fixtures. |
+## Active maintenance
 
-Antenna Bearing, geographic bearing/distance calculations and unsupported controller features remain outside the approved roadmap. New maintenance or physical installation requires its own approved order.
+Await the next operator-approved order. Preserve the independent protected backups, accepted signed releases and original RSA signing key.
+
+## Closed work
+
+- **DONE.** The operator accepted the 30-minute companion stability observation. The proposed 60-minute observation and the separate 24-hour endurance test were cancelled.
+- **DONE.** The Flasher regression fixtures are reproducible with the verified v0.1.12 package and isolated legacy plans. The operator accepted the current SD-free primary on v0.1.36.
+- **CANCELLED / NOT PLANNED.** Antenna Bearing and the proposed DX locator, bearing and distance features remain outside the approved roadmap.
+
+## Historical evidence gaps
+
+These records preserve the limits of earlier verification.
+
+- ORDER #035 records the operator's successful companion installation. The original Flasher export for independent readback and verification of preserved flash regions is **UNKNOWN**.
+- Comparable post-installation heap, PSRAM and cold-start timing for the v0.1.21 candidate are **NOT MEASURED**.
+- Per-core CPU utilization, UDP round-trip latency, UART throughput and companion RF coexistence are **NOT MEASURED** in the historical resource assessments. [Evidence](STATUS.md#order-028--release-and-companion-investigation)

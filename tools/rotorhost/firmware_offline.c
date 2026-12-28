@@ -229,16 +229,16 @@ static const char *target_receive(struct sockaddr_in *from, rotor_status_t statu
         assert(rotor_client_command(ROTOR_CMD_PARK, 0, gen) == ESP_OK);
         break;
     case 10:
-        expect_target(450, true, 3);
+        expect_target(0, true, 3);
         assert(moves == 2 && status.last_command == ROTOR_CMD_PARK && status.last_send_ok);
-        assert(rotor_client_command(ROTOR_CMD_GO, 450, gen) == ESP_OK);
+        assert(rotor_client_command(ROTOR_CMD_GO, 0, gen) == ESP_OK);
         break;
     case 11:
-        expect_target(450, false, 3);
+        expect_target(0, false, 3);
         assert(moves == 3 && status.last_command == ROTOR_CMD_GO && status.last_send_ok);
         return "TARGET:450\r";
     case 12:
-        expect_target(450, false, 3);
+        expect_target(0, false, 3);
         assert(rotor_target_select(17));
         return "TARGET:450\r";
     case 13: expect_target(17, false, 3); return "TARGET:092\r";

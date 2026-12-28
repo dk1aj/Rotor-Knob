@@ -1,8 +1,17 @@
 # Rotor-Knob Firmware Specification
 
-## Accepted firmware baseline — primary v0.1.35 and companion v0.1.0
+## Accepted firmware baseline — primary v0.1.36 and companion v0.1.0
 
-The operator confirmed successful hardware acceptance of primary v0.1.35 under ORDER #045.1. The primary ESP32-S3 remains the sole rotor authority for physical controls, configuration, Wi-Fi, webserver and UDP. The ESP32-U4WDH companion provides UART diagnostics. See the [primary hardware acceptance](docs/rotor/order045-clockwise-arc.md#hardware-acceptance) and [companion acceptance](docs/rotor/order031-dual-processor.md#final-operator-acceptance).
+The operator confirmed the successful installation and hardware acceptance of primary v0.1.36 under ORDER #046.1. The primary ESP32-S3 remains the sole rotor authority for physical controls, configuration, Wi-Fi, webserver and UDP. The ESP32-U4WDH companion provides UART diagnostics. [Primary hardware acceptance](STATUS.md#order-046--park-target-reset-and-hardware-acceptance) · [Companion acceptance](docs/rotor/order031-dual-processor.md#final-operator-acceptance)
+
+## ORDER #046 — PARK target reset in v0.1.36
+
+- After a successful local PARK send in LIVE or execution in DEMO, set the shared TARGET to a valid 0°. Both interfaces use it for the yellow needle and numeric readout. A failed or rejected PARK preserves the previous selection.
+- In LIVE, the white ACTUAL needle and the amber PARK segments continue to follow fresh measured feedback. The existing UDP send status reports local delivery to the socket as sent and unconfirmed by the controller.
+
+## Earlier firmware requirements
+
+The versioned sections below record when features were introduced. The latest accepted baseline and subsequent approved specifications govern current operation.
 
 ## v0.1.30 — Measured position at startup
 
@@ -94,7 +103,7 @@ ORDER #022 confines the active project and build entry point to `VFO_RADIO=rotor
 
 ORDER #023 specifies the accepted v0.1.13 DK1AJ boot screen. The full original grayscale image, centered with its proportions and lighting preserved, is retained as historical artwork. The existing animated arc, zoom, label fades, 2,900 ms splash and 320 ms fade into the already constructed rotor screen are retained. Visible product names use Rotor-Knob.
 
-ORDER #024 replaces only the boot artwork in v0.1.14 with the original transparent circular DK1AJ PNG. The 216 × 216 centered RGB565A8 artwork retains its alpha plane and source proportions. The production splash source, all other firmware functionality, accepted v0.1.13 build and prior source image are preserved. Visual acceptance of v0.1.14 is pending.
+ORDER #024 replaced the boot artwork in v0.1.14 with the original transparent circular DK1AJ PNG. The 216 × 216 centered RGB565A8 artwork retained its alpha plane and source proportions. ORDER #025 used v0.1.14 as its baseline and enlarged the artwork for the subsequently accepted v0.1.15.
 
 ORDER #025 uses the signed v0.1.14 build as its baseline. The v0.1.15 artwork fills the animated ring while preserving the original PNG, aspect ratio, alpha and a narrow gap to the ring at maximum zoom. The operator approved removal of both separate splash labels. The original timing and transition, ring geometry and normal rotor operating screen remain specified as before.
 

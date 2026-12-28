@@ -3756,6 +3756,9 @@ static void rotor_face_draw(void)
             s_rotor_ring_go = false;
         }
     }
+    /* A successful PARK resets the shared target to north while the LEDs
+     * continue to show measured travel. */
+    if (s_rotor_ring_park && target == 0) s_rotor_ring_go_target = 0;
     if (target != s_rotor_ring_go_target) s_rotor_ring_go = s_rotor_ring_park = false;
     if (!fresh) s_rotor_ring_endpoint = -1;
     const bool demo = s_rotor_cfg.demo != 0;

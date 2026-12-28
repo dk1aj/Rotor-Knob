@@ -527,3 +527,10 @@ The operator confirmed acceptance of firmware v0.1.13 in ORDER #024.
 - ORDER #045 defines the red arc as the clockwise geographic angle from measured ACTUAL to TARGET in every motion state.
 - Derive the arc directly from the two needle bearings. Check exact equality before rounding the span for LVGL. Keep whole-degree readouts and the existing PARK segments. Leave the PARK status field blank at geographic north.
 - Verify the affected LVGL paths in both rotations and validate the signed non-erase package.
+
+## DEC-078 — Reset the shared target when PARK is sent
+
+- ORDER #046 specifies a 0° TARGET after successful PARK on either interface.
+- Select zero at the existing send result in the rotor client. Both interfaces already render the shared selection. The physical dial adopts zero as the reference for its existing PARK indication. The ACTUAL bearing continues to come from position telemetry.
+- A reset when PARK enters the queue could take effect even if the request later fails or STOP supersedes it. The controller provides no acknowledgment for the UDP command.
+- ORDER #046 authorizes focused offline verification and the signed private v0.1.36 package. The hardware-accepted v0.1.35 remains the recovery baseline.

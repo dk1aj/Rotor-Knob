@@ -1,5 +1,10 @@
 # Rotor-Knob Changelog
 
+## v0.1.36 — PARK target reset and hardware acceptance
+
+- Reset the yellow TARGET needle and numeric readout to 0° on the Knob and dashboard after successful PARK. ACTUAL and the amber PARK segments continue to follow position feedback.
+- The operator confirmed installation and hardware acceptance in ORDER #046.1. ORDER #046 is **DONE**. v0.1.36 is the accepted primary baseline, with a verified private recovery copy alongside the previous v0.1.35 recovery. [Acceptance](STATUS.md#order-046--park-target-reset-and-hardware-acceptance)
+
 ## v0.1.35 — Clockwise physical progress arc and hardware acceptance
 
 - Draw the red arc clockwise from measured ACTUAL to TARGET, including across north. Hide it when their geographic bearings coincide.
@@ -88,7 +93,7 @@
 
 - Moved the Rotor-Knob build to its internal NVS settings path. Removed card startup, card management and obsolete SD warnings from the image. Existing NVS formats, WLAN profiles and rotor configuration carry forward.
 - Documented the pre-upgrade transfer for units whose active settings are still on a legacy SD card. The v0.1.20 primary and v0.1.0 companion remain the accepted baseline. See the [SD-free verification record](docs/rotor/order035-sd-free.md).
-- Verified the signed v0.1.21 non-erase package through the Windows Flasher simulator. The signed app is 64 KiB smaller and carries forward identical Liquid Glass resources. Physical installation remains pending.
+- Verified the signed v0.1.21 non-erase package through the Windows Flasher simulator. The signed app was 64 KiB smaller and carried forward identical Liquid Glass resources. Later SD-free releases superseded this candidate.
 
 ## ORDER #035 — Dual-processor Windows Flasher
 
@@ -320,7 +325,7 @@ Earlier entries below record the state at their respective dates. Their installa
 - Removed the ACTUAL · GEO, TARGET · GEO, GEOGRAPHIC GAP, and BEARING · GEOGRAPHIC ONLY face text while retaining 072°, 128°, and 56° REMAINING.
 - Increased both numeric values to 34 px and added clear horizontal separation between the LINK status dot and its text.
 - Updated the housing preview description; its linked image displays the revised face.
-- XML, unique-ID, compass-position, layer-order, control-size, and housing-link checks pass. Inkscape is unavailable here, so pixel-rendered readability remains pending. No firmware or additional screen files were changed.
+- XML, unique-ID, compass-position, layer-order, control-size and housing-link checks passed. Pixel-rendered readability was unverified during this check because Inkscape was unavailable.
 
 ## 2026-12-19 — ORDER #004.1 face refinement
 
@@ -328,7 +333,7 @@ Earlier entries below record the state at their respective dates. Their installa
 - Removed the empty station/DX locator row while retaining the geographic-only bearing note.
 - Enlarged ACTUAL and TARGET values from 24 px to 30 px and adjusted their baselines for separation from the captions.
 - Updated the linked housing preview description; its embedded face reference continues to use `01-face.svg`.
-- Checked native-face coordinates, circle-safe bounds, XML structure, unique IDs, scale, needle/ring/control layers, and preservation of the specified controls. Inkscape was not found on PATH or in the checked install locations; raster readability remains pending local rendering.
+- Checked native-face coordinates, circle-safe bounds, XML structure, unique IDs, scale, needle, ring and control layers, and preservation of the specified controls. Raster readability was unverified during this check because Inkscape was unavailable.
 - No firmware implementation, build, flash, or Git write operation was performed.
 
 ## 2026-12-19 — ORDER #004 analog rotor face design
@@ -381,5 +386,5 @@ Earlier entries below record the state at their respective dates. Their installa
 - Remove the separate Dial button; Back returns to the parent category, CONFIG, then the main dial. Keep its position, size and style stable with or without the conditional STOP button. Preserve locator Save/Cancel and slightly enlarge the entries viewport.
 - Correct the two-point-only ACTUAL/TARGET line rendering with filled white and amber triangular arrowheads. Use the existing pivot, colors, nominal SVG radii and control positions. Adjust head geometry to provide clearance at scale labels and the lower button row, keep controls clickable, and make coincident needles distinguishable.
 - Preserve the ACTUAL validity/staleness behavior, independently selected TARGET, both encoder increments and DEMO/LIVE behavior. Add native framebuffer geometry and navigation regression checks and 360 × 360 captures across the compass, overlapping/nearby bearings and rotations.
-- Passed 358/358 actual LVGL host checks, 6/6 UDP simulator tests, linked firmware NVS/UDP and embedded web regressions. Produced and visually inspected native screenshots, updated the approved SVG and its 360 × 360 raster. Built and verified RSA-3072 signed v0.1.4 with the pinned ESP-IDF v5.5.5 and unchanged partition layout. Package `dist/Rotor-Knob-v0.1.4/` targets the existing Windows flasher non-erase installation plan. Physical installation remains pending.
+- Passed 358/358 actual LVGL host checks, 6/6 UDP simulator tests, linked firmware NVS/UDP and embedded web regressions. Produced and visually inspected native screenshots, updated the approved SVG and its 360 × 360 raster. Built and verified RSA-3072 signed v0.1.4 with the pinned ESP-IDF v5.5.5 and unchanged partition layout. The historical `dist/Rotor-Knob-v0.1.4/` package used the Windows Flasher non-erase plan.
 

@@ -1,5 +1,20 @@
 # Rotor-Knob Development Plan
 
+## Current baseline and approval
+
+Maintain hardware-accepted Rotor-Knob v0.1.36 and companion v0.1.0 with the accepted Yaesu-G1000DXC-Remote controller. [Current status](STATUS.md#overall-status) · [Maintenance priorities](TODO.md)
+
+ORDER #046.1 covers acceptance, recovery preservation, documentation and publication of the accepted source and documentation on `rotorknob` with the annotated `v0.1.36` tag. Further maintenance, builds and hardware operations require a separate order.
+
+## ORDER #046 — PARK target reset
+
+- **DONE.** Reset the shared TARGET on successful PARK and retained the measured ACTUAL and physical PARK indication. Focused firmware, native LVGL and loopback dashboard checks passed.
+- **DONE.** Built and verified the signed v0.1.36 non-erase package. ORDER #046.1 records the operator's installation and hardware acceptance, the verified private v0.1.36 recovery copy and the retained v0.1.35 recovery package. [Acceptance](STATUS.md#order-046--park-target-reset-and-hardware-acceptance)
+
+## Historical order plans
+
+The following plans preserve the scope and procedures of earlier orders. The completed order register and historical evidence in STATUS.md record their disposition.
+
 ## ORDER #040.3 — Measured ACTUAL at startup
 
 - Correlate passive Yaesu ADC reports, position queries and the first Knob responses at PARK. Verify endpoint qualification and retain the accepted calibration.
@@ -70,7 +85,7 @@
 
 ## Goal
 
-Maintain the independent, operator-accepted Rotor-Knob v0.1.12 firmware for the existing ESP32-S3 round-display hardware and preserve the operator-accepted Yaesu-G1000DXC-Remote production controller. All six original development phases are DONE as of ORDER #014. Antenna Bearing, including the proposed DX locator, Short Path, Long Path and Distance functions, is CANCELLED / NOT PLANNED. Existing station metadata remains supported.
+ORDER #014 closed all six original development phases. Antenna Bearing, including the proposed DX locator, Short Path, Long Path and Distance functions, remains CANCELLED / NOT PLANNED. Existing station metadata remains supported.
 
 ## Principles
 
@@ -172,9 +187,9 @@ Status: DONE under ORDER #014. The operator confirms successful v0.1.9 hardware 
 - UDP send success does not prove command receipt or acceptance.
 - A PC simulator cannot prove real electrical compatibility or movement safety.
 
-## Current approval boundary
+## Historical ORDER #015 approval boundary
 
-ORDER #015 authorizes inventory, source-baseline preparation, documentation and an isolated build verification. Earlier installation orders are closed. Firmware changes, hardware operations, flash, Git staging/commit/tag/push and changes to the production controller require separate authorization.
+ORDER #015 authorized inventory, source-baseline preparation, documentation and an isolated build verification. The operator separately approved the reviewed local commit and v0.1.9 tag.
 
 ## ORDER #009 — Standalone Windows flasher
 
@@ -292,7 +307,7 @@ Status: DONE. Operator acceptance of the corrected CONFIG baseline was recorded 
 - DONE: Reorder the ACTUAL/TARGET shafts above existing controls, preserving all other geometry, styling, movement, button hitboxes/callbacks and display-only needle input behavior. Bump only the independent Rotor-Knob release version to v0.1.10.
 - DONE: Pass 4,297 native LVGL checks, six UDP simulator tests and linked firmware NVS/UDP/web regressions. Confirm drawn foreground pixels and actual STOP input search for all integer coincident bearings in both rotations. Generate the 360 × 360 foreground preview.
 - DONE: Build and verify signed v0.1.10 with ESP-IDF 5.5.5 and LVGL 9.3.0. Prepare the verified non-erase release using prior layout binaries. Existing Flasher validator, 31 unit tests and frozen EXE simulation pass. Preserve all earlier release files and the v0.1.9 tag.
-- PLANNED: Operator visual approval and separately authorized v0.1.10 installation and physical acceptance.
+- The standalone v0.1.10 acceptance gate was superseded by v0.1.12 hardware acceptance. ORDER #018 records the cancellation of the outstanding v0.1.10 stability measurement.
 
 ## ORDER #018 — Passwordless web configuration (v0.1.11)
 
@@ -353,7 +368,7 @@ Status: DONE. Operator acceptance of the corrected CONFIG baseline was recorded 
 - Review the v0.1.15 routes with CodeGraph. Update the rotor action permissions, administrative entry guard, CONFIG form, dashboard requests and legacy discovery labels. Keep the existing NVS and controller interfaces.
 - Verify the actual HTTP handlers, a fresh Edge profile, multiple browser sessions, invalid requests and replay. Exercise native LVGL, production UDP/NVS, and host memory ownership.
 - Build ESP-IDF 5.5.5 for ESP32-S3 with `VFO_RADIO=rotorknob`, `sdkconfig.rotorknob` and the existing RSA-3072 key in `build_rotorknob`. Verify the app, ELF, linked HTML, non-erase layout and local package in `dist/Rotor-Knob-v0.1.16/` with the Flasher simulator.
-- Stop at operator installation and hardware acceptance.
+- DONE: ORDERS #026 and #027 were closed by the operator's v0.1.17 hardware acceptance in ORDER #028. [Closure](STATUS.md#order-027--v0117-signed-liquid-glass-package)
 
 ## ORDER #025.1 — v0.1.15 GitHub release and README
 

@@ -142,6 +142,8 @@ static void record_command(rotor_cmd_t command, bool sent, uint32_t external_rev
 {
     if (sent && (command == ROTOR_CMD_GO || command == ROTOR_CMD_STOP))
         rotor_target_acknowledge_external(external_revision);
+    if (sent && command == ROTOR_CMD_PARK)
+        rotor_target_select(0);
     atomic_store(&s_last_command, command);
     atomic_store(&s_last_ok, sent);
 }

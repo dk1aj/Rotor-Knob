@@ -6399,6 +6399,10 @@ static void rotor_progress_check(const char *dir, rotor_config_t config)
         rotor_expect_action(UI_ROTOR_PARK, 4); run(100);
         CHECK(shown("PARK MIN 210°") && rotor_ring_has_style(0xFFAE00) && !rotor_ring_has_style(0xFF3030));
         CHECK(fb[60 * W + 299] == 0xFD60 && !rotor_ring_has_style(0x78879A));
+        /* Apply the shared selection published by a successful PARK send. */
+        CHECK(rotor_target_select(0)); run(100);
+        CHECK(shown("000°") && shown("210°") && rotor_pixel_near(180, 62, 0xFD80));
+        CHECK(shown("PARK MIN 210°") && rotor_ring_has_style(0xFFAE00) && !rotor_ring_has_style(0xFF3030));
         picture(dir, inverted ? "order0441-park-inverted" : "order0441-park");
         ui_rotor_set_status(true, true, 407, false); run(100);
         lv_obj_t *park_readout = label_from(lv_screen_active(), "PARK MIN 40°");

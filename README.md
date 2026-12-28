@@ -1,16 +1,14 @@
 # Rotor-Knob
 
-Rotor-Knob v0.1.35 is the accepted firmware baseline. The operator confirmed installation, verification and hardware acceptance in ORDER #045.1. The six-pixel red arc runs clockwise from fresh ACTUAL feedback to the selected TARGET, and the dial shows angles in whole degrees. The existing amber PARK segments show the lower bound of remaining PARK travel. At geographic north, the PARK text field is blank. [Hardware acceptance](docs/rotor/order045-clockwise-arc.md#hardware-acceptance)
+Rotor-Knob v0.1.36 is the hardware-accepted primary firmware. After a successful local PARK send, the yellow TARGET needle and numeric readout show 0° on the Knob and dashboard. White ACTUAL continues to follow measured position. The amber segments show the lower bound of remaining PARK travel, and the PARK text field is blank at geographic north. [Hardware acceptance](STATUS.md#order-046--park-target-reset-and-hardware-acceptance)
 
 Rotor-Knob is an independent control head for the Yaesu-G1000DXC-Remote rotor controller. The accepted primary and the **Rotor-Knob-Companion v0.1.0** were built with ESP-IDF 5.5.5 and signed with RSA-3072. The primary uses LVGL 9.3.0. [Controller project](https://github.com/dk1aj/Yaesu-G1000DXC-Remote) · [Independent startup verification](docs/rotor/order033-transceiver-independence.md#final-operator-acceptance)
 
-The **v0.1.22 installation candidate** combines the SD-free primary with Premium Liquid Glass. It uses internal NVS. A unit with active settings on a legacy SD card must transfer them before upgrading. See the [installation candidate and SD-free upgrade procedure](RUNBOOK.md#order-037--premium-liquid-glass-primary-v0122).
+The SD-free primary uses internal NVS. A unit with active settings on a legacy SD card must transfer them before upgrading. [Legacy SD-free migration](RUNBOOK.md#order-035-extension--sd-free-upgrade)
 
-**v0.1.23** introduced the north-up AFU Beam Map to the Premium Liquid Glass dashboard. Compass and Map share ACTUAL, TARGET and the existing controls. The map is courtesy of [Tom (NS6T)](https://ns6t.net/azimuth/azimuth.html). See the [ORDER #038 verification record](docs/rotor/order038-afu-beam-map.md).
+Compass and Map share ACTUAL, TARGET and the existing controls. The browser remembers the selected view and indicates when the firmware has no embedded map. The private firmware embeds a north-up Natural Earth SVG. Keep firmware, station coordinates, maps and station screenshots in their ignored local paths. [Map generator and local QTH instructions](assets/maps/README.md) · [Map history](CHANGELOG.md)
 
-**v0.1.24** uses the transparent Beam Map PNG in its original colors. Map opens on first visit. The browser remembers the selected view and explains when its firmware has no embedded map. See the [local map file instructions](assets/maps/README.md) and [v0.1.24 verification record](docs/rotor/beam-map-v024.md).
-
-**v0.1.30** refreshes the white ACTUAL needle after the first valid measurement, including a stationary 0° at PARK. The Knob and dashboard distinguish unavailable and stale positions. The dial and the Compact (800 × 480) and Full HD (1920 × 1080) dashboard layouts share the selected target and green 1 Hz GO indication. The v0.1.30 private recovery copy embeds the DK1AJ Natural Earth Beam Map. Keep firmware, station coordinates, maps and station screenshots in their ignored local paths. Made with Natural Earth. [ORDER #040.3 investigation](docs/rotor/order0403-actual-at-startup.md) · [Map generator and local QTH instructions](assets/maps/README.md)
+The white ACTUAL needle refreshes after the first valid measurement, including a stationary 0° at PARK. The Knob and dashboard distinguish unavailable and stale positions. The dial and both dashboard layouts share the selected target and green 1 Hz GO indication. [ORDER #040.3 investigation](docs/rotor/order0403-actual-at-startup.md)
 
 Full HD fits the available space in a desktop browser window and reaches 1920 × 1080 when the viewport provides that space. The setting is stored in the browser.
 
@@ -28,7 +26,7 @@ The hardware uses a 360 × 360 round touch display and a rotary encoder. The enc
 
 | Processor | Accepted firmware | Responsibility |
 | --- | --- | --- |
-| Primary ESP32-S3 | Rotor-Knob v0.1.20 | Owns the display, inputs, settings, Wi-Fi, webserver and UDP controller communication. Retains sole rotor authority and continues operating if the companion is absent. |
+| Primary ESP32-S3 | Rotor-Knob v0.1.36 | Owns the display, inputs, settings, Wi-Fi, webserver and UDP controller communication. Retains sole rotor authority and continues operating if the companion is absent. |
 | Secondary ESP32-U4WDH | Rotor-Knob-Companion v0.1.0 | Responds to UART diagnostics and reports its firmware and protocol version. |
 
 The crossed UART1 nets connect primary GPIO38 TX to companion GPIO18 RX and companion GPIO23 TX to primary GPIO48 RX. Protocol 6 uses 2,000,000 baud, 8N1, no hardware flow control and `A5 5A` frames with CRC-16/CCITT-FALSE. The primary initiates **HELLO**, and the companion replies with its identity. The primary sends a sequenced **PING** about every five seconds, and the companion echoes the sequence in **PONG**. The primary clears presence after the 15-second timeout and automatically retries HELLO. Rotor commands use the primary's existing UDP path.
@@ -37,9 +35,7 @@ Use the read-only `GET /api/companion` endpoint from the trusted LAN or `@compan
 
 ## Web interface
 
-The local web interface follows the approved RotorControl layout at its native 800 × 480 landscape resolution. v0.1.20 carries forward the refined Liquid Glass dashboard and CONFIG in dark and light. The compass, yellow control buttons and ten favorites fit without scrolling. Target selection alone never starts a movement.
-
-The v0.1.22 candidate keeps the 800 × 480 dashboard at the top-left on wider viewports and adds directional glass highlights, amber controls and both Premium Liquid Glass themes. See the [production screenshots](docs/rotor/order037-premium-liquid-glass.md#screenshots-der-produktionsseiten).
+The Premium Liquid Glass dashboard and CONFIG support dark and light themes. The Compact layout follows the approved 800 × 480 RotorControl design and keeps the compass, controls and ten favorites visible without scrolling. Target selection alone never starts a movement. The screenshots below are historical v0.1.19 references. [Premium Liquid Glass development record](docs/rotor/order037-premium-liquid-glass.md#screenshots-der-produktionsseiten)
 
 | Liquid Glass dark | Liquid Glass light |
 | --- | --- |
@@ -53,11 +49,9 @@ The device queries the existing controller protocol over UDP (local port 12001, 
 
 ## Installation and recovery
 
-The signed packages are stored locally in `dist/Rotor-Knob-v0.1.20/` and `dist/Rotor-Knob-Companion-v0.1.0/`. The primary uses the verified non-erase installation plan. For primary recovery, identify the native ESP32-S3 USB Serial/JTAG interface, verify the live chip, MAC, flash capacity, security state and layout, then follow the approved package or same-device restore procedure in the [runbook](RUNBOOK.md#windows-installation-and-recovery).
+The signed packages are stored locally in `dist/Rotor-Knob-v0.1.36/` and `dist/Rotor-Knob-Companion-v0.1.0/`. The primary uses the verified non-erase installation plan. Private recovery copies of v0.1.36 and v0.1.35 are retained. For authorized primary work, identify the native ESP32-S3 USB Serial/JTAG interface and verify the live chip, MAC, flash capacity, security state and layout. [Installation procedure](RUNBOOK.md#windows-installation-and-recovery) · [Accepted recovery packages](RUNBOOK.md#order-0461--accepted-v0136-baseline-and-recovery)
 
 Companion recovery uses the separate CH340 USB route. Identify the companion by USB topology and ROM chip and MAC, verify the 4 MiB flash and factory layout, and compare the bootloader and table against the two verified same-device backups. The accepted companion installation writes only the signed factory application starting at `0x10000`. Its rollback uses the original bytes for those same application sectors, followed by independent readback and normal boot verification. Full-device restoration requires its own authorization. See the [recovery qualification](docs/rotor/order029-companion-recovery.md) and [application recovery procedure](RUNBOOK.md#companion-recovery-qualification).
-
-The v0.1.15 baseline has a recorded operator installation. v0.1.16 is the signing reference and functional basis for v0.1.17. Keep signed images and device recovery backups in private storage. See the [baseline manifest](docs/rotor/releases/v0.1.15/manifest.json), [SHA-256 checksums](docs/rotor/releases/v0.1.15/SHA256SUMS.txt), [verification report](docs/rotor/order025-logo.md) and [operator acceptance record](docs/rotor/releases/v0.1.15/acceptance.md).
 
 Use the [portable Windows Rotor-Knob-Flasher](tools/Rotor-Knob-Flasher/README.md) with the approved package. Select the primary or companion before choosing its COM port and package. The Flasher verifies the selected processor, MAC, flash capacity, image hashes and layout. The primary retains its non-erase plan. The companion writes only its factory application and verifies the readback and preserved flash ranges. **Backup erstellen**, **Flash verifizieren**, **Backup wiederherstellen** and **Neu starten** are independent operator actions.
 
@@ -74,7 +68,7 @@ Use the existing ESP-IDF 5.5.5 environment with target `esp32s3`, variant `rotor
 From the project directory in PowerShell:
 
 ```powershell
-.\tools\build-rotorknob.ps1 -ReferenceImage 'dist/Rotor-Knob-v0.1.16/rotorknob.bin'
+.\tools\build-rotorknob.ps1 -ReferenceImage 'release-archive/order0461-accepted-v0.1.36/Rotor-Knob-v0.1.36/rotorknob.bin'
 ```
 
 The script selects the pinned IDF, generates `build_rotorknob/sdkconfig`, builds the signed app, inspects the image and verifies the signature. See [RUNBOOK.md](RUNBOOK.md) for the full offline regression commands and build/verification requirements.
@@ -89,7 +83,7 @@ Relevant tests are in `tools/rotorhost` (UDP, NVS, HTTP, browser and embedded re
 - [Specification](SPEC.md), [plan](PLAN.md), [status](STATUS.md) and [decisions](DECISIONS.md)
 - [Change history](CHANGELOG.md) and [runbook](RUNBOOK.md)
 
-Read-only LAN samples recorded heap, PSRAM and HTTP response times on v0.1.17. The v0.1.18 primary and v0.1.0 companion recorded UART heartbeat round-trip times from 454 to 2,170 µs with a median of 1,016 µs. Per-core CPU utilization, UDP round-trip latency and UART throughput remain **NOT MEASURED**. See the [earlier measurements](docs/rotor/order028-dual-processor.md#resource-measurements) and the [v0.1.18 stability results](docs/rotor/order031-dual-processor.md#30-minute-stability-verification).
+Historical LAN samples recorded heap, PSRAM and HTTP response times on v0.1.17. The v0.1.18 primary and v0.1.0 companion recorded UART heartbeat round-trip times from 454 to 2,170 µs with a median of 1,016 µs. Per-core CPU utilization, UDP round-trip latency and UART throughput are **NOT MEASURED** in those records. [Earlier measurements](docs/rotor/order028-dual-processor.md#resource-measurements) · [v0.1.18 stability results](docs/rotor/order031-dual-processor.md#30-minute-stability-verification)
 
 ## Third-party credits
 

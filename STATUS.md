@@ -8,13 +8,24 @@ PLANNED, IN_PROGRESS, DONE, BLOCKED, FAILED
 
 DONE
 
-- CONFIRMED — DONE: The operator confirmed installation, verification and hardware acceptance under ORDER #045.1. Rotor-Knob v0.1.35 is the accepted primary firmware baseline. [Primary hardware acceptance](docs/rotor/order045-clockwise-arc.md#hardware-acceptance) · [Companion v0.1.0 hardware acceptance under ORDER #031](docs/rotor/order031-dual-processor.md#final-operator-acceptance)
+- CONFIRMED — DONE: The operator confirmed successful installation and hardware acceptance under ORDER #046.1. Rotor-Knob v0.1.36 is the accepted primary firmware baseline. [Primary hardware acceptance](#order-046--park-target-reset-and-hardware-acceptance) · [Companion v0.1.0 hardware acceptance under ORDER #031](docs/rotor/order031-dual-processor.md#final-operator-acceptance)
+
+## ORDER #046 — PARK target reset and hardware acceptance
+
+- **CONFIRMED — DONE.** Focused UDP and HTTP fixtures verified that successful LIVE and DEMO PARK set the shared TARGET to 0°. Rejected, queued, failed and STOP-superseded requests preserved their prior selection. ACTUAL continued to report the independent position.
+- **CONFIRMED — DONE.** 26 focused native LVGL checks passed in both display orientations. Playwright on Edge 159 verified the yellow TARGET needle and readout in two loopback dashboard tabs, including a web PARK click and a reset delivered through polling.
+- **CONFIRMED — DONE.** ESP-IDF 5.5.5 built and RSA-3072-signed the 2,297,856-byte ESP32-S3 application. SHA-256 `229DD2B41B68106227CDF34D13BAF08C17675FA33951178A7D02F7155ECD2887`. ORDER #046 verified the image, manifest, file checksums and non-erase writes at `0x0`, `0xF000` and `0x20000`. The embedded map, web resources and SDK configuration match v0.1.35.
+- **CONFIRMED — DONE.** The operator confirmed installation and hardware acceptance under ORDER #046.1, closing ORDER #046. All eleven files of the private v0.1.36 recovery copy match `dist/Rotor-Knob-v0.1.36/`. The retained v0.1.35 recovery copy matches all eleven recorded checksums. [Recovery references](RUNBOOK.md#order-0461--accepted-v0136-baseline-and-recovery)
+
+## Historical verification records
+
+Earlier plans and their measurement limits remain part of the evidence for their named releases. Current maintenance priorities are tracked in TODO.md.
+
 - CONFIRMED — DONE: The operator confirmed v0.1.12 was installed and hardware-accepted on 2026-12-22. Authorized read-only device checks independently confirmed the exact production dashboard/configuration resources, passwordless access, protected API routes and native 800 × 480 layout. The operator explicitly approved Option 2, accepting CPU utilization as **NOT MEASURED**. Orders #018, #019 and #020 have completed their agreed implementation and acceptance gates. See `docs/rotor/order019-integration.md` and the preserved release metadata under `docs/rotor/releases/`.
 
 - CONFIRMED — DONE: The operator reported successful physical hardware acceptance of the earlier v0.1.9 baseline under ORDER #014. The application hash is `E39D87C2E9051F7B59E97B295801B4619DCFDE132185538FCE0FE3F6FC320181`, 1,773,568 bytes. All four package file sizes and SHA-256 values were independently rechecked. The package manifest preserves its original offline packaging evidence; this status record adds the operator's subsequent hardware acceptance. Individual physical measurements or live readback traces were not collected in ORDER #014.
 - CONFIRMED — DONE: The 16,777,216-byte device backup and JSON sidecar in `dist/Rotor-Knob-v0.1.9/rotorknob-44BD8D6E43E0-20261221-180438-28a865de.bin` and `.json` identify ESP32-S3 MAC `44:BD:8D:6E:43:E0` and match SHA-256 `DE313A0A12B2E3080E5150F20BBD7C9F92DE3455BE285EA75EA7D2A48D30F58C`. The backup is preserved as the recovery artifact. Its presence corroborates the backup procedure; the hardware acceptance is recorded from the operator.
 - CONFIRMED — DONE: Antenna Bearing feature disposition is **CANCELLED / NOT PLANNED**. DX locator interface, Short Path/Long Path bearing calculations and Distance are outside the roadmap. Keep the existing optional station locator and path-preference configuration fields in the accepted schema.
-- CONFIRMED — DONE: All completed orders and historical version-specific acceptance plans are closed. No firmware feature or defect blocks the current baseline. Future maintenance priorities are in `TODO.md` and require separate authorization.
 
 ## Phase status
 
@@ -44,8 +55,18 @@ All recorded orders below are DONE. References to earlier requirements or test l
 | #011.5 | DONE | Reproducible ESP-IDF 5.5.5 build environment. |
 | #012, #012.1, #012.2 | DONE | Encoder-only dial, final operator XML, signed v0.1.9 non-erase package and ORDER #014 acceptance. |
 | #014 | DONE | Baseline acceptance, cancellation and documentation/TODO consolidation. |
+| #015 | DONE | The reviewed v0.1.9 source baseline, local commit and annotated tag were preserved. |
+| #016 | DONE | Foreground needles implemented and verified offline in v0.1.10. Later hardware acceptance superseded its standalone plan. |
+| #018–#020 | DONE | The agreed configuration, dashboard and Flasher acceptance gates closed with the accepted v0.1.12 baseline. |
+| #026 and #027 | DONE | The operator accepted v0.1.17 under ORDER #028. |
+| #028 and #029 | DONE | Accepted v0.1.17 publication and companion recovery qualification completed. |
+| #030 and #031 | DONE | The operator accepted v0.1.18 and companion v0.1.0. The proposed 60-minute test was cancelled. |
 | #033 | DONE | Operator accepted the installed v0.1.20, including startup without a transceiver, WLAN, controller link, dashboard and rotor operation. |
 | #034 | DONE | Operator authority and mandatory rules for all agents documented. The proposed 24-hour endurance test is cancelled. |
+| #040.3 and #042 | DONE | The operator accepted the ACTUAL startup fix in v0.1.30 and the Favorites update in v0.1.31. |
+| #043 and #044–#044.3 | DONE | v0.1.32 and v0.1.34 were hardware-accepted. v0.1.33 remains a historical installed build. |
+| #045 and #045.1 | DONE | The operator accepted v0.1.35 and its verified private recovery copy was preserved. |
+| #046 and #046.1 | DONE | The operator accepted v0.1.36. The private v0.1.36 and v0.1.35 recovery copies are retained. |
 
 ## Confirmed findings
 
@@ -222,7 +243,7 @@ Final build uses ESP-IDF v5.5.5, target `esp32s3`, variant `rotorknob`, build id
 - CONFIRMED — DONE: `order016-lvhost.log` records 4,297 checks and zero failures, including foreground framebuffer pixels over GO/STOP/PARK, direct taps through both needles, and LVGL STOP input search at three hit points for all 360 coincident headings in both display rotations (2,160 point checks). Previous hit areas remain GO 5,712, STOP 2,548, PARK 2,549, CONFIG 5,346 pixels. The 360 × 360 `docs/rotor/previews/v0.1.10/rotor-needle-foreground.png` shows the independent simulated 215°/145° headings; an inverted logical capture and stale preview accompany it. `order016-udp.log` 6/6, linked production NVS/UDP mock, web configuration and production HTTP handlers passed.
 - CONFIRMED — DONE: Signed v0.1.10 built using ESP-IDF 5.5.5, ESP32-S3, `VFO_RADIO=rotorknob`, LVGL 9.3.0 and the existing SDK/RSA-3072 key. `order016-build.log` and `order016-package-signature.log` confirm v0.1.10, valid image checksum, validation hash and RSA signature block 0. Signed app 1,773,568 bytes, SHA-256 `016543470A528AACAB5CEDB3FDC24F4593CE31F7FD8EA9637C0ED0B3ABDE0646`. Embedded dashboard gzip, configuration and portal bytes are identical to v0.1.9; partition and OTA data are identical, generated bootloader differs only in timestamp metadata (`order016-asset-layout-verification.log`).
 - CONFIRMED — DONE: `dist/Rotor-Knob-v0.1.10/` contains the verified signed app, the three prior accepted layout files, manifest, SHA-256 list and licensing documentation. The existing Flasher validator and Windows EXE simulation passed, as did 31/31 unit tests using isolated reconstructed historical plan fixtures with the verified v0.1.10 images. The non-erase plan writes 0x0, 0xf000 and 0x20000 and compares 0x8000. All 97 previous distribution files retain their original SHA-256 values (`order016-final-verification.log`).
-- UNKNOWN — PLANNED: Visual review and physical v0.1.10 acceptance remain subject to separate operator authorization. v0.1.9 remains the accepted hardware baseline. No flashing, hardware access, commit, tag or push occurred under ORDER #016.
+- UNKNOWN: The record contains only offline verification of standalone v0.1.10. Subsequent v0.1.12 hardware acceptance superseded its installation plan, and the operator cancelled the outstanding v0.1.10 stability measurement.
 
 ## ORDER #017 — Firmware stability and reliability (v0.1.10)
 
@@ -317,7 +338,7 @@ Final build uses ESP-IDF v5.5.5, target `esp32s3`, variant `rotorknob`, build id
 - CONFIRMED — DONE: Six UDP simulator tests and 10 shared host tests passed. Linked production NVS and UDP passed 100 loss/recovery cycles with 103 socket opens and 103 closes and no extra rotor commands. Native LVGL passed 8,593 rotor, 11,665 clockface and 66 splash checks. The splash peak was 67,496 bytes and repeated free space was 982,152 bytes. Native rotor free space and allocation count stayed at 981,864 bytes and 937 allocations through 200 CONFIG cycles and 12,800 encoder detents. The DK1AJ boot captures match v0.1.15, with the version glyph as the sole changed region after handover. Dashboard HTML/CSS geometry matches the baseline.
 - CONFIRMED — DONE: The signed ESP32-S3 build uses ESP-IDF 5.5.5 and LVGL 9.3.0. Image checksum, validation hash, RSA-3072 signature and exact linked web resources passed. `dist/Rotor-Knob-v0.1.16/rotorknob.bin` is 2,035,712 bytes with SHA-256 `0D353A2E05C2E9C2C08CE2A8379E817DD02651222034C929C18A542B8FAF75FE`. The package reuses the accepted bootloader, partition table and initial OTA data byte-for-byte. The rebuilt bootloader differs only in timestamp and corresponding integrity bytes. The manifest uses the existing non-erase write plan.
 - CONFIRMED — DONE: All 36 Flasher unit tests and both offline GUI simulations passed with the candidate package. The package checksums and all 192 previous release and recovery file hashes were verified. The active mDNS name is `rotor-knob.local`. Legacy product strings are gone from the active authentication, mDNS and report labels. The active binary retains the compatible project descriptor and SD cache path.
-- UNKNOWN — PLANNED: Operator hardware acceptance. ESP32-S3 runtime heap, WLAN reconnect behavior and watchdog/panic behavior on the installed v0.1.16 remain unmeasured.
+- UNKNOWN: ESP32-S3 runtime heap, WLAN reconnect behavior and watchdog/panic behavior for standalone v0.1.16 are **NOT MEASURED**. The subsequent v0.1.17 hardware acceptance closed this order.
 
 ## ORDER #027 — Liquid Glass Phase A
 
@@ -376,7 +397,7 @@ Final build uses ESP-IDF v5.5.5, target `esp32s3`, variant `rotorknob`, build id
 
 - CONFIRMED — DONE: The production dashboard and CONFIG use theme-specific ambient light, directional glass rims, local backdrop filtering and a tinted fallback. The Edge fixture matched v0.1.18 in all 14 geometry snapshots and verified the fallback, real touch interaction and both themes.
 - CONFIRMED — DONE: The five production browser captures and all offline HTTP, browser, UDP, UART, LVGL, NVS and Flasher regressions passed. The browser comparison recorded a median frame interval of 16.7 ms and the same idle request cadence as v0.1.18. Installed-device measurements for v0.1.19 are **NOT MEASURED**.
-- CONFIRMED — DONE: The RSA-3072-signed primary app and verified non-erase package are ready in `dist/Rotor-Knob-v0.1.19/`. SHA-256 is `707DD142FAB87D953633A2836B7C9B425CB6ED4682872F1C4F83BC50B255D569`. Operator installation and visual acceptance are **PLANNED**. See the [verification record](docs/rotor/order032-liquid-glass-v2.md).
+- CONFIRMED — DONE: The RSA-3072-signed primary app and verified non-erase package were prepared for v0.1.19. SHA-256 is `707DD142FAB87D953633A2836B7C9B425CB6ED4682872F1C4F83BC50B255D569`. ORDER #033 carried the web resources forward and recorded v0.1.20 hardware acceptance. [Verification record](docs/rotor/order032-liquid-glass-v2.md)
 
 ## ORDER #033 — Independent rotor startup (DONE)
 
@@ -395,13 +416,13 @@ Final build uses ESP-IDF v5.5.5, target `esp32s3`, variant `rotorknob`, build id
 - CONFIRMED — DONE: The Windows x64 executable supports both approved processors through explicit selection. The 43 unit tests and both GUI simulations passed AC-01 through AC-13. See the [offline verification report](docs/rotor/order035-dual-processor-flasher.md).
 - CONFIRMED — DONE: The previous executable is preserved in `dist/Rotor-Knob-Flasher-Recovery/`. All files in the two accepted firmware packages match their original hashes.
 - CONFIRMED — DONE: The operator reported a successful companion flash on COM11 using the new EXE. Independent read-only LAN diagnostics verified companion v0.1.0, protocol 6, HELLO and advancing matched PING/PONG counts. The primary v0.1.20 served the dashboard and maintained valid LIVE rotor feedback.
-- UNKNOWN — BLOCKED: Companion installation acceptance is pending independent confirmation of the original flash run's application readback and preserved-region results. Primary installation with the new Flasher remains **NOT TESTED**. See the [hardware acceptance record](docs/rotor/order035-dual-processor-flasher.md#companion-installation-hardware-acceptance).
+- UNKNOWN: Independent evidence from the original companion flash export for application readback and preserved flash regions is unavailable in the ORDER #035 record. Primary installation with that Flasher version is **NOT TESTED** in that order. [Historical acceptance record](docs/rotor/order035-dual-processor-flasher.md#companion-installation-hardware-acceptance)
 
 ## ORDER #035 extension — SD-free operation
 
 - CONFIRMED — DONE: The observed v0.1.20 unit already loaded its settings from NVS under the legacy card fallback. The SD-free implementation preserves the internal formats. The [verification record](docs/rotor/order035-sd-free.md) documents the migration boundary and original companion evidence.
 - CONFIRMED — DONE: The SD-free v0.1.21 candidate is signed and verified in `dist/Rotor-Knob-v0.1.21/`. Offline storage, HTTP, browser, native LVGL, UDP, paired UART and Flasher package tests passed. The signed image contains no SD start path or card endpoint. The app is 65,536 bytes smaller than v0.1.20.
-- PLANNED: Candidate hardware installation and acceptance. Post-installation heap, PSRAM and cold-start timing are **NOT MEASURED**.
+- UNKNOWN: Comparable post-installation heap, PSRAM and cold-start timing for v0.1.21 are **NOT MEASURED**. Later SD-free primary releases superseded that candidate, and the operator has accepted v0.1.36.
 
 ## ORDER #037 — Tooling and skill installation (DONE)
 
@@ -414,13 +435,13 @@ Final build uses ESP-IDF v5.5.5, target `esp32s3`, variant `rotorknob`, build id
 ## ORDER #037 — Firmware build v0.1.22
 
 - **CONFIRMED — DONE.** The SD-free ESP32-S3 build includes the Premium Liquid Glass pages. Offline verification passed for the signature made with the original RSA-3072 key, all four package hashes, the retained non-erase plan and both processor selections. The companion package remains byte-identical. See the [build and package verification](docs/rotor/order037-firmware-build.md).
-- **CONFIRMED.** The operator reports v0.1.22 installed with companion v0.1.0. Hardware acceptance remains open because PARK reportedly requires several presses.
+- **CONFIRMED.** The operator reported v0.1.22 installed with companion v0.1.0 and reported intermittent PARK behavior. This record concerns v0.1.22. The later accepted v0.1.36 supersedes that release.
 
 ## ORDER #036 reopened — PARK command failure
 
 - **CONFIRMED — DONE.** In an offline fixture linking both production command paths, the first valid PARK datagram set mechanical zero and activated the simulated CCW output. The controller also completed the existing direction-change interlock after one PARK request. See the [PARK investigation](docs/rotor/order036-park-reopen.md).
 - **CONFIRMED — DONE.** In the supervised attempt with the COM12 capture running, the operator confirmed that the rotor started after the first PARK press. The capture contains system messages only.
-- **UNKNOWN — BLOCKED.** The earlier failure did not recur in the supervised attempt and its cause remains unknown.
+- **UNKNOWN.** The earlier failure did not recur in the supervised attempt. Its cause is an open historical finding.
 
 ## ORDER #038 — AFU Beam Map v0.1.23
 
@@ -430,7 +451,7 @@ Final build uses ESP-IDF v5.5.5, target `esp32s3`, variant `rotorknob`, build id
 ## v0.1.24 — Transparent Beam Map and display recovery
 
 - **CONFIRMED — DONE.** The transparent PNG, decode-based loading, default Map and saved view were verified with production image resources. A firmware build without the PNG and its browser fallback both passed. The full offline regression and RSA-3072 non-erase package verification passed. See the [verification record](docs/rotor/beam-map-v024.md).
-- **CONFIRMED.** The installed primary reports v0.1.24 and serves the expected transparent PNG. The live dashboard displayed Map in a fresh Edge session, and the operator confirmed the map in their own browser. Overall hardware acceptance remains pending.
+- **CONFIRMED.** The installed v0.1.24 served the expected transparent PNG. The live dashboard displayed Map in a fresh Edge session, and the operator confirmed the map in their own browser. Subsequent releases superseded the v0.1.24 candidate.
 
 ## v0.1.25 — Natural Earth Beam Map and dual-resolution dashboard
 
@@ -448,7 +469,7 @@ Final build uses ESP-IDF v5.5.5, target `esp32s3`, variant `rotorknob`, build id
 
 - **CONFIRMED — DONE.** The revised order authorized a separate informative target feed. The verified controller sends `TARGET:ddd<CR>` from UDP 12002, and the Knob validates, deduplicates and displays it while preserving the original measured ACTUAL and explicit command paths. GO pulses at 1 Hz and clears for the associated successful local GO or STOP send. [Interface decision](DECISIONS.md#dec-069--export-fresh-ws-targets-independently-of-position-feedback)
 - **CONFIRMED — DONE.** The signed v0.1.27 application and the separate Yaesu ESP32 controller app passed offline image and package verification. The canonical Knob package is `dist/Rotor-Knob-v0.1.27/`. The controller is in `dist-controller/Yaesu-G1000DXC-Remote-ORDER040/`. The 11 accepted v0.1.26 files match their original hashes in `release-archive/order040-v0.1.26/`. The embedded private map and accepted signed companion application retain their verified hashes. [Offline evidence](docs/rotor/order040-external-azimuth.md#offline-evidence)
-- **CONFIRMED — DONE.** Offline software checks include 8,632 Rotor-Knob, 66 splash and 11,665 clockface assertions, both native rotations, all eight signed dashboard combinations, target and movement command semantics, simulated feedback loss, and stable native LVGL heap through 80 alert cycles. Linked internal DRAM data, internal DRAM BSS and PSRAM BSS deltas are 0 bytes. Device runtime heap and PSRAM remain **UNKNOWN** pending hardware acceptance.
+- **CONFIRMED — DONE.** Offline software checks include 8,632 Rotor-Knob, 66 splash and 11,665 clockface assertions, both native rotations, all eight signed dashboard combinations, target and movement command semantics, simulated feedback loss, and stable native LVGL heap through 80 alert cycles. Linked internal DRAM data, internal DRAM BSS and PSRAM BSS deltas are 0 bytes. v0.1.27 device runtime heap and PSRAM are **NOT MEASURED** in this record.
 - **CONFIRMED — FAILED.** The operator installed v0.1.27 and reported that an external target was followed by a return to zero without a visible GO pulse. ORDER #040.1 reopens device acceptance.
 
 ## ORDER #040.1 — External azimuth bugfix
@@ -512,9 +533,9 @@ Final build uses ESP-IDF v5.5.5, target `esp32s3`, variant `rotorknob`, build id
 
 ## ORDER #045.1 — Final hardware acceptance
 
-- **CONFIRMED — DONE.** The operator installed, verified and accepted v0.1.35 on hardware. ORDER #045 is closed and v0.1.35 is the accepted primary baseline. [Acceptance](docs/rotor/order045-clockwise-arc.md#hardware-acceptance)
+- **CONFIRMED — DONE.** The operator installed, verified and accepted v0.1.35 on hardware, closing ORDER #045. v0.1.35 is the previous accepted recovery baseline. [Acceptance](docs/rotor/order045-clockwise-arc.md#hardware-acceptance)
 - **CONFIRMED — DONE.** The private recovery copy matches all eleven active package files. RSA-3072, SHA-256 and the offline non-erase package preflight passed. [Recovery](RUNBOOK.md#order-0451--accepted-v0135-baseline-and-recovery)
 
 ## Exactly one next step
 
-Use v0.1.35 as the baseline for the next authorized order.
+Await the next operator-approved order.
