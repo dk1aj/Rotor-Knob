@@ -10,10 +10,15 @@ DONE
 
 - CONFIRMED — DONE: The operator confirmed successful installation and hardware acceptance under ORDER #046.1. Rotor-Knob v0.1.36 is the accepted primary firmware baseline. [Primary hardware acceptance](#order-046--park-target-reset-and-hardware-acceptance) · [Companion v0.1.0 hardware acceptance under ORDER #031](docs/rotor/order031-dual-processor.md#final-operator-acceptance)
 
+## ORDER #048 — Git tag cleanup
+
+- **CONFIRMED — DONE.** The private bundle at `release-archive/order048-tag-cleanup/Rotor-Knob-before-ORDER048.bundle` contains all 85 original local tags, including all 84 original GitHub tags. `git bundle verify`, an import into an empty repository and strict Git object validation passed. All restored tag objects matched the original inventory in `refs-before.json`. The adjacent `SHA256SUMS.txt` records the bundle checksum.
+- **CONFIRMED — DONE.** Removed 84 local tags and 83 GitHub tags. The sole remaining tag, `v0.1.36`, retains its original annotated object `c99738e62217b70e288c31e6f54040a73d109668` and release commit `56d5cff3def35e487ba058a229ccc557f6a6eff3`. `main` remains the sole branch locally and on GitHub and the GitHub default. The firmware baseline remains v0.1.36, and the previous recovery archives are retained.
+
 ## ORDER #047 — GitHub branch cleanup
 
 - **CONFIRMED — DONE.** The private pre-cleanup bundle covers 14 former GitHub branches and two former local branches. `git bundle verify`, an import into an empty repository and strict Git object validation passed. All 186 imported refs matched the original branch and tag inventory. [Bundle and recovery](RUNBOOK.md#order-047--branch-backup-and-recovery)
-- **CONFIRMED — DONE.** `main` is the sole local branch and GitHub branch, and GitHub advertises it as the default. The local branch tracks `origin/main`. All 85 local tags and all 84 GitHub tags match the pre-cleanup inventory. The `v0.1.36` tag continues to point to the hardware-accepted firmware source.
+- **CONFIRMED — DONE.** ORDER #047 established `main` as the sole local and GitHub branch and the GitHub default. The local branch tracks `origin/main`. At the close of ORDER #047, all 85 local tags and all 84 GitHub tags matched the branch backup inventory. The subsequent tag cleanup is recorded under ORDER #048.
 
 ## ORDER #046 — PARK target reset and hardware acceptance
 
@@ -73,6 +78,7 @@ All recorded orders below are DONE. References to earlier requirements or test l
 | #045 and #045.1 | DONE | The operator accepted v0.1.35 and its verified private recovery copy was preserved. |
 | #046 and #046.1 | DONE | The operator accepted v0.1.36. The private v0.1.36 and v0.1.35 recovery copies are retained. |
 | #047 | DONE | Verified branch backup and migration to `main` as the sole local, remote and default branch. |
+| #048 | DONE | Verified tag backup and cleanup. The original annotated `v0.1.36` is the sole local and GitHub tag. |
 
 ## Confirmed findings
 
