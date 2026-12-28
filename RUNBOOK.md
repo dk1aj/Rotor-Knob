@@ -226,4 +226,10 @@ The verified full ORDER #022 project backup is stored outside the active reposit
 
 Use `tools/RF-Guru-Serial-Monitor`, `tools/snap.py` or the retained SD repair utility only for specifically authorized device diagnostics or recovery. These tools are not part of offline verification. Preserve the existing controller and its configuration.
 
-The GitHub default branch is `rotorknob`. Keep `main` and existing annotated release tags. Source, documentation and curated screenshots belong in Git; local binaries, device backups, build directories, private keys and credentials do not. No force-push or upstream merge is approved.
+## ORDER #047 — Branch backup and recovery
+
+`main` is the sole local and GitHub branch and the GitHub default. The local branch tracks `origin/main`. The firmware baseline is the tagged v0.1.36 release.
+
+The private bundle at `release-archive/order047-branch-cleanup/Rotor-Knob-before-ORDER047.bundle` contains the complete history of the 14 former GitHub branches and both former local branches. `refs-before.json` records the original tips. `SHA256SUMS.txt` records the bundle checksum. Git verified the bundle, and importing it into a separate empty repository recovered all 186 refs and passed strict Git object validation.
+
+For recovery, verify the checksum and import the bundle into a separate repository. The former GitHub branch and tag refs keep their original names. The original local branches, remote-tracking refs and tags are under `refs/archive/local/heads/`, `refs/archive/local/remotes/` and `refs/archive/local/tags/`. Preserve the existing release tags and keep the bundle, device backups, local builds, private keys and credentials in private storage.

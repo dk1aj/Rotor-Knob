@@ -9,7 +9,11 @@
 
 ## Copyright and publication
 
-Retain original authorship, license texts and modification notices. Verify component versions against lock files and binary inventories where applicable. Review the exact Git tree for private station data, maps, installation packages, credentials, signing keys, backups and station screenshots before publishing. ORDER #041 authorizes the audited documentation commit and push to `rotorknob`. [License audit](docs/rotor/order041-license-audit.md)
+Retain original authorship, license texts and modification notices. Verify component versions against lock files and binary inventories where applicable. Review the exact Git tree for private station data, maps, installation packages, credentials, signing keys, backups and station screenshots before publishing. ORDER #041 authorized the audited publication on the former `rotorknob` branch. [License audit](docs/rotor/order041-license-audit.md)
+
+## Repository branch
+
+ORDER #047 established `main` as the sole local and GitHub branch and the GitHub default. Preserve all existing release tags and the private verified pre-cleanup bundle. Rotor-Knob v0.1.36 is the hardware-accepted primary baseline. [Branch recovery](RUNBOOK.md#order-047--branch-backup-and-recovery)
 
 ## Scope
 

@@ -77,6 +77,8 @@ Relevant tests are in `tools/rotorhost` (UDP, NVS, HTTP, browser and embedded re
 
 ## Documentation
 
+`main` is the repository's sole branch and the GitHub default. The `v0.1.36` tag identifies the hardware-accepted release. [Branch recovery](RUNBOOK.md#order-047--branch-backup-and-recovery)
+
 - [Configuration guide](docs/rotor/configuration.md)
 - [Web integration, visual approvals and hardware verification](docs/rotor/order019-integration.md)
 - [Cleanup and dependency evidence](docs/rotor/order022-cleanup.md)

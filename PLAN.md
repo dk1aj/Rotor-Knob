@@ -4,7 +4,7 @@
 
 Maintain hardware-accepted Rotor-Knob v0.1.36 and companion v0.1.0 with the accepted Yaesu-G1000DXC-Remote controller. [Current status](STATUS.md#overall-status) · [Maintenance priorities](TODO.md)
 
-ORDER #046.1 covers acceptance, recovery preservation, documentation and publication of the accepted source and documentation on `rotorknob` with the annotated `v0.1.36` tag. Further maintenance, builds and hardware operations require a separate order.
+ORDER #046.1 closed the release on the former `rotorknob` branch with the annotated `v0.1.36` tag. ORDER #047 established `main` as the sole branch and GitHub default after verifying a local Git bundle of the former branches and tags. Further maintenance, builds and hardware operations require a separate order. [Branch backup](RUNBOOK.md#order-047--branch-backup-and-recovery)
 
 ## ORDER #046 — PARK target reset
 

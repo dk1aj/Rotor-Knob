@@ -10,6 +10,11 @@ DONE
 
 - CONFIRMED — DONE: The operator confirmed successful installation and hardware acceptance under ORDER #046.1. Rotor-Knob v0.1.36 is the accepted primary firmware baseline. [Primary hardware acceptance](#order-046--park-target-reset-and-hardware-acceptance) · [Companion v0.1.0 hardware acceptance under ORDER #031](docs/rotor/order031-dual-processor.md#final-operator-acceptance)
 
+## ORDER #047 — GitHub branch cleanup
+
+- **CONFIRMED — DONE.** The private pre-cleanup bundle covers 14 former GitHub branches and two former local branches. `git bundle verify`, an import into an empty repository and strict Git object validation passed. All 186 imported refs matched the original branch and tag inventory. [Bundle and recovery](RUNBOOK.md#order-047--branch-backup-and-recovery)
+- **CONFIRMED — DONE.** `main` is the sole local branch and GitHub branch, and GitHub advertises it as the default. The local branch tracks `origin/main`. All 85 local tags and all 84 GitHub tags match the pre-cleanup inventory. The `v0.1.36` tag continues to point to the hardware-accepted firmware source.
+
 ## ORDER #046 — PARK target reset and hardware acceptance
 
 - **CONFIRMED — DONE.** Focused UDP and HTTP fixtures verified that successful LIVE and DEMO PARK set the shared TARGET to 0°. Rejected, queued, failed and STOP-superseded requests preserved their prior selection. ACTUAL continued to report the independent position.
@@ -67,6 +72,7 @@ All recorded orders below are DONE. References to earlier requirements or test l
 | #043 and #044–#044.3 | DONE | v0.1.32 and v0.1.34 were hardware-accepted. v0.1.33 remains a historical installed build. |
 | #045 and #045.1 | DONE | The operator accepted v0.1.35 and its verified private recovery copy was preserved. |
 | #046 and #046.1 | DONE | The operator accepted v0.1.36. The private v0.1.36 and v0.1.35 recovery copies are retained. |
+| #047 | DONE | Verified branch backup and migration to `main` as the sole local, remote and default branch. |
 
 ## Confirmed findings
 

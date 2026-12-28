@@ -534,3 +534,9 @@ The operator confirmed acceptance of firmware v0.1.13 in ORDER #024.
 - Select zero at the existing send result in the rotor client. Both interfaces already render the shared selection. The physical dial adopts zero as the reference for its existing PARK indication. The ACTUAL bearing continues to come from position telemetry.
 - A reset when PARK enters the queue could take effect even if the request later fails or STOP supersedes it. The controller provides no acknowledgment for the UDP command.
 - ORDER #046 authorizes focused offline verification and the signed private v0.1.36 package. The hardware-accepted v0.1.35 remains the recovery baseline.
+
+## DEC-079 — Adopt main for the accepted Rotor-Knob history
+
+- ORDER #047 authorizes a single branch named `main`, starting from the hardware-accepted v0.1.36 history on the former `rotorknob` branch.
+- Preserve pre-cleanup GitHub and local refs in a complete private bundle and verify recovery in an empty repository before deleting branches. The prior local and GitHub `main` tips differed and both are recoverable from the bundle.
+- Publish the accepted history as `main`, confirm the GitHub default, and then remove the remaining former GitHub branches. The existing tag objects retain their original release commits. [Recovery and ref namespaces](RUNBOOK.md#order-047--branch-backup-and-recovery)
